@@ -1,0 +1,39 @@
+import { Switch, Route } from "wouter";
+import { queryClient } from "./lib/queryClient";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { Toaster } from "@/components/ui/toaster";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { Navigation } from "@/components/layout/navigation";
+import Dashboard from "@/pages/dashboard";
+import Configuration from "@/pages/configuration";
+import SyncMappings from "@/pages/sync-mappings";
+import Logs from "@/pages/logs";
+import NotFound from "@/pages/not-found";
+
+function Router() {
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <Navigation />
+      <Switch>
+        <Route path="/" component={Dashboard} />
+        <Route path="/configuration" component={Configuration} />
+        <Route path="/sync-mappings" component={SyncMappings} />
+        <Route path="/logs" component={Logs} />
+        <Route component={NotFound} />
+      </Switch>
+    </div>
+  );
+}
+
+function App() {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <TooltipProvider>
+        <Toaster />
+        <Router />
+      </TooltipProvider>
+    </QueryClientProvider>
+  );
+}
+
+export default App;
