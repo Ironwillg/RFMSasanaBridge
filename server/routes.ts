@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { syncService } from "./services/syncService";
+import { SyncService } from "./services/syncService";
 import { rfmsParser } from "./services/parsingService";
 import { 
   insertSyncMappingSchema, 
@@ -15,10 +15,11 @@ import {
 import { z } from "zod";
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  const syncService = new SyncService();
+
   // Initialize sync service
   app.get("/api/init", async (req, res) => {
     try {
-      await syncService.initialize();
       res.json({ success: true });
     } catch (error) {
       res.status(500).json({ 
@@ -53,6 +54,44 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(activities);
     } catch (error) {
       res.status(500).json({ error: 'Failed to fetch activities' });
+    }
+  });
+
+  // Sync Operations - New automation endpoints
+  app.post("/api/sync/run", async (req, res) => {
+    try {
+      const { startDate, endDate } = req.body;
+      const dateRange = startDate && endDate ? {
+        startDate: new Date(startDate),
+        endDate: new Date(endDate)
+      } : undefined;
+
+      const summary = await syncService.syncPrewalkTasks(dateRange);
+      res.json(summary);
+    } catch (error) {
+      console.error("Sync error:", error);
+      res.status(500).json({ 
+        error: error instanceof Error ? error.message : 'Sync failed' 
+      });
+    }
+  });
+
+  app.get("/api/sync/status", async (req, res) => {
+    try {
+      const health = await syncService.healthCheck();
+      res.json(health);
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to check sync status' });
+    }
+  });
+
+  app.get("/api/sync/stats", async (req, res) => {
+    try {
+      const days = req.query.days ? parseInt(req.query.days as string) : 7;
+      const stats = await syncService.getSyncStats(days);
+      res.json(stats);
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to fetch sync statistics' });
     }
   });
 
