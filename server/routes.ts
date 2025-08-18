@@ -483,6 +483,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Import contacts and subdivisions from Excel
+  app.post("/api/import-contacts-subdivisions", async (req, res) => {
+    try {
+      const { importContactsAndSubdivisions } = await import("../scripts/import-contacts-subdivisions");
+      const result = await importContactsAndSubdivisions();
+      res.json({ success: true, imported: result });
+    } catch (error) {
+      console.error("Error importing data:", error);
+      res.status(500).json({ error: "Failed to import data" });
+    }
+  });
+
   // RFMS Order Number Parsing API
   app.post("/api/parse-order-number", async (req, res) => {
     try {
