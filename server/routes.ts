@@ -419,6 +419,41 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.put("/api/job-types/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const data = insertJobTypeSchema.partial().parse(req.body);
+      const jobType = await storage.updateJobType(id, data);
+      
+      if (!jobType) {
+        return res.status(404).json({ error: 'Job type not found' });
+      }
+      
+      res.json(jobType);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ error: 'Invalid input', details: error.errors });
+      } else {
+        res.status(500).json({ error: 'Failed to update job type' });
+      }
+    }
+  });
+
+  app.delete("/api/job-types/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const deleted = await storage.deleteJobType(id);
+      
+      if (!deleted) {
+        return res.status(404).json({ error: 'Job type not found' });
+      }
+      
+      res.status(204).send();
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to delete job type' });
+    }
+  });
+
   // Change Log API
   app.get("/api/change-log", async (req, res) => {
     try {

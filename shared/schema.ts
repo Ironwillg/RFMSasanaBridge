@@ -107,13 +107,19 @@ export const contactSubdivisionAssignments = pgTable("contact_subdivision_assign
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
-// Job type codes for parsing order numbers
+// Job type codes for parsing order numbers and pre-walk configuration
 export const jobTypes = pgTable("job_types", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   code: text("code").notNull().unique(), // L, V, W, C, T, B
   name: text("name").notNull(), // LVP/Laminate, Sheet Vinyl, Wood, Carpet, Tile, Backsplash
   description: text("description"),
   defaultDueDateOffset: integer("default_due_date_offset").default(2),
+  // Pre-walk configuration
+  requiresPrewalk: boolean("requires_prewalk").default(true),
+  prewalkDaysInAdvance: integer("prewalk_days_in_advance").default(7), // How many days before job to assign prewalk
+  prewalkTaskTemplate: text("prewalk_task_template").default("Pre-walk for {jobType} at {subdivision} - Lot {lotNumber}"),
+  prewalkDescription: text("prewalk_description"),
+  prewalkEstimatedDuration: integer("prewalk_estimated_duration").default(30), // minutes
   isActive: boolean("is_active").default(true),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),

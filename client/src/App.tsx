@@ -10,6 +10,7 @@ import Configuration from "@/pages/configuration";
 import Logs from "@/pages/logs";
 import Contacts from "@/pages/contacts";
 import Subdivisions from "@/pages/subdivisions";
+import JobTypes from "@/pages/job-types";
 import ParsingTest from "@/pages/parsing-test";
 import NotFound from "@/pages/not-found";
 
@@ -24,6 +25,7 @@ function Router() {
         <Route path="/logs" component={Logs} />
         <Route path="/contacts" component={Contacts} />
         <Route path="/subdivisions" component={Subdivisions} />
+        <Route path="/job-types" component={JobTypes} />
         <Route path="/parsing-test" component={ParsingTest} />
         <Route component={NotFound} />
       </Switch>

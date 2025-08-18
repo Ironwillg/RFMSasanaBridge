@@ -21,6 +21,7 @@ export function Navigation() {
     // FolderSync Mappings functionality moved to subdivisions table
     { path: "/contacts", label: "Contacts", icon: Users },
     { path: "/subdivisions", label: "Subdivisions", icon: Building },
+    { path: "/job-types", label: "Job Types", icon: Cog },
     { path: "/parsing-test", label: "Parser Test", icon: Target },
     { path: "/logs", label: "Logs", icon: FileText },
   ];
