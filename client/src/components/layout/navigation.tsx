@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { FolderSync, Database, Settings, FileText, Bell, Cog } from "lucide-react";
+import { FolderSync, Database, Settings, FileText, Bell, Cog, Users, Building } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
@@ -19,6 +19,8 @@ export function Navigation() {
     { path: "/", label: "Dashboard", icon: Database },
     { path: "/configuration", label: "Configuration", icon: Settings },
     { path: "/sync-mappings", label: "FolderSync Mappings", icon: FolderSync },
+    { path: "/contacts", label: "Contacts", icon: Users },
+    { path: "/subdivisions", label: "Subdivisions", icon: Building },
     { path: "/logs", label: "Logs", icon: FileText },
   ];
 

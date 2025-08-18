@@ -8,6 +8,8 @@ import Dashboard from "@/pages/dashboard";
 import Configuration from "@/pages/configuration";
 import SyncMappings from "@/pages/sync-mappings";
 import Logs from "@/pages/logs";
+import Contacts from "@/pages/contacts";
+import Subdivisions from "@/pages/subdivisions";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -19,6 +21,8 @@ function Router() {
         <Route path="/configuration" component={Configuration} />
         <Route path="/sync-mappings" component={SyncMappings} />
         <Route path="/logs" component={Logs} />
+        <Route path="/contacts" component={Contacts} />
+        <Route path="/subdivisions" component={Subdivisions} />
         <Route component={NotFound} />
       </Switch>
     </div>

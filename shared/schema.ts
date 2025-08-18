@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import { pgTable, text, varchar, timestamp, boolean, jsonb, integer } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
+import { relations } from "drizzle-orm";
 
 export const users = pgTable("users", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -57,6 +58,106 @@ export const syncStats = pgTable("sync_stats", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// New tables for contact and subdivision management
+export const companies = pgTable("companies", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull().unique(),
+  code: text("code").notNull().unique(), // L = Lennar, D = DR Horton, P = Providence
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const subdivisions = pgTable("subdivisions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  companyId: varchar("company_id").references(() => companies.id),
+  name: text("name").notNull(),
+  code: text("code").notNull(), // AB, AS, GT, etc.
+  town: text("town"),
+  asanaProjectId: text("asana_project_id"),
+  asanaProjectName: text("asana_project_name"),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const contacts = pgTable("contacts", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  companyId: varchar("company_id").references(() => companies.id),
+  name: text("name").notNull(),
+  title: text("title").notNull(), // CM, Field, CSR, Area CM, etc.
+  phone: text("phone"),
+  email: text("email"),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const contactSubdivisionAssignments = pgTable("contact_subdivision_assignments", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  contactId: varchar("contact_id").references(() => contacts.id),
+  subdivisionId: varchar("subdivision_id").references(() => subdivisions.id),
+  role: text("role").notNull(), // "construction_manager", "field_tech", "area_manager"
+  isPrimary: boolean("is_primary").default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Job type codes for parsing order numbers
+export const jobTypes = pgTable("job_types", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  code: text("code").notNull().unique(), // L, V, W, C, T, B
+  name: text("name").notNull(), // LVP/Laminate, Sheet Vinyl, Wood, Carpet, Tile, Backsplash
+  description: text("description"),
+  defaultDueDateOffset: integer("default_due_date_offset").default(2),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Change tracking for all updates
+export const changeLog = pgTable("change_log", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  tableName: text("table_name").notNull(),
+  recordId: text("record_id").notNull(),
+  action: text("action").notNull(), // 'created', 'updated', 'deleted'
+  changes: jsonb("changes"), // Store the actual changes made
+  userId: text("user_id"), // For future user management
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Relations
+export const companiesRelations = relations(companies, ({ many }) => ({
+  subdivisions: many(subdivisions),
+  contacts: many(contacts),
+}));
+
+export const subdivisionsRelations = relations(subdivisions, ({ one, many }) => ({
+  company: one(companies, {
+    fields: [subdivisions.companyId],
+    references: [companies.id],
+  }),
+  contactAssignments: many(contactSubdivisionAssignments),
+}));
+
+export const contactsRelations = relations(contacts, ({ one, many }) => ({
+  company: one(companies, {
+    fields: [contacts.companyId],
+    references: [companies.id],
+  }),
+  subdivisionAssignments: many(contactSubdivisionAssignments),
+}));
+
+export const contactSubdivisionAssignmentsRelations = relations(contactSubdivisionAssignments, ({ one }) => ({
+  contact: one(contacts, {
+    fields: [contactSubdivisionAssignments.contactId],
+    references: [contacts.id],
+  }),
+  subdivision: one(subdivisions, {
+    fields: [contactSubdivisionAssignments.subdivisionId],
+    references: [subdivisions.id],
+  }),
+}));
+
 // Insert schemas
 export const insertUserSchema = createInsertSchema(users).pick({
   username: true,
@@ -86,6 +187,41 @@ export const insertSyncStatsSchema = createInsertSchema(syncStats).omit({
   createdAt: true,
 });
 
+export const insertCompanySchema = createInsertSchema(companies).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertSubdivisionSchema = createInsertSchema(subdivisions).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertContactSchema = createInsertSchema(contacts).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertContactSubdivisionAssignmentSchema = createInsertSchema(contactSubdivisionAssignments).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertJobTypeSchema = createInsertSchema(jobTypes).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertChangeLogSchema = createInsertSchema(changeLog).omit({
+  id: true,
+  createdAt: true,
+});
+
 // Types
 export type User = typeof users.$inferSelect;
 export type InsertUser = z.infer<typeof insertUserSchema>;
@@ -101,3 +237,21 @@ export type InsertApiConfiguration = z.infer<typeof insertApiConfigurationSchema
 
 export type SyncStats = typeof syncStats.$inferSelect;
 export type InsertSyncStats = z.infer<typeof insertSyncStatsSchema>;
+
+export type Company = typeof companies.$inferSelect;
+export type InsertCompany = z.infer<typeof insertCompanySchema>;
+
+export type Subdivision = typeof subdivisions.$inferSelect;
+export type InsertSubdivision = z.infer<typeof insertSubdivisionSchema>;
+
+export type Contact = typeof contacts.$inferSelect;
+export type InsertContact = z.infer<typeof insertContactSchema>;
+
+export type ContactSubdivisionAssignment = typeof contactSubdivisionAssignments.$inferSelect;
+export type InsertContactSubdivisionAssignment = z.infer<typeof insertContactSubdivisionAssignmentSchema>;
+
+export type JobType = typeof jobTypes.$inferSelect;
+export type InsertJobType = z.infer<typeof insertJobTypeSchema>;
+
+export type ChangeLog = typeof changeLog.$inferSelect;
+export type InsertChangeLog = z.infer<typeof insertChangeLogSchema>;

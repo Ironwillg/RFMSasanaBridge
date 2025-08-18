@@ -2,7 +2,15 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { syncService } from "./services/syncService";
-import { insertSyncMappingSchema, insertApiConfigurationSchema } from "@shared/schema";
+import { 
+  insertSyncMappingSchema, 
+  insertApiConfigurationSchema,
+  insertCompanySchema,
+  insertSubdivisionSchema,
+  insertContactSchema,
+  insertContactSubdivisionAssignmentSchema,
+  insertJobTypeSchema
+} from "@shared/schema";
 import { z } from "zod";
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -200,6 +208,292 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
     } catch (error) {
       res.status(500).json({ error: 'Failed to fetch connection status' });
+    }
+  });
+
+  // Companies API
+  app.get("/api/companies", async (req, res) => {
+    try {
+      const companies = await storage.getCompanies();
+      res.json(companies);
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to fetch companies' });
+    }
+  });
+
+  app.post("/api/companies", async (req, res) => {
+    try {
+      const data = insertCompanySchema.parse(req.body);
+      const company = await storage.createCompany(data);
+      res.status(201).json(company);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ error: 'Invalid input', details: error.errors });
+      } else {
+        res.status(500).json({ error: 'Failed to create company' });
+      }
+    }
+  });
+
+  app.put("/api/companies/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const data = insertCompanySchema.partial().parse(req.body);
+      const company = await storage.updateCompany(id, data);
+      
+      if (!company) {
+        return res.status(404).json({ error: 'Company not found' });
+      }
+      
+      res.json(company);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ error: 'Invalid input', details: error.errors });
+      } else {
+        res.status(500).json({ error: 'Failed to update company' });
+      }
+    }
+  });
+
+  app.delete("/api/companies/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const deleted = await storage.deleteCompany(id);
+      
+      if (!deleted) {
+        return res.status(404).json({ error: 'Company not found' });
+      }
+      
+      res.status(204).send();
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to delete company' });
+    }
+  });
+
+  // Subdivisions API
+  app.get("/api/subdivisions", async (req, res) => {
+    try {
+      const subdivisions = await storage.getSubdivisions();
+      res.json(subdivisions);
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to fetch subdivisions' });
+    }
+  });
+
+  app.post("/api/subdivisions", async (req, res) => {
+    try {
+      const data = insertSubdivisionSchema.parse(req.body);
+      const subdivision = await storage.createSubdivision(data);
+      res.status(201).json(subdivision);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ error: 'Invalid input', details: error.errors });
+      } else {
+        res.status(500).json({ error: 'Failed to create subdivision' });
+      }
+    }
+  });
+
+  app.put("/api/subdivisions/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const data = insertSubdivisionSchema.partial().parse(req.body);
+      const subdivision = await storage.updateSubdivision(id, data);
+      
+      if (!subdivision) {
+        return res.status(404).json({ error: 'Subdivision not found' });
+      }
+      
+      res.json(subdivision);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ error: 'Invalid input', details: error.errors });
+      } else {
+        res.status(500).json({ error: 'Failed to update subdivision' });
+      }
+    }
+  });
+
+  app.delete("/api/subdivisions/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const deleted = await storage.deleteSubdivision(id);
+      
+      if (!deleted) {
+        return res.status(404).json({ error: 'Subdivision not found' });
+      }
+      
+      res.status(204).send();
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to delete subdivision' });
+    }
+  });
+
+  // Contacts API
+  app.get("/api/contacts", async (req, res) => {
+    try {
+      const contacts = await storage.getContacts();
+      res.json(contacts);
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to fetch contacts' });
+    }
+  });
+
+  app.post("/api/contacts", async (req, res) => {
+    try {
+      const data = insertContactSchema.parse(req.body);
+      const contact = await storage.createContact(data);
+      res.status(201).json(contact);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ error: 'Invalid input', details: error.errors });
+      } else {
+        res.status(500).json({ error: 'Failed to create contact' });
+      }
+    }
+  });
+
+  app.put("/api/contacts/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const data = insertContactSchema.partial().parse(req.body);
+      const contact = await storage.updateContact(id, data);
+      
+      if (!contact) {
+        return res.status(404).json({ error: 'Contact not found' });
+      }
+      
+      res.json(contact);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ error: 'Invalid input', details: error.errors });
+      } else {
+        res.status(500).json({ error: 'Failed to update contact' });
+      }
+    }
+  });
+
+  app.delete("/api/contacts/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const deleted = await storage.deleteContact(id);
+      
+      if (!deleted) {
+        return res.status(404).json({ error: 'Contact not found' });
+      }
+      
+      res.status(204).send();
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to delete contact' });
+    }
+  });
+
+  // Contact Subdivision Assignments API
+  app.get("/api/contact-assignments", async (req, res) => {
+    try {
+      const assignments = await storage.getContactSubdivisionAssignments();
+      res.json(assignments);
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to fetch contact assignments' });
+    }
+  });
+
+  app.post("/api/contact-assignments", async (req, res) => {
+    try {
+      const data = insertContactSubdivisionAssignmentSchema.parse(req.body);
+      const assignment = await storage.createContactSubdivisionAssignment(data);
+      res.status(201).json(assignment);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ error: 'Invalid input', details: error.errors });
+      } else {
+        res.status(500).json({ error: 'Failed to create contact assignment' });
+      }
+    }
+  });
+
+  app.put("/api/contact-assignments/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const data = insertContactSubdivisionAssignmentSchema.partial().parse(req.body);
+      const assignment = await storage.updateContactSubdivisionAssignment(id, data);
+      
+      if (!assignment) {
+        return res.status(404).json({ error: 'Contact assignment not found' });
+      }
+      
+      res.json(assignment);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ error: 'Invalid input', details: error.errors });
+      } else {
+        res.status(500).json({ error: 'Failed to update contact assignment' });
+      }
+    }
+  });
+
+  app.delete("/api/contact-assignments/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const deleted = await storage.deleteContactSubdivisionAssignment(id);
+      
+      if (!deleted) {
+        return res.status(404).json({ error: 'Contact assignment not found' });
+      }
+      
+      res.status(204).send();
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to delete contact assignment' });
+    }
+  });
+
+  // Job Types API
+  app.get("/api/job-types", async (req, res) => {
+    try {
+      const jobTypes = await storage.getJobTypes();
+      res.json(jobTypes);
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to fetch job types' });
+    }
+  });
+
+  app.post("/api/job-types", async (req, res) => {
+    try {
+      const data = insertJobTypeSchema.parse(req.body);
+      const jobType = await storage.createJobType(data);
+      res.status(201).json(jobType);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ error: 'Invalid input', details: error.errors });
+      } else {
+        res.status(500).json({ error: 'Failed to create job type' });
+      }
+    }
+  });
+
+  // Change Log API
+  app.get("/api/change-log", async (req, res) => {
+    try {
+      const limit = req.query.limit ? parseInt(req.query.limit as string) : 100;
+      const changeLog = await storage.getChangeLog(limit);
+      res.json(changeLog);
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to fetch change log' });
+    }
+  });
+
+  // Order Number Parser API
+  app.post("/api/parse-order", async (req, res) => {
+    try {
+      const { orderNumber } = req.body;
+      if (!orderNumber) {
+        return res.status(400).json({ error: 'Order number is required' });
+      }
+      
+      const parsed = await storage.parseOrderNumber(orderNumber);
+      res.json(parsed);
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to parse order number' });
     }
   });
 

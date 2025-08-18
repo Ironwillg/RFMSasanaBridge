@@ -8,8 +8,33 @@ import {
   type ApiConfiguration,
   type InsertApiConfiguration,
   type SyncStats,
-  type InsertSyncStats
+  type InsertSyncStats,
+  type Company,
+  type InsertCompany,
+  type Subdivision,
+  type InsertSubdivision,
+  type Contact,
+  type InsertContact,
+  type ContactSubdivisionAssignment,
+  type InsertContactSubdivisionAssignment,
+  type JobType,
+  type InsertJobType,
+  type ChangeLog,
+  type InsertChangeLog,
+  users,
+  syncMappings,
+  syncActivities,
+  apiConfigurations,
+  syncStats,
+  companies,
+  subdivisions,
+  contacts,
+  contactSubdivisionAssignments,
+  jobTypes,
+  changeLog
 } from "@shared/schema";
+import { db } from "./db";
+import { eq, and, desc } from "drizzle-orm";
 import { randomUUID } from "crypto";
 
 export interface IStorage {
@@ -42,183 +67,503 @@ export interface IStorage {
   getSyncStats(date?: string): Promise<SyncStats | undefined>;
   createOrUpdateSyncStats(stats: InsertSyncStats): Promise<SyncStats>;
   getSyncStatsRange(startDate: string, endDate: string): Promise<SyncStats[]>;
+
+  // Companies
+  getCompanies(): Promise<Company[]>;
+  getCompany(id: string): Promise<Company | undefined>;
+  createCompany(company: InsertCompany): Promise<Company>;
+  updateCompany(id: string, company: Partial<InsertCompany>): Promise<Company | undefined>;
+  deleteCompany(id: string): Promise<boolean>;
+
+  // Subdivisions
+  getSubdivisions(): Promise<Subdivision[]>;
+  getSubdivision(id: string): Promise<Subdivision | undefined>;
+  getSubdivisionsByCompany(companyId: string): Promise<Subdivision[]>;
+  createSubdivision(subdivision: InsertSubdivision): Promise<Subdivision>;
+  updateSubdivision(id: string, subdivision: Partial<InsertSubdivision>): Promise<Subdivision | undefined>;
+  deleteSubdivision(id: string): Promise<boolean>;
+
+  // Contacts
+  getContacts(): Promise<Contact[]>;
+  getContact(id: string): Promise<Contact | undefined>;
+  getContactsByCompany(companyId: string): Promise<Contact[]>;
+  createContact(contact: InsertContact): Promise<Contact>;
+  updateContact(id: string, contact: Partial<InsertContact>): Promise<Contact | undefined>;
+  deleteContact(id: string): Promise<boolean>;
+
+  // Contact Subdivision Assignments
+  getContactSubdivisionAssignments(): Promise<ContactSubdivisionAssignment[]>;
+  getContactSubdivisionAssignment(id: string): Promise<ContactSubdivisionAssignment | undefined>;
+  getAssignmentsByContact(contactId: string): Promise<ContactSubdivisionAssignment[]>;
+  getAssignmentsBySubdivision(subdivisionId: string): Promise<ContactSubdivisionAssignment[]>;
+  createContactSubdivisionAssignment(assignment: InsertContactSubdivisionAssignment): Promise<ContactSubdivisionAssignment>;
+  updateContactSubdivisionAssignment(id: string, assignment: Partial<InsertContactSubdivisionAssignment>): Promise<ContactSubdivisionAssignment | undefined>;
+  deleteContactSubdivisionAssignment(id: string): Promise<boolean>;
+
+  // Job Types
+  getJobTypes(): Promise<JobType[]>;
+  getJobType(id: string): Promise<JobType | undefined>;
+  createJobType(jobType: InsertJobType): Promise<JobType>;
+  updateJobType(id: string, jobType: Partial<InsertJobType>): Promise<JobType | undefined>;
+  deleteJobType(id: string): Promise<boolean>;
+
+  // Change Log
+  getChangeLog(limit?: number): Promise<ChangeLog[]>;
+  createChangeLog(changeLog: InsertChangeLog): Promise<ChangeLog>;
+
+  // Order Number Parsing
+  parseOrderNumber(orderNumber: string): Promise<{
+    company: Company | null;
+    subdivision: Subdivision | null;
+    jobType: JobType | null;
+    lotNumber: string | null;
+  }>;
 }
 
-export class MemStorage implements IStorage {
-  private users: Map<string, User>;
-  private syncMappings: Map<string, SyncMapping>;
-  private syncActivities: Map<string, SyncActivity>;
-  private apiConfigurations: Map<string, ApiConfiguration>;
-  private syncStats: Map<string, SyncStats>;
-
-  constructor() {
-    this.users = new Map();
-    this.syncMappings = new Map();
-    this.syncActivities = new Map();
-    this.apiConfigurations = new Map();
-    this.syncStats = new Map();
+export class DatabaseStorage implements IStorage {
+  private async trackChange(tableName: string, recordId: string, action: string, changes?: any) {
+    try {
+      await db.insert(changeLog).values({
+        tableName,
+        recordId,
+        action,
+        changes: changes || null,
+      });
+    } catch (error) {
+      console.error('Failed to track change:', error);
+    }
   }
 
   // Users
   async getUser(id: string): Promise<User | undefined> {
-    return this.users.get(id);
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user || undefined;
   }
 
   async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
-    );
+    const [user] = await db.select().from(users).where(eq(users.username, username));
+    return user || undefined;
   }
 
   async createUser(insertUser: InsertUser): Promise<User> {
-    const id = randomUUID();
-    const user: User = { ...insertUser, id };
-    this.users.set(id, user);
+    const [user] = await db.insert(users).values(insertUser).returning();
+    await this.trackChange('users', user.id, 'created');
     return user;
   }
 
   // Sync Mappings
   async getSyncMappings(): Promise<SyncMapping[]> {
-    return Array.from(this.syncMappings.values());
+    return await db.select().from(syncMappings);
   }
 
   async getSyncMapping(id: string): Promise<SyncMapping | undefined> {
-    return this.syncMappings.get(id);
+    const [mapping] = await db.select().from(syncMappings).where(eq(syncMappings.id, id));
+    return mapping || undefined;
   }
 
   async createSyncMapping(insertMapping: InsertSyncMapping): Promise<SyncMapping> {
-    const id = randomUUID();
-    const now = new Date();
-    const mapping: SyncMapping = { 
-      ...insertMapping, 
-      id, 
-      createdAt: now, 
-      updatedAt: now 
-    };
-    this.syncMappings.set(id, mapping);
+    const [mapping] = await db.insert(syncMappings).values({
+      ...insertMapping,
+      updatedAt: new Date(),
+    }).returning();
+    await this.trackChange('sync_mappings', mapping.id, 'created');
     return mapping;
   }
 
   async updateSyncMapping(id: string, updateData: Partial<SyncMapping>): Promise<SyncMapping | undefined> {
-    const existing = this.syncMappings.get(id);
+    const existing = await this.getSyncMapping(id);
     if (!existing) return undefined;
 
-    const updated: SyncMapping = { 
-      ...existing, 
-      ...updateData, 
-      updatedAt: new Date() 
-    };
-    this.syncMappings.set(id, updated);
+    const [updated] = await db.update(syncMappings)
+      .set({ ...updateData, updatedAt: new Date() })
+      .where(eq(syncMappings.id, id))
+      .returning();
+    
+    await this.trackChange('sync_mappings', id, 'updated', updateData);
     return updated;
   }
 
   async deleteSyncMapping(id: string): Promise<boolean> {
-    return this.syncMappings.delete(id);
+    const result = await db.delete(syncMappings).where(eq(syncMappings.id, id));
+    if (result.rowCount && result.rowCount > 0) {
+      await this.trackChange('sync_mappings', id, 'deleted');
+      return true;
+    }
+    return false;
   }
 
   // Sync Activities
   async getSyncActivities(limit: number = 50): Promise<SyncActivity[]> {
-    const activities = Array.from(this.syncActivities.values());
-    return activities
-      .sort((a, b) => new Date(b.createdAt!).getTime() - new Date(a.createdAt!).getTime())
-      .slice(0, limit);
+    return await db.select()
+      .from(syncActivities)
+      .orderBy(desc(syncActivities.createdAt))
+      .limit(limit);
   }
 
   async getSyncActivity(id: string): Promise<SyncActivity | undefined> {
-    return this.syncActivities.get(id);
+    const [activity] = await db.select().from(syncActivities).where(eq(syncActivities.id, id));
+    return activity || undefined;
   }
 
   async createSyncActivity(insertActivity: InsertSyncActivity): Promise<SyncActivity> {
-    const id = randomUUID();
-    const activity: SyncActivity = { 
-      ...insertActivity, 
-      id, 
-      createdAt: new Date() 
-    };
-    this.syncActivities.set(id, activity);
+    const [activity] = await db.insert(syncActivities).values(insertActivity).returning();
     return activity;
   }
 
   async getSyncActivitiesByMappingId(mappingId: string): Promise<SyncActivity[]> {
-    return Array.from(this.syncActivities.values()).filter(
-      activity => activity.mappingId === mappingId
-    );
+    return await db.select()
+      .from(syncActivities)
+      .where(eq(syncActivities.mappingId, mappingId));
   }
 
   // API Configurations
   async getApiConfigurations(): Promise<ApiConfiguration[]> {
-    return Array.from(this.apiConfigurations.values());
+    return await db.select().from(apiConfigurations);
   }
 
   async getApiConfiguration(id: string): Promise<ApiConfiguration | undefined> {
-    return this.apiConfigurations.get(id);
+    const [config] = await db.select().from(apiConfigurations).where(eq(apiConfigurations.id, id));
+    return config || undefined;
   }
 
   async getApiConfigurationByProvider(provider: string): Promise<ApiConfiguration | undefined> {
-    return Array.from(this.apiConfigurations.values()).find(
-      config => config.provider === provider
-    );
+    const [config] = await db.select()
+      .from(apiConfigurations)
+      .where(eq(apiConfigurations.provider, provider));
+    return config || undefined;
   }
 
   async createApiConfiguration(insertConfig: InsertApiConfiguration): Promise<ApiConfiguration> {
-    const id = randomUUID();
-    const now = new Date();
-    const config: ApiConfiguration = { 
-      ...insertConfig, 
-      id, 
-      createdAt: now, 
-      updatedAt: now 
-    };
-    this.apiConfigurations.set(id, config);
+    const [config] = await db.insert(apiConfigurations).values({
+      ...insertConfig,
+      updatedAt: new Date(),
+      lastHealthCheck: new Date(),
+    }).returning();
+    await this.trackChange('api_configurations', config.id, 'created');
     return config;
   }
 
   async updateApiConfiguration(id: string, updateData: Partial<ApiConfiguration>): Promise<ApiConfiguration | undefined> {
-    const existing = this.apiConfigurations.get(id);
+    const existing = await this.getApiConfiguration(id);
     if (!existing) return undefined;
 
-    const updated: ApiConfiguration = { 
-      ...existing, 
-      ...updateData, 
-      updatedAt: new Date() 
-    };
-    this.apiConfigurations.set(id, updated);
+    const [updated] = await db.update(apiConfigurations)
+      .set({ ...updateData, updatedAt: new Date() })
+      .where(eq(apiConfigurations.id, id))
+      .returning();
+    
+    await this.trackChange('api_configurations', id, 'updated', updateData);
     return updated;
   }
 
   // Sync Stats
   async getSyncStats(date?: string): Promise<SyncStats | undefined> {
     const targetDate = date || new Date().toISOString().split('T')[0];
-    return this.syncStats.get(targetDate);
+    const [stats] = await db.select().from(syncStats).where(eq(syncStats.date, targetDate));
+    return stats || undefined;
   }
 
   async createOrUpdateSyncStats(insertStats: InsertSyncStats): Promise<SyncStats> {
-    const existing = this.syncStats.get(insertStats.date);
+    const existing = await this.getSyncStats(insertStats.date);
     
     if (existing) {
-      const updated: SyncStats = {
-        ...existing,
-        ...insertStats,
-      };
-      this.syncStats.set(insertStats.date, updated);
+      const [updated] = await db.update(syncStats)
+        .set(insertStats)
+        .where(eq(syncStats.date, insertStats.date))
+        .returning();
       return updated;
     } else {
-      const id = randomUUID();
-      const stats: SyncStats = { 
-        ...insertStats, 
-        id, 
-        createdAt: new Date() 
-      };
-      this.syncStats.set(insertStats.date, stats);
-      return stats;
+      const [created] = await db.insert(syncStats).values(insertStats).returning();
+      return created;
     }
   }
 
   async getSyncStatsRange(startDate: string, endDate: string): Promise<SyncStats[]> {
-    return Array.from(this.syncStats.values()).filter(
-      stats => stats.date >= startDate && stats.date <= endDate
-    );
+    return await db.select()
+      .from(syncStats)
+      .where(and(
+        eq(syncStats.date, startDate),
+        eq(syncStats.date, endDate)
+      ));
+  }
+
+  // Companies
+  async getCompanies(): Promise<Company[]> {
+    return await db.select().from(companies);
+  }
+
+  async getCompany(id: string): Promise<Company | undefined> {
+    const [company] = await db.select().from(companies).where(eq(companies.id, id));
+    return company || undefined;
+  }
+
+  async createCompany(insertCompany: InsertCompany): Promise<Company> {
+    const [company] = await db.insert(companies).values({
+      ...insertCompany,
+      updatedAt: new Date(),
+    }).returning();
+    await this.trackChange('companies', company.id, 'created');
+    return company;
+  }
+
+  async updateCompany(id: string, updateData: Partial<InsertCompany>): Promise<Company | undefined> {
+    const existing = await this.getCompany(id);
+    if (!existing) return undefined;
+
+    const [updated] = await db.update(companies)
+      .set({ ...updateData, updatedAt: new Date() })
+      .where(eq(companies.id, id))
+      .returning();
+    
+    await this.trackChange('companies', id, 'updated', updateData);
+    return updated;
+  }
+
+  async deleteCompany(id: string): Promise<boolean> {
+    const result = await db.delete(companies).where(eq(companies.id, id));
+    if (result.rowCount && result.rowCount > 0) {
+      await this.trackChange('companies', id, 'deleted');
+      return true;
+    }
+    return false;
+  }
+
+  // Subdivisions
+  async getSubdivisions(): Promise<Subdivision[]> {
+    return await db.select().from(subdivisions);
+  }
+
+  async getSubdivision(id: string): Promise<Subdivision | undefined> {
+    const [subdivision] = await db.select().from(subdivisions).where(eq(subdivisions.id, id));
+    return subdivision || undefined;
+  }
+
+  async getSubdivisionsByCompany(companyId: string): Promise<Subdivision[]> {
+    return await db.select().from(subdivisions).where(eq(subdivisions.companyId, companyId));
+  }
+
+  async createSubdivision(insertSubdivision: InsertSubdivision): Promise<Subdivision> {
+    const [subdivision] = await db.insert(subdivisions).values({
+      ...insertSubdivision,
+      updatedAt: new Date(),
+    }).returning();
+    await this.trackChange('subdivisions', subdivision.id, 'created');
+    return subdivision;
+  }
+
+  async updateSubdivision(id: string, updateData: Partial<InsertSubdivision>): Promise<Subdivision | undefined> {
+    const existing = await this.getSubdivision(id);
+    if (!existing) return undefined;
+
+    const [updated] = await db.update(subdivisions)
+      .set({ ...updateData, updatedAt: new Date() })
+      .where(eq(subdivisions.id, id))
+      .returning();
+    
+    await this.trackChange('subdivisions', id, 'updated', updateData);
+    return updated;
+  }
+
+  async deleteSubdivision(id: string): Promise<boolean> {
+    const result = await db.delete(subdivisions).where(eq(subdivisions.id, id));
+    if (result.rowCount && result.rowCount > 0) {
+      await this.trackChange('subdivisions', id, 'deleted');
+      return true;
+    }
+    return false;
+  }
+
+  // Contacts
+  async getContacts(): Promise<Contact[]> {
+    return await db.select().from(contacts);
+  }
+
+  async getContact(id: string): Promise<Contact | undefined> {
+    const [contact] = await db.select().from(contacts).where(eq(contacts.id, id));
+    return contact || undefined;
+  }
+
+  async getContactsByCompany(companyId: string): Promise<Contact[]> {
+    return await db.select().from(contacts).where(eq(contacts.companyId, companyId));
+  }
+
+  async createContact(insertContact: InsertContact): Promise<Contact> {
+    const [contact] = await db.insert(contacts).values({
+      ...insertContact,
+      updatedAt: new Date(),
+    }).returning();
+    await this.trackChange('contacts', contact.id, 'created');
+    return contact;
+  }
+
+  async updateContact(id: string, updateData: Partial<InsertContact>): Promise<Contact | undefined> {
+    const existing = await this.getContact(id);
+    if (!existing) return undefined;
+
+    const [updated] = await db.update(contacts)
+      .set({ ...updateData, updatedAt: new Date() })
+      .where(eq(contacts.id, id))
+      .returning();
+    
+    await this.trackChange('contacts', id, 'updated', updateData);
+    return updated;
+  }
+
+  async deleteContact(id: string): Promise<boolean> {
+    const result = await db.delete(contacts).where(eq(contacts.id, id));
+    if (result.rowCount && result.rowCount > 0) {
+      await this.trackChange('contacts', id, 'deleted');
+      return true;
+    }
+    return false;
+  }
+
+  // Contact Subdivision Assignments
+  async getContactSubdivisionAssignments(): Promise<ContactSubdivisionAssignment[]> {
+    return await db.select().from(contactSubdivisionAssignments);
+  }
+
+  async getContactSubdivisionAssignment(id: string): Promise<ContactSubdivisionAssignment | undefined> {
+    const [assignment] = await db.select()
+      .from(contactSubdivisionAssignments)
+      .where(eq(contactSubdivisionAssignments.id, id));
+    return assignment || undefined;
+  }
+
+  async getAssignmentsByContact(contactId: string): Promise<ContactSubdivisionAssignment[]> {
+    return await db.select()
+      .from(contactSubdivisionAssignments)
+      .where(eq(contactSubdivisionAssignments.contactId, contactId));
+  }
+
+  async getAssignmentsBySubdivision(subdivisionId: string): Promise<ContactSubdivisionAssignment[]> {
+    return await db.select()
+      .from(contactSubdivisionAssignments)
+      .where(eq(contactSubdivisionAssignments.subdivisionId, subdivisionId));
+  }
+
+  async createContactSubdivisionAssignment(insertAssignment: InsertContactSubdivisionAssignment): Promise<ContactSubdivisionAssignment> {
+    const [assignment] = await db.insert(contactSubdivisionAssignments).values({
+      ...insertAssignment,
+      updatedAt: new Date(),
+    }).returning();
+    await this.trackChange('contact_subdivision_assignments', assignment.id, 'created');
+    return assignment;
+  }
+
+  async updateContactSubdivisionAssignment(
+    id: string, 
+    updateData: Partial<InsertContactSubdivisionAssignment>
+  ): Promise<ContactSubdivisionAssignment | undefined> {
+    const existing = await this.getContactSubdivisionAssignment(id);
+    if (!existing) return undefined;
+
+    const [updated] = await db.update(contactSubdivisionAssignments)
+      .set({ ...updateData, updatedAt: new Date() })
+      .where(eq(contactSubdivisionAssignments.id, id))
+      .returning();
+    
+    await this.trackChange('contact_subdivision_assignments', id, 'updated', updateData);
+    return updated;
+  }
+
+  async deleteContactSubdivisionAssignment(id: string): Promise<boolean> {
+    const result = await db.delete(contactSubdivisionAssignments)
+      .where(eq(contactSubdivisionAssignments.id, id));
+    if (result.rowCount && result.rowCount > 0) {
+      await this.trackChange('contact_subdivision_assignments', id, 'deleted');
+      return true;
+    }
+    return false;
+  }
+
+  // Job Types
+  async getJobTypes(): Promise<JobType[]> {
+    return await db.select().from(jobTypes);
+  }
+
+  async getJobType(id: string): Promise<JobType | undefined> {
+    const [jobType] = await db.select().from(jobTypes).where(eq(jobTypes.id, id));
+    return jobType || undefined;
+  }
+
+  async createJobType(insertJobType: InsertJobType): Promise<JobType> {
+    const [jobType] = await db.insert(jobTypes).values({
+      ...insertJobType,
+      updatedAt: new Date(),
+    }).returning();
+    await this.trackChange('job_types', jobType.id, 'created');
+    return jobType;
+  }
+
+  async updateJobType(id: string, updateData: Partial<InsertJobType>): Promise<JobType | undefined> {
+    const existing = await this.getJobType(id);
+    if (!existing) return undefined;
+
+    const [updated] = await db.update(jobTypes)
+      .set({ ...updateData, updatedAt: new Date() })
+      .where(eq(jobTypes.id, id))
+      .returning();
+    
+    await this.trackChange('job_types', id, 'updated', updateData);
+    return updated;
+  }
+
+  async deleteJobType(id: string): Promise<boolean> {
+    const result = await db.delete(jobTypes).where(eq(jobTypes.id, id));
+    if (result.rowCount && result.rowCount > 0) {
+      await this.trackChange('job_types', id, 'deleted');
+      return true;
+    }
+    return false;
+  }
+
+  // Change Log
+  async getChangeLog(limit: number = 100): Promise<ChangeLog[]> {
+    return await db.select()
+      .from(changeLog)
+      .orderBy(desc(changeLog.createdAt))
+      .limit(limit);
+  }
+
+  async createChangeLog(insertChangeLog: InsertChangeLog): Promise<ChangeLog> {
+    const [log] = await db.insert(changeLog).values(insertChangeLog).returning();
+    return log;
+  }
+
+  // Order Number Parsing
+  async parseOrderNumber(orderNumber: string): Promise<{
+    company: Company | null;
+    subdivision: Subdivision | null;
+    jobType: JobType | null;
+    lotNumber: string | null;
+  }> {
+    // Format: P0123ABL (1 char builder + 4 digit lot + 2 char subdivision + 1 char job type)
+    if (orderNumber.length < 8) {
+      return { company: null, subdivision: null, jobType: null, lotNumber: null };
+    }
+
+    const builderCode = orderNumber[0];
+    const lotNumber = orderNumber.substring(1, 5);
+    const subdivisionCode = orderNumber.substring(5, 7);
+    const jobTypeCode = orderNumber[7];
+
+    // Find company by builder code
+    const [company] = await db.select().from(companies).where(eq(companies.code, builderCode));
+    
+    // Find subdivision by code
+    const [subdivision] = await db.select().from(subdivisions).where(eq(subdivisions.code, subdivisionCode));
+    
+    // Find job type by code
+    const [jobType] = await db.select().from(jobTypes).where(eq(jobTypes.code, jobTypeCode));
+
+    return {
+      company: company || null,
+      subdivision: subdivision || null,
+      jobType: jobType || null,
+      lotNumber,
+    };
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();
