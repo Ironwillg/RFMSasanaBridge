@@ -18,7 +18,7 @@ export function Navigation() {
   const navItems = [
     { path: "/", label: "Dashboard", icon: Database },
     { path: "/configuration", label: "Configuration", icon: Settings },
-    { path: "/sync-mappings", label: "FolderSync Mappings", icon: FolderSync },
+    // FolderSync Mappings functionality moved to subdivisions table
     { path: "/contacts", label: "Contacts", icon: Users },
     { path: "/subdivisions", label: "Subdivisions", icon: Building },
     { path: "/parsing-test", label: "Parser Test", icon: Target },

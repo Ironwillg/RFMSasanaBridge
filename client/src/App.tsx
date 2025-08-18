@@ -6,7 +6,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { Navigation } from "@/components/layout/navigation";
 import Dashboard from "@/pages/dashboard";
 import Configuration from "@/pages/configuration";
-import SyncMappings from "@/pages/sync-mappings";
+// Sync mappings functionality moved to subdivisions table
 import Logs from "@/pages/logs";
 import Contacts from "@/pages/contacts";
 import Subdivisions from "@/pages/subdivisions";
@@ -20,7 +20,7 @@ function Router() {
       <Switch>
         <Route path="/" component={Dashboard} />
         <Route path="/configuration" component={Configuration} />
-        <Route path="/sync-mappings" component={SyncMappings} />
+        {/* Sync mappings functionality moved to subdivisions table */}
         <Route path="/logs" component={Logs} />
         <Route path="/contacts" component={Contacts} />
         <Route path="/subdivisions" component={Subdivisions} />

@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { insertSubdivisionSchema, type Subdivision, type Company } from "@shared/schema";
+import { insertSubdivisionSchema, type Subdivision, type Company, type Contact } from "@shared/schema";
 import { z } from "zod";
 import { Pencil, Trash2, Plus, MapPin, Building } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
@@ -37,6 +37,10 @@ export default function SubdivisionsPage() {
       companyId: "",
       asanaProjectId: "",
       asanaProjectName: "",
+      currentCm1Id: "",
+      currentCm2Id: "",
+      currentCm3Id: "",
+      prewalkTechnicianId: "",
       isActive: true,
     },
   });
@@ -49,6 +53,11 @@ export default function SubdivisionsPage() {
   // Fetch companies
   const { data: companies = [] } = useQuery<Company[]>({
     queryKey: ["/api/companies"],
+  });
+
+  // Fetch contacts
+  const { data: contacts = [] } = useQuery<Contact[]>({
+    queryKey: ["/api/contacts"],
   });
 
   // Create subdivision mutation
@@ -110,6 +119,10 @@ export default function SubdivisionsPage() {
       companyId: subdivision.companyId || undefined,
       asanaProjectId: subdivision.asanaProjectId || "",
       asanaProjectName: subdivision.asanaProjectName || "",
+      currentCm1Id: subdivision.currentCm1Id || "",
+      currentCm2Id: subdivision.currentCm2Id || "",
+      currentCm3Id: subdivision.currentCm3Id || "",
+      prewalkTechnicianId: subdivision.prewalkTechnicianId || "",
       isActive: subdivision.isActive ?? true,
     });
     setIsDialogOpen(true);
@@ -125,6 +138,12 @@ export default function SubdivisionsPage() {
     if (!companyId) return "No Company";
     const company = companies.find((c: Company) => c.id === companyId);
     return company?.name || "Unknown Company";
+  };
+
+  const getContactName = (contactId: string | null) => {
+    if (!contactId) return null;
+    const contact = contacts.find((c: Contact) => c.id === contactId);
+    return contact?.name || null;
   };
 
   if (subdivisionsLoading) {
@@ -200,7 +219,7 @@ export default function SubdivisionsPage() {
                     <FormItem>
                       <FormLabel>Company</FormLabel>
                       <FormControl>
-                        <Select onValueChange={field.onChange} value={field.value}>
+                        <Select onValueChange={field.onChange} value={field.value || ""}>
                           <SelectTrigger>
                             <SelectValue placeholder="Select company" />
                           </SelectTrigger>
@@ -260,6 +279,115 @@ export default function SubdivisionsPage() {
                   )}
                 />
 
+                {/* Construction Managers and Prewalk Technician */}
+                <div className="grid grid-cols-2 gap-4">
+                  <FormField
+                    control={form.control}
+                    name="currentCm1Id"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Current CM 1</FormLabel>
+                        <FormControl>
+                          <Select onValueChange={(value) => field.onChange(value === "none" ? "" : value)} value={field.value || "none"}>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select CM 1" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="none">None</SelectItem>
+                              {contacts.map((contact: Contact) => (
+                                <SelectItem key={contact.id} value={contact.id}>
+                                  {contact.name} - {contact.title}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="currentCm2Id"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Current CM 2</FormLabel>
+                        <FormControl>
+                          <Select onValueChange={(value) => field.onChange(value === "none" ? "" : value)} value={field.value || "none"}>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select CM 2" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="none">None</SelectItem>
+                              {contacts.map((contact: Contact) => (
+                                <SelectItem key={contact.id} value={contact.id}>
+                                  {contact.name} - {contact.title}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <FormField
+                    control={form.control}
+                    name="currentCm3Id"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Current CM 3</FormLabel>
+                        <FormControl>
+                          <Select onValueChange={(value) => field.onChange(value === "none" ? "" : value)} value={field.value || "none"}>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select CM 3" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="none">None</SelectItem>
+                              {contacts.map((contact: Contact) => (
+                                <SelectItem key={contact.id} value={contact.id}>
+                                  {contact.name} - {contact.title}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="prewalkTechnicianId"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Prewalk Technician</FormLabel>
+                        <FormControl>
+                          <Select onValueChange={(value) => field.onChange(value === "none" ? "" : value)} value={field.value || "none"}>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select technician" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="none">None</SelectItem>
+                              {contacts.map((contact: Contact) => (
+                                <SelectItem key={contact.id} value={contact.id}>
+                                  {contact.name} - {contact.title}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+
                 <div className="flex justify-end space-x-2">
                   <Button
                     type="button"
@@ -295,6 +423,7 @@ export default function SubdivisionsPage() {
                 <TableHead>Code</TableHead>
                 <TableHead>Company</TableHead>
                 <TableHead>Town</TableHead>
+                <TableHead>Current CMs</TableHead>
                 <TableHead>Asana Project</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead>Actions</TableHead>
@@ -315,6 +444,29 @@ export default function SubdivisionsPage() {
                         {subdivision.town}
                       </div>
                     )}
+                  </TableCell>
+                  <TableCell>
+                    <div className="text-sm space-y-1">
+                      {[
+                        { id: subdivision.currentCm1Id, label: "CM1" },
+                        { id: subdivision.currentCm2Id, label: "CM2" },
+                        { id: subdivision.currentCm3Id, label: "CM3" },
+                        { id: subdivision.prewalkTechnicianId, label: "Prewalk" }
+                      ].map(({ id, label }) => {
+                        const name = getContactName(id);
+                        return name ? (
+                          <div key={label} className="flex items-center gap-1">
+                            <Badge variant="secondary" className="text-xs">
+                              {label}
+                            </Badge>
+                            <span className="text-xs">{name}</span>
+                          </div>
+                        ) : null;
+                      }).filter(Boolean)}
+                      {![subdivision.currentCm1Id, subdivision.currentCm2Id, subdivision.currentCm3Id, subdivision.prewalkTechnicianId].some(Boolean) && (
+                        <span className="text-muted-foreground text-xs">No assignments</span>
+                      )}
+                    </div>
                   </TableCell>
                   <TableCell>
                     {subdivision.asanaProjectName ? (

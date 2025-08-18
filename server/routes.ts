@@ -56,60 +56,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Sync mappings CRUD
-  app.get("/api/sync-mappings", async (req, res) => {
-    try {
-      const mappings = await storage.getSyncMappings();
-      res.json(mappings);
-    } catch (error) {
-      res.status(500).json({ error: 'Failed to fetch sync mappings' });
-    }
-  });
-
-  app.post("/api/sync-mappings", async (req, res) => {
-    try {
-      const validatedData = insertSyncMappingSchema.parse(req.body);
-      const mapping = await storage.createSyncMapping(validatedData);
-      res.status(201).json(mapping);
-    } catch (error) {
-      if (error instanceof z.ZodError) {
-        res.status(400).json({ error: 'Invalid input', details: error.errors });
-      } else {
-        res.status(500).json({ error: 'Failed to create sync mapping' });
-      }
-    }
-  });
-
-  app.put("/api/sync-mappings/:id", async (req, res) => {
-    try {
-      const { id } = req.params;
-      const updates = req.body;
-      const mapping = await storage.updateSyncMapping(id, updates);
-      
-      if (!mapping) {
-        return res.status(404).json({ error: 'Sync mapping not found' });
-      }
-      
-      res.json(mapping);
-    } catch (error) {
-      res.status(500).json({ error: 'Failed to update sync mapping' });
-    }
-  });
-
-  app.delete("/api/sync-mappings/:id", async (req, res) => {
-    try {
-      const { id } = req.params;
-      const deleted = await storage.deleteSyncMapping(id);
-      
-      if (!deleted) {
-        return res.status(404).json({ error: 'Sync mapping not found' });
-      }
-      
-      res.json({ success: true });
-    } catch (error) {
-      res.status(500).json({ error: 'Failed to delete sync mapping' });
-    }
-  });
+  // Note: Sync mappings functionality moved to subdivisions table
 
   // API configurations
   app.get("/api/configurations", async (req, res) => {

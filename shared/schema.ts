@@ -75,6 +75,11 @@ export const subdivisions = pgTable("subdivisions", {
   town: text("town"),
   asanaProjectId: text("asana_project_id"),
   asanaProjectName: text("asana_project_name"),
+  // Current Construction Managers and Prewalk Technician
+  currentCm1Id: varchar("current_cm1_id").references(() => contacts.id),
+  currentCm2Id: varchar("current_cm2_id").references(() => contacts.id),
+  currentCm3Id: varchar("current_cm3_id").references(() => contacts.id),
+  prewalkTechnicianId: varchar("prewalk_technician_id").references(() => contacts.id),
   isActive: boolean("is_active").default(true),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
@@ -137,6 +142,26 @@ export const subdivisionsRelations = relations(subdivisions, ({ one, many }) => 
     references: [companies.id],
   }),
   contactAssignments: many(contactSubdivisionAssignments),
+  currentCm1: one(contacts, {
+    fields: [subdivisions.currentCm1Id],
+    references: [contacts.id],
+    relationName: "currentCm1",
+  }),
+  currentCm2: one(contacts, {
+    fields: [subdivisions.currentCm2Id],
+    references: [contacts.id],
+    relationName: "currentCm2",
+  }),
+  currentCm3: one(contacts, {
+    fields: [subdivisions.currentCm3Id],
+    references: [contacts.id],
+    relationName: "currentCm3",
+  }),
+  prewalkTechnician: one(contacts, {
+    fields: [subdivisions.prewalkTechnicianId],
+    references: [contacts.id],
+    relationName: "prewalkTechnician",
+  }),
 }));
 
 export const contactsRelations = relations(contacts, ({ one, many }) => ({
