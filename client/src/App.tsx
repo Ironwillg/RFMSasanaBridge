@@ -10,6 +10,7 @@ import SyncMappings from "@/pages/sync-mappings";
 import Logs from "@/pages/logs";
 import Contacts from "@/pages/contacts";
 import Subdivisions from "@/pages/subdivisions";
+import ParsingTest from "@/pages/parsing-test";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -23,6 +24,7 @@ function Router() {
         <Route path="/logs" component={Logs} />
         <Route path="/contacts" component={Contacts} />
         <Route path="/subdivisions" component={Subdivisions} />
+        <Route path="/parsing-test" component={ParsingTest} />
         <Route component={NotFound} />
       </Switch>
     </div>

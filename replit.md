@@ -47,3 +47,18 @@ Preferred communication style: Simple, everyday language.
 - **Sync Engine**: Automated bidirectional synchronization between RFMS jobs and Asana tasks
 - **Health Monitoring**: Connection status tracking and API health checks
 - **Error Recovery**: Retry mechanisms with exponential backoff for failed API calls
+
+### Order Number Parsing System
+- **RFMS Parser Service**: Advanced parsing engine for extracting subdivision, job type, and lot numbers from RFMS order numbers
+- **Multiple Pattern Support**: Four built-in parsing patterns (standard dash, compact, dot-separated, extended format)
+- **Database Integration**: Intelligent matching with subdivision and job type records from PostgreSQL
+- **Confidence Scoring**: Algorithm provides 0-1 confidence scores for parsing accuracy
+- **Batch Processing**: Support for parsing multiple order numbers simultaneously
+- **Fuzzy Matching**: Fallback parsing when exact patterns fail
+- **Testing Interface**: Web-based parser testing tool for validation and pattern debugging
+
+### Contact and Subdivision Management
+- **Master Data Tables**: Complete CRUD operations for companies, subdivisions, and contacts
+- **Assignment System**: Contact-subdivision assignments with role-based permissions and primary/secondary designations
+- **Change Tracking**: Full audit trail with timestamps for all data modifications
+- **Relationship Management**: Hierarchical company-subdivision-contact relationships with proper foreign key constraints

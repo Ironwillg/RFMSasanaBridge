@@ -2,6 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { syncService } from "./services/syncService";
+import { rfmsParser } from "./services/parsingService";
 import { 
   insertSyncMappingSchema, 
   insertApiConfigurationSchema,
@@ -482,18 +483,69 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Order Number Parser API
-  app.post("/api/parse-order", async (req, res) => {
+  // RFMS Order Number Parsing API
+  app.post("/api/parse-order-number", async (req, res) => {
     try {
       const { orderNumber } = req.body;
       if (!orderNumber) {
-        return res.status(400).json({ error: 'Order number is required' });
+        return res.status(400).json({ error: "Order number is required" });
       }
       
-      const parsed = await storage.parseOrderNumber(orderNumber);
-      res.json(parsed);
-    } catch (error) {
-      res.status(500).json({ error: 'Failed to parse order number' });
+      const result = await rfmsParser.parseOrderNumber(orderNumber);
+      res.json(result);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.post("/api/parse-order-numbers/batch", async (req, res) => {
+    try {
+      const { orderNumbers } = req.body;
+      if (!Array.isArray(orderNumbers)) {
+        return res.status(400).json({ error: "orderNumbers must be an array" });
+      }
+      
+      const results = await rfmsParser.batchParseOrderNumbers(orderNumbers);
+      res.json(results);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.get("/api/parsing/patterns", async (req, res) => {
+    try {
+      const patterns = rfmsParser.getParsingPatterns();
+      res.json(patterns);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.post("/api/parsing/test-pattern", async (req, res) => {
+    try {
+      const { pattern, testCases } = req.body;
+      if (!pattern || !Array.isArray(testCases)) {
+        return res.status(400).json({ error: "Pattern and testCases are required" });
+      }
+      
+      const results = rfmsParser.testParsingPattern(pattern, testCases);
+      res.json(results);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.post("/api/parsing/stats", async (req, res) => {
+    try {
+      const { orderNumbers } = req.body;
+      if (!Array.isArray(orderNumbers)) {
+        return res.status(400).json({ error: "orderNumbers must be an array" });
+      }
+      
+      const stats = await rfmsParser.generateParsingStats(orderNumbers);
+      res.json(stats);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
     }
   });
 
