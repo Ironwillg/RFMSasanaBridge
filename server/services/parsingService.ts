@@ -53,49 +53,29 @@ export class RFMSParsingService {
   }
 
   /**
-   * Initialize default parsing patterns for common RFMS order number formats
+   * Initialize RFMS-specific parsing patterns based on the 8-character format
    */
   private initializeDefaultPatterns(): void {
     this.parsingPatterns = [
       {
-        id: "standard-dash",
-        name: "Standard Dash Format",
-        pattern: "^([A-Z]{2,4})[-_]([A-Z]{2,5})[-_]([0-9]{1,4}[A-Z]?)$",
-        subdivisionGroup: 1,
-        jobTypeGroup: 2,
-        lotNumberGroup: 3,
+        id: "rfms-8char-format",
+        name: "RFMS 8-Character Format",
+        pattern: "^([LDP])([0-9]{4})([A-Z]{2})([LVWCTB])$",
+        subdivisionGroup: 3,  // 2-character subdivision code (positions 6-7)
+        jobTypeGroup: 4,      // 1-character job type code (position 8)
+        lotNumberGroup: 2,    // 4-digit lot number (positions 2-5)
         isActive: true,
-        examples: ["WBE-FRAM-101", "SSR-PLMB-205A", "OKV-ELEC-301"]
+        examples: ["P0123ABL", "L0456ASV", "D1234GRW"]
       },
       {
-        id: "compact-format",
-        name: "Compact Format",
-        pattern: "^([A-Z]{2,4})([A-Z]{2,5})([0-9]{1,4}[A-Z]?)$",
-        subdivisionGroup: 1,
-        jobTypeGroup: 2,
-        lotNumberGroup: 3,
+        id: "rfms-ns-format", 
+        name: "RFMS NS Format",
+        pattern: "^(NS)([0-9]{6})$",
+        subdivisionGroup: 0,  // No subdivision in NS format
+        jobTypeGroup: 0,      // No job type in NS format
+        lotNumberGroup: 2,    // 6-digit number after NS
         isActive: true,
-        examples: ["WBEfram101", "SSRPLMB205A", "OKVELEC301"]
-      },
-      {
-        id: "dot-separated",
-        name: "Dot Separated Format",
-        pattern: "^([A-Z]{2,4})\\.([A-Z]{2,5})\\.([0-9]{1,4}[A-Z]?)$",
-        subdivisionGroup: 1,
-        jobTypeGroup: 2,
-        lotNumberGroup: 3,
-        isActive: true,
-        examples: ["WBE.FRAM.101", "SSR.PLMB.205A", "OKV.ELEC.301"]
-      },
-      {
-        id: "extended-format",
-        name: "Extended Format with Prefix",
-        pattern: "^[A-Z]*[-_]?([A-Z]{2,4})[-_]([A-Z]{2,5})[-_]([0-9]{1,4}[A-Z]?)[-_]?.*$",
-        subdivisionGroup: 1,
-        jobTypeGroup: 2,
-        lotNumberGroup: 3,
-        isActive: true,
-        examples: ["JOB-WBE-FRAM-101-PRIORITY", "TASK_SSR_PLMB_205A_URGENT"]
+        examples: ["NS123456", "NS098765", "NS555123"]
       }
     ];
   }
@@ -126,19 +106,19 @@ export class RFMSParsingService {
         const match = cleanOrderNumber.match(regex);
 
         if (match) {
-          const subdivisionCode = match[pattern.subdivisionGroup];
-          const jobTypeCode = match[pattern.jobTypeGroup];
-          const lotNumber = match[pattern.lotNumberGroup];
+          const subdivisionCode = pattern.subdivisionGroup > 0 ? match[pattern.subdivisionGroup] : null;
+          const jobTypeCode = pattern.jobTypeGroup > 0 ? match[pattern.jobTypeGroup] : null;
+          const lotNumber = pattern.lotNumberGroup > 0 ? match[pattern.lotNumberGroup] : null;
 
-          // Look up subdivision and job type in database
+          // Look up subdivision and job type in database (only if codes exist)
           const [subdivision, jobType] = await Promise.all([
-            this.findSubdivision(subdivisionCode),
-            this.findJobType(jobTypeCode)
+            subdivisionCode ? this.findSubdivision(subdivisionCode) : Promise.resolve(null),
+            jobTypeCode ? this.findJobType(jobTypeCode) : Promise.resolve(null)
           ]);
 
           result.subdivision = subdivision || undefined;
           result.jobType = jobType || undefined;
-          result.lotNumber = lotNumber;
+          result.lotNumber = lotNumber || undefined;
 
           // Calculate confidence based on successful matches
           let confidence = 0.3; // Base confidence for pattern match
