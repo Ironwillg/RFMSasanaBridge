@@ -32,10 +32,10 @@ export function MobileNav() {
           <Menu size={20} />
         </Button>
       </SheetTrigger>
-      <SheetContent side="left" className="w-80 bg-gray-900 border-gray-800">
+      <SheetContent side="left" className="w-80 bg-white border-gray-200">
         <SheetHeader>
-          <SheetTitle className="flex items-center text-white">
-            <div className="w-8 h-8 bg-cyan-500 rounded-lg flex items-center justify-center mr-3">
+          <SheetTitle className="flex items-center text-gray-900">
+            <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center mr-3">
               <FolderSync className="text-white text-sm" size={16} />
             </div>
             RFMS-Asana Sync
@@ -51,8 +51,8 @@ export function MobileNav() {
                 onClick={() => setOpen(false)}
                 className={`flex items-center space-x-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
                   location === item.path
-                    ? "bg-cyan-500 text-white"
-                    : "text-gray-300 hover:text-white hover:bg-gray-800"
+                    ? "bg-blue-600 text-white"
+                    : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
                 }`}
               >
                 <Icon size={18} />

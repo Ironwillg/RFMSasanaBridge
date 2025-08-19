@@ -9,6 +9,8 @@ The application features a React-based dashboard for monitoring sync activities,
 ## User Preferences
 
 Preferred communication style: Simple, everyday language.
+Theme preference: Light theme (rolled back from dark theme on 2025-01-19)
+Design preferences: Responsive navigation that works well on mobile devices
 
 ## System Architecture
 
@@ -62,3 +64,10 @@ Preferred communication style: Simple, everyday language.
 - **Assignment System**: Contact-subdivision assignments with role-based permissions and primary/secondary designations
 - **Change Tracking**: Full audit trail with timestamps for all data modifications
 - **Relationship Management**: Hierarchical company-subdivision-contact relationships with proper foreign key constraints
+
+### User Interface and Navigation
+- **Responsive Design**: Mobile-first responsive navigation with hamburger menu for small screens
+- **Adaptive Layout**: Navigation adapts from full menu bar (desktop) to condensed header (tablet) to mobile sidebar (phone)
+- **Mobile Navigation**: Sheet-based sidebar navigation accessible via hamburger menu on screens smaller than lg breakpoint
+- **Theme**: Light theme with blue accents, professional appearance across all screen sizes
+- **Breakpoint Strategy**: Desktop (lg+), tablet (md-lg), mobile (sm and below) with appropriate navigation patterns for each

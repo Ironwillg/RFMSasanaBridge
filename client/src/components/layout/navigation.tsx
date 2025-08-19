@@ -29,15 +29,15 @@ export function Navigation() {
   ];
 
   return (
-    <nav className="bg-gray-900 border-b border-gray-800 px-4 sm:px-6 py-4">
+    <nav className="bg-white border-b border-gray-200 px-4 sm:px-6 py-4">
       <div className="flex items-center justify-between">
         <div className="flex items-center space-x-4">
           <div className="flex items-center space-x-3">
-            <div className="w-8 h-8 bg-cyan-500 rounded-lg flex items-center justify-center">
+            <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
               <FolderSync className="text-white text-sm" size={16} />
             </div>
-            <h1 className="text-xl font-semibold text-white hidden sm:block">RFMS-Asana Sync</h1>
-            <h1 className="text-lg font-semibold text-white sm:hidden">Sync</h1>
+            <h1 className="text-xl font-semibold text-gray-900 hidden sm:block">RFMS-Asana Sync</h1>
+            <h1 className="text-lg font-semibold text-gray-900 sm:hidden">Sync</h1>
           </div>
           <div className="hidden lg:flex space-x-6">
             {navItems.map((item) => (
@@ -46,8 +46,8 @@ export function Navigation() {
                 href={item.path}
                 className={`font-medium pb-1 transition-colors ${
                   location === item.path
-                    ? "text-cyan-400 border-b-2 border-cyan-400"
-                    : "text-gray-300 hover:text-white"
+                    ? "text-blue-600 border-b-2 border-blue-600"
+                    : "text-gray-600 hover:text-gray-900"
                 }`}
               >
                 {item.label}
@@ -56,15 +56,15 @@ export function Navigation() {
           </div>
         </div>
         <div className="flex items-center space-x-4">
-          <div className="hidden sm:flex items-center space-x-2 text-sm text-gray-300">
+          <div className="hidden sm:flex items-center space-x-2 text-sm text-gray-600">
             <div className={`w-2 h-2 rounded-full ${isConnected ? 'bg-green-500' : 'bg-red-500'}`} />
             <span className="hidden md:inline">{isConnected ? 'Connected' : 'Disconnected'}</span>
           </div>
           <div className="hidden sm:flex items-center space-x-2">
-            <Button variant="ghost" size="sm" className="text-gray-300 hover:text-white hover:bg-gray-800">
+            <Button variant="ghost" size="sm" className="text-gray-600 hover:text-gray-900">
               <Bell size={18} />
             </Button>
-            <Button variant="ghost" size="sm" className="text-gray-300 hover:text-white hover:bg-gray-800">
+            <Button variant="ghost" size="sm" className="text-gray-600 hover:text-gray-900">
               <Cog size={18} />
             </Button>
           </div>

@@ -17,7 +17,7 @@ export default function Dashboard() {
   });
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 bg-gray-900 text-white min-h-screen">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
       <StatusOverview />
       
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">

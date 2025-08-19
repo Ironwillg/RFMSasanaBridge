@@ -17,7 +17,7 @@ import NotFound from "@/pages/not-found";
 
 function Router() {
   return (
-    <div className="min-h-screen bg-gray-900 dark">
+    <div className="min-h-screen bg-gray-50">
       <Navigation />
       <Switch>
         <Route path="/" component={Dashboard} />
