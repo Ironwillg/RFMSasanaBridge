@@ -132,19 +132,17 @@ export default function Configuration() {
               </p>
               
               <div className="bg-yellow-50 border border-yellow-200 rounded-md p-3">
-                <div className="text-sm font-medium text-yellow-800">Important API Discovery</div>
+                <div className="text-sm font-medium text-yellow-800">API Testing Results</div>
                 <div className="text-sm text-yellow-700 mt-1">
-                  We tested your API key with common RFMS endpoints but got 404 errors. This means:
+                  We discovered and tested the RFMS API endpoints:
                   <ul className="list-disc list-inside mt-2 space-y-1">
-                    <li><code>api2docs.rfms.online</code> appears to be documentation only (Postman site)</li>
-                    <li><code>api.rfms.online</code> exists but the endpoints we tried returned 404</li>
-                    <li>You'll need to contact your RFMS Client Success Manager for:</li>
+                    <li>✓ Found correct API URL: <code>api.rfms.online</code></li>
+                    <li>✓ Found session endpoint: <code>/v2/session/begin</code></li>
+                    <li>⚠️ Getting 403 Forbidden - authentication method needs verification</li>
+                    <li>📖 API documentation is available at <code>api2docs.rfms.online</code></li>
                   </ul>
-                  <div className="ml-4 mt-2 space-y-1 text-xs">
-                    <div>• Correct API base URL for your store</div>
-                    <div>• List of available API endpoints</div>
-                    <div>• API documentation specific to your RFMS version</div>
-                    <div>• Sample API requests for pulling job/schedule data</div>
+                  <div className="mt-2 text-xs">
+                    The API exists and responds, but we need the correct authentication format from the documentation.
                   </div>
                 </div>
               </div>
