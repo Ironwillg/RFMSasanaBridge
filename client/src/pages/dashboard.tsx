@@ -43,7 +43,22 @@ export default function Dashboard() {
 
   const calculateCrewSummary = (jobs: any[]) => {
     const summary = jobs.reduce((acc, job) => {
-      const material = job.material || 'Unknown';
+      // Extract material type from job name or material field
+      let material = 'Other';
+      const jobName = (job.jobName || '').toLowerCase();
+      const jobMaterial = (job.material || '').toLowerCase();
+      
+      if (jobName.includes('cpt') || jobMaterial.includes('carpet')) {
+        material = 'Carpet';
+      } else if (jobName.includes('lvp') || jobName.includes('laminate') || 
+                 jobMaterial.includes('lvp') || jobMaterial.includes('laminate')) {
+        material = 'LVP/Laminate';
+      } else if (jobName.includes('tile') || jobMaterial.includes('tile')) {
+        material = 'Tile';
+      } else if (jobName.includes('service') || jobName.includes('delivery')) {
+        material = 'Service & Delivery';
+      }
+      
       const quantity = job.quantity || 0;
       
       if (!acc[material]) {
@@ -162,21 +177,21 @@ export default function Dashboard() {
       {/* Jobs Grid */}
       <Card>
         <CardContent className="p-0">
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto max-h-[80vh] relative">
             <table className="w-full border-collapse text-sm">
-              {/* Header Row - Sticky */}
-              <thead className="sticky top-0 z-20">
-                <tr className="border-b">
-                  <th className="text-left p-2 sm:p-3 bg-gray-50 font-medium min-w-[150px] sm:min-w-[200px] sticky left-0 z-30">
-                    <div className="text-xs sm:text-sm">Crew Name</div>
+              {/* Header Row - Sticky with Shadow */}
+              <thead className="sticky top-0 z-20 shadow-md">
+                <tr className="border-b border-gray-300">
+                  <th className="text-left p-2 sm:p-3 bg-white font-medium min-w-[150px] sm:min-w-[200px] sticky left-0 z-30 border-r border-gray-300 shadow-sm">
+                    <div className="text-xs sm:text-sm font-bold text-gray-900">Crew Name</div>
                   </th>
                   {dates.map((date: string) => {
                     const formatted = formatDate(date);
                     return (
-                      <th key={date} className="text-center p-2 sm:p-3 bg-gray-50 font-medium min-w-[120px] sm:min-w-[180px]">
+                      <th key={date} className="text-center p-2 sm:p-3 bg-white font-medium min-w-[120px] sm:min-w-[180px] border-r border-gray-200">
                         <div className="text-xs sm:text-sm">
-                          <div className="font-semibold">{formatted.dayName}</div>
-                          <div className="text-gray-600 text-xs">{formatted.dateNum}</div>
+                          <div className="font-bold text-gray-900">{formatted.dayName}</div>
+                          <div className="text-gray-600 text-xs font-medium">{formatted.dateNum}</div>
                         </div>
                       </th>
                     );
@@ -191,8 +206,8 @@ export default function Dashboard() {
                     {/* Job Rows */}
                     <tr className="border-b hover:bg-gray-50">
                       {/* Crew Name Column */}
-                      <td className="p-2 sm:p-3 font-medium text-xs sm:text-sm bg-white sticky left-0 border-r z-10">
-                        <div className="max-w-[140px] sm:max-w-[180px] truncate" title={crew}>
+                      <td className="p-2 sm:p-3 font-medium text-xs sm:text-sm bg-white sticky left-0 border-r border-gray-300 z-10 shadow-sm">
+                        <div className="max-w-[140px] sm:max-w-[180px] truncate font-semibold text-gray-900" title={crew}>
                           {crew}
                         </div>
                       </td>
@@ -270,21 +285,21 @@ export default function Dashboard() {
                     </tr>
                     
                     {/* Summary Row for this crew */}
-                    <tr key={`${crew}-summary`} className="border-b bg-gray-25">
-                      <td className="p-1 sm:p-2 text-xs font-medium text-gray-600 bg-gray-25 sticky left-0 border-r z-10">
-                        <div className="text-right">Summary:</div>
+                    <tr key={`${crew}-summary`} className="border-b bg-blue-50 border-blue-100">
+                      <td className="p-2 sm:p-3 text-xs font-bold text-blue-800 bg-blue-50 sticky left-0 border-r border-blue-200 z-10">
+                        <div className="text-right">SUMMARY:</div>
                       </td>
                       {dates.map((date: string) => {
                         const jobs = grid[crew]?.[date] || [];
                         const summary = calculateCrewSummary(jobs);
                         return (
-                          <td key={`${crew}-${date}-summary`} className="p-1 sm:p-2 bg-gray-25">
+                          <td key={`${crew}-${date}-summary`} className="p-2 sm:p-3 bg-blue-50 border-blue-100">
                             {summary.length > 0 && (
-                              <div className="text-xs text-gray-600 space-y-1">
+                              <div className="text-xs font-semibold text-blue-800 space-y-1 border border-blue-200 rounded p-2 bg-white">
                                 {summary.map(item => (
-                                  <div key={item.material} className="flex justify-between">
-                                    <span>{item.count} {item.material.toLowerCase()}</span>
-                                    {item.totalSF > 0 && <span>{item.totalSF.toLocaleString()} SF</span>}
+                                  <div key={item.material} className="flex justify-between items-center">
+                                    <span className="capitalize font-medium">{item.count} {item.material.toUpperCase()}</span>
+                                    {item.totalSF > 0 && <span className="font-bold text-blue-900">{item.totalSF.toLocaleString()} SF</span>}
                                   </div>
                                 ))}
                               </div>
