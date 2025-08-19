@@ -8,11 +8,12 @@ import { Calendar, RefreshCw, MapPin, Clock } from "lucide-react";
 
 export default function Dashboard() {
   const [currentWeek, setCurrentWeek] = useState(() => {
+    // Set to current actual date range around today
     const today = new Date();
     const start = new Date(today);
-    start.setDate(today.getDate() - today.getDay()); // Start of week (Sunday)
+    start.setDate(today.getDate() - 1); // Start from yesterday
     const end = new Date(start);
-    end.setDate(start.getDate() + 6); // End of week (Saturday)
+    end.setDate(start.getDate() + 6); // Next 7 days
     return {
       start: start.toISOString().split('T')[0],
       end: end.toISOString().split('T')[0]
