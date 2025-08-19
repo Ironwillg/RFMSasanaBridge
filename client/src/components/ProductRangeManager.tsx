@@ -87,16 +87,16 @@ export default function ProductRangeManager({
 
   // Fetch subdivision product ranges
   const { data: ranges = [], isLoading } = useQuery({
-    queryKey: ["/api/subdivisions", subdivisionId, "product-ranges"],
-    queryFn: () => apiRequest(`/api/subdivisions/${subdivisionId}/product-ranges`),
+    queryKey: ["/api/subdivision-product-ranges", subdivisionId],
+    queryFn: () => apiRequest(`/api/subdivision-product-ranges?subdivisionId=${subdivisionId}`),
   });
 
   // Create range mutation
   const createRangeMutation = useMutation({
     mutationFn: (data: ProductRangeFormData) =>
-      apiRequest(`/api/subdivisions/${subdivisionId}/product-ranges`, "POST", data),
+      apiRequest("/api/subdivision-product-ranges", "POST", { ...data, subdivisionId }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/subdivisions", subdivisionId, "product-ranges"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/subdivision-product-ranges", subdivisionId] });
       setIsDialogOpen(false);
       setEditingRange(null);
       form.reset();
@@ -110,9 +110,9 @@ export default function ProductRangeManager({
   // Update range mutation
   const updateRangeMutation = useMutation({
     mutationFn: ({ id, ...data }: ProductRangeFormData & { id: string }) =>
-      apiRequest(`/api/subdivision-product-ranges/${id}`, "PUT", data),
+      apiRequest(`/api/subdivision-product-ranges/${id}`, "PATCH", data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/subdivisions", subdivisionId, "product-ranges"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/subdivision-product-ranges", subdivisionId] });
       setIsDialogOpen(false);
       setEditingRange(null);
       form.reset();
@@ -127,7 +127,7 @@ export default function ProductRangeManager({
   const deleteRangeMutation = useMutation({
     mutationFn: (id: string) => apiRequest(`/api/subdivision-product-ranges/${id}`, "DELETE"),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/subdivisions", subdivisionId, "product-ranges"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/subdivision-product-ranges", subdivisionId] });
       toast({ title: "Product range deleted successfully" });
     },
     onError: () => {
@@ -137,19 +137,19 @@ export default function ProductRangeManager({
 
   const onSubmit = (data: ProductRangeFormData) => {
     if (editingRange) {
-      updateRangeMutation.mutate({ ...data, id: editingRange.range.id });
+      updateRangeMutation.mutate({ ...data, id: editingRange.id });
     } else {
       createRangeMutation.mutate(data);
     }
   };
 
-  const openEditDialog = (range: any) => {
+  const openEditDialog = (range: SubdivisionProductRange) => {
     setEditingRange(range);
     form.reset({
-      productTypeId: range.range.productTypeId,
-      startLot: range.range.startLot,
-      endLot: range.range.endLot,
-      constructionManagerId: range.range.constructionManagerId || "",
+      productTypeId: range.productTypeId,
+      startLot: range.startLot,
+      endLot: range.endLot,
+      constructionManagerId: range.constructionManagerId || "",
     });
     setIsDialogOpen(true);
   };
@@ -343,16 +343,16 @@ export default function ProductRangeManager({
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {ranges.map((range: any) => (
-                  <TableRow key={range.range.id}>
+                {ranges.map((range: SubdivisionProductRange) => (
+                  <TableRow key={range.id}>
                     <TableCell className="font-medium">
-                      {getProductTypeName(range.range.productTypeId)}
+                      {getProductTypeName(range.productTypeId)}
                     </TableCell>
                     <TableCell>
-                      {range.range.startLot} - {range.range.endLot}
+                      {range.startLot} - {range.endLot}
                     </TableCell>
                     <TableCell>
-                      {getContactName(range.range.constructionManagerId)}
+                      {getContactName(range.constructionManagerId)}
                     </TableCell>
                     <TableCell>
                       <div className="flex gap-2">
@@ -366,7 +366,7 @@ export default function ProductRangeManager({
                         <Button
                           variant="ghost"
                           size="sm"
-                          onClick={() => deleteRangeMutation.mutate(range.range.id)}
+                          onClick={() => deleteRangeMutation.mutate(range.id)}
                           disabled={deleteRangeMutation.isPending}
                         >
                           <Trash2 className="h-4 w-4" />
