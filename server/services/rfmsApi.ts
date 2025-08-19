@@ -182,6 +182,8 @@ export class RFMSApiService {
       startTime: jobData.startTime,
       endTime: jobData.endTime,
       salesperson: jobData.salesperson?.trim(),
+      // Preserve all raw RFMS data for address components
+      ...jobData
     };
   }
 

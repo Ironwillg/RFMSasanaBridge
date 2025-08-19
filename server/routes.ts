@@ -264,6 +264,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const crewName = (job as any).crewName?.trim() || job.installer?.trim() || 'Unassigned';
         const date = job.scheduledDate;
         
+        // Debug: log raw job structure for first few jobs
+        if (enhancedJobs.indexOf(job) < 3) {
+          console.log('Debug job structure:', {
+            jobId: job.id,
+            rawAddress: (job as any).address,
+            rawCity: (job as any).city,
+            rawState: (job as any).state,
+            rawZIP: (job as any).ZIP,
+            enhanced: (job as any).enhanced ? 'present' : 'missing'
+          });
+        }
+        
         if (!grid[crewName]) {
           grid[crewName] = {};
         }
