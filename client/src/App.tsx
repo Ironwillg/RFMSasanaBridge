@@ -13,7 +13,7 @@ import Subdivisions from "@/pages/subdivisions";
 import JobTypes from "@/pages/job-types";
 import Sync from "@/pages/sync";
 import ParsingTest from "@/pages/parsing-test";
-import LiveTest from "@/pages/live-test";
+
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -30,7 +30,7 @@ function Router() {
         <Route path="/job-types" component={JobTypes} />
         <Route path="/sync" component={Sync} />
         <Route path="/parsing-test" component={ParsingTest} />
-        <Route path="/live-test" component={LiveTest} />
+
         <Route component={NotFound} />
       </Switch>
     </div>

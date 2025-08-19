@@ -155,20 +155,9 @@ export default function Configuration() {
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
-              <div className="bg-blue-50 border border-blue-200 rounded-md p-3 mb-4">
-                <div className="text-sm font-medium text-blue-800">🚀 Live RFMS Data Testing</div>
-                <div className="text-sm text-blue-700">
-                  Your RFMS API is connected and ready! Click the "Test Live Date Pulling" button below to see real job dates pulled directly from your RFMS Schedule Pro system.
-                </div>
-                <div className="mt-2">
-                  <Link href="/live-test" className="text-sm text-blue-600 hover:text-blue-800 underline">
-                    → Go to Live Test Page
-                  </Link>
-                </div>
-              </div>
+
               <p className="text-sm text-gray-600">
-                Test your Schedule Pro API connection and data pull functionality step by step before going live. 
-                This ensures your credentials work and you can successfully retrieve job data from RFMS.
+                Your RFMS Schedule Pro API is fully operational and integrated with the dashboard. Real job data is being displayed in the main dashboard view.
               </p>
               
               <div className="space-y-3">

@@ -25,7 +25,7 @@ export function Navigation() {
     { path: "/job-types", label: "Job Types", icon: Cog },
     { path: "/sync", label: "Sync Automation", icon: RefreshCw },
     { path: "/parsing-test", label: "Parser Test", icon: Target },
-    { path: "/live-test", label: "Live RFMS Test", icon: FileText },
+
     { path: "/logs", label: "Logs", icon: FileText },
   ];
 
