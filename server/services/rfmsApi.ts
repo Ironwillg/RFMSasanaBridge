@@ -203,6 +203,7 @@ export class RFMSApiService {
       const year = dateStr.substring(0, 4);
       const month = dateStr.substring(4, 6);
       const day = dateStr.substring(6, 8);
+      // Return exact date without any timezone conversion
       return `${year}-${month}-${day}`;
     }
     

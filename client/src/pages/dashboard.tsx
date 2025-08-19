@@ -8,15 +8,17 @@ import { Calendar, RefreshCw, MapPin, Clock } from "lucide-react";
 
 export default function Dashboard() {
   const [currentWeek, setCurrentWeek] = useState(() => {
-    // Set to current actual date range around today
+    // Set to current actual date range - start from today and show next 7 days
     const today = new Date();
-    const start = new Date(today);
-    start.setDate(today.getDate() - 1); // Start from yesterday
-    const end = new Date(start);
-    end.setDate(start.getDate() + 6); // Next 7 days
+    const start = new Date(today.getFullYear(), today.getMonth(), today.getDate()); // Avoid timezone issues
+    const end = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 6); // Next 7 days
+    
+    const startStr = `${start.getFullYear()}-${String(start.getMonth() + 1).padStart(2, '0')}-${String(start.getDate()).padStart(2, '0')}`;
+    const endStr = `${end.getFullYear()}-${String(end.getMonth() + 1).padStart(2, '0')}-${String(end.getDate()).padStart(2, '0')}`;
+    
     return {
-      start: start.toISOString().split('T')[0],
-      end: end.toISOString().split('T')[0]
+      start: startStr,
+      end: endStr
     };
   });
 
@@ -29,7 +31,9 @@ export default function Dashboard() {
   });
 
   const formatDate = (dateStr: string) => {
-    const date = new Date(dateStr);
+    // Parse date string directly without timezone conversion to avoid offset issues
+    const [year, month, day] = dateStr.split('-').map(Number);
+    const date = new Date(year, month - 1, day); // month is 0-indexed in Date constructor
     return {
       dayName: date.toLocaleDateString('en-US', { weekday: 'short' }),
       dateNum: date.toLocaleDateString('en-US', { month: 'numeric', day: 'numeric' }),
