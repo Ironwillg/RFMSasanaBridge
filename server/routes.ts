@@ -272,20 +272,46 @@ export async function registerRoutes(app: Express): Promise<Server> {
         
         // Use enhanced data if available, otherwise fall back to basic job data
         const enhanced = (job as any).enhanced;
+        
+        // Build full address
+        const street = enhanced?.location || job.location?.trim();
+        const city = enhanced?.city?.trim();
+        const state = enhanced?.state?.trim();
+        const zip = enhanced?.zip?.trim();
+        const fullAddress = [street, city, state, zip].filter(Boolean).join(', ');
+        
+        // Extract job type and quantity from enhanced data lines if available
+        let jobTypeDetails = enhanced?.jobName || job.jobType;
+        let quantity = null;
+        let material = null;
+        
+        if (enhanced?.lines && enhanced.lines.length > 0) {
+          const firstLine = enhanced.lines[0];
+          material = firstLine.material?.trim();
+          quantity = firstLine.quantity;
+          if (material && quantity) {
+            jobTypeDetails = `${material} - ${quantity} ${firstLine.units?.trim() || 'SF'}`;
+          }
+        }
+        
         const jobInfo = {
           jobId: job.id,
-          jobName: enhanced?.jobName || job.jobType,
+          jobName: jobTypeDetails,
           documentNumber: enhanced?.description || job.description,
-          address: enhanced?.location || job.location?.trim(),
+          address: street,
+          fullAddress: fullAddress,
           customerName: enhanced?.customerName || job.customerName,
           crewName: enhanced?.installer || (job as any).crewName?.trim() || job.installer?.trim(),
           secondaryCrewName: enhanced?.secondaryCrewName || (job as any).secondaryCrewName?.trim(),
           status: enhanced?.status || job.status || 'IN PROGRESS',
           salesperson: enhanced?.salesperson || (job as any).salesperson,
-          city: enhanced?.city,
-          state: enhanced?.state,
-          zip: enhanced?.zip,
-          phone: enhanced?.phone1 || enhanced?.phone2
+          city: city,
+          state: state,
+          zip: zip,
+          phone: enhanced?.phone1 || enhanced?.phone2,
+          material: material,
+          quantity: quantity,
+          jobType: enhanced?.jobName || job.jobType
         };
         
         grid[crewName][date].push(jobInfo);

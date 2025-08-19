@@ -36,11 +36,29 @@ export default function Dashboard() {
   };
 
   const getJobColor = (job: any) => {
-    const doc = job.documentNumber || '';
-    if (doc.includes('NS')) return 'bg-blue-100 border-blue-300';
-    if (doc.includes('D0')) return 'bg-green-100 border-green-300';
-    if (doc.includes('L0')) return 'bg-yellow-100 border-yellow-300';
-    return 'bg-gray-100 border-gray-300';
+    const jobName = (job.jobName || '').toLowerCase();
+    const material = (job.material || '').toLowerCase();
+    const jobType = (job.jobType || '').toLowerCase();
+    
+    // Check for CPT (Carpet) - Blue
+    if (jobName.includes('cpt') || material.includes('carpet') || jobType.includes('cpt')) {
+      return 'bg-blue-50 border-blue-200 text-blue-900';
+    }
+    
+    // Check for LVP/Laminate - Red
+    if (jobName.includes('lvp') || jobName.includes('laminate') || 
+        material.includes('lvp') || material.includes('laminate') ||
+        jobType.includes('lvp') || jobType.includes('laminate')) {
+      return 'bg-red-50 border-red-200 text-red-900';
+    }
+    
+    // Check for Tile - Green
+    if (jobName.includes('tile') || material.includes('tile') || jobType.includes('tile')) {
+      return 'bg-green-50 border-green-200 text-green-900';
+    }
+    
+    // Default color
+    return 'bg-gray-50 border-gray-200';
   };
 
   const navigateWeek = (direction: 'prev' | 'next') => {
@@ -182,17 +200,27 @@ export default function Dashboard() {
                                 </div>
                               )}
                               
+                              {/* Full address */}
+                              {job.fullAddress && (
+                                <div className="text-gray-500 flex items-center mt-1">
+                                  <MapPin className="h-3 w-3 mr-1 flex-shrink-0" />
+                                  <span className="truncate text-xs" title={job.fullAddress}>
+                                    {job.fullAddress}
+                                  </span>
+                                </div>
+                              )}
+                              
+                              {/* Job type and quantity details */}
+                              {(job.material && job.quantity) && (
+                                <div className="text-gray-600 text-xs mt-1 font-medium">
+                                  {job.material} - {job.quantity} SF
+                                </div>
+                              )}
+                              
                               {/* Crew info - only show if different from row crew or secondary crew exists */}
                               {(job.secondaryCrewName || (job.crewName && job.crewName !== crew)) && (
                                 <div className="text-gray-500 text-xs truncate mt-1" title={`Primary: ${job.crewName}${job.secondaryCrewName ? ', Secondary: ' + job.secondaryCrewName : ''}`}>
                                   {job.secondaryCrewName && <span>+{job.secondaryCrewName.split(' ')[0]}</span>}
-                                </div>
-                              )}
-                              
-                              {job.address && (
-                                <div className="text-gray-500 flex items-center mt-1 hidden sm:flex">
-                                  <MapPin className="h-3 w-3 mr-1 flex-shrink-0" />
-                                  <span className="truncate text-xs">{job.address}</span>
                                 </div>
                               )}
                             </div>
