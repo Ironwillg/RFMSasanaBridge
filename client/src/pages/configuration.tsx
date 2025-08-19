@@ -131,18 +131,28 @@ export default function Configuration() {
                 This ensures your credentials work and you can successfully retrieve job data from RFMS.
               </p>
               
-              <div className="bg-yellow-50 border border-yellow-200 rounded-md p-3">
-                <div className="text-sm font-medium text-yellow-800">API Testing Results</div>
-                <div className="text-sm text-yellow-700 mt-1">
-                  We discovered and tested the RFMS API endpoints:
-                  <ul className="list-disc list-inside mt-2 space-y-1">
-                    <li>✓ Found correct API URL: <code>api.rfms.online</code></li>
-                    <li>✓ Found session endpoint: <code>/v2/session/begin</code></li>
-                    <li>⚠️ Getting 403 Forbidden - authentication method needs verification</li>
-                    <li>📖 API documentation is available at <code>api2docs.rfms.online</code></li>
-                  </ul>
-                  <div className="mt-2 text-xs">
-                    The API exists and responds, but we need the correct authentication format from the documentation.
+              <div className="space-y-3">
+                <div className="bg-green-50 border border-green-200 rounded-md p-3">
+                  <div className="text-sm font-medium text-green-800">✓ API Authentication Successful</div>
+                  <div className="text-sm text-green-700 mt-1">
+                    RFMS API connection is working correctly:
+                    <ul className="list-disc list-inside mt-2 space-y-1">
+                      <li>✓ Connected to: <code>api.rfms.online</code></li>
+                      <li>✓ Session authentication working</li>
+                      <li>✓ HTTP Basic Auth with Store Queue and API Key</li>
+                      <li>✓ Session token acquired successfully</li>
+                    </ul>
+                  </div>
+                </div>
+                
+                <div className="bg-blue-50 border border-blue-200 rounded-md p-3">
+                  <div className="text-sm font-medium text-blue-800">Schedule Pro Endpoints Discovery</div>
+                  <div className="text-sm text-blue-700 mt-1">
+                    Authentication works, but we need to find the correct Schedule Pro data endpoints. 
+                    Please provide the specific endpoint paths from the "Schedule Pro" section in the Postman documentation.
+                    <div className="mt-2 text-xs">
+                      Look for endpoints like: GET /v2/schedule-pro/[something] or similar paths for retrieving scheduled job data.
+                    </div>
                   </div>
                 </div>
               </div>

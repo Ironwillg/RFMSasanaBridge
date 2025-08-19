@@ -60,14 +60,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // RFMS API Testing endpoints  
   app.post("/api/rfms/test-connection", async (req, res) => {
     try {
-      const { apiKey, baseUrl } = req.body;
+      const { apiKey, baseUrl, storeQueue } = req.body;
       
       if (!apiKey) {
         return res.status(400).json({ error: "API key is required" });
       }
 
       const { RFMSApiService } = await import("./services/rfmsApi");
-      const rfmsApi = new RFMSApiService(apiKey, baseUrl || "https://api2docs.rfms.online");
+      const rfmsApi = new RFMSApiService(
+        apiKey, 
+        storeQueue || 'store-c11555eaecc94c08b486567f9c6f01ec',
+        baseUrl || "https://api.rfms.online"
+      );
       
       const isConnected = await rfmsApi.testConnection();
       
@@ -92,7 +96,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const { RFMSApiService } = await import("./services/rfmsApi");
-      const rfmsApi = new RFMSApiService(apiKey, baseUrl || "https://api2docs.rfms.online");
+      const rfmsApi = new RFMSApiService(
+        apiKey, 
+        'store-c11555eaecc94c08b486567f9c6f01ec',
+        baseUrl || "https://api.rfms.online"
+      );
       
       // Test getting jobs
       const jobs = await rfmsApi.getScheduledJobs(startDate, endDate);

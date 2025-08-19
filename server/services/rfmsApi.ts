@@ -18,9 +18,11 @@ export class RFMSApiService {
   private apiKey: string;
   private baseUrl: string;
   private sessionToken?: string;
+  private storeQueue: string;
 
-  constructor(apiKey: string, baseUrl: string = 'https://api.rfms.online') {
+  constructor(apiKey: string, storeQueue: string = 'store-c11555eaecc94c08b486567f9c6f01ec', baseUrl: string = 'https://api.rfms.online') {
     this.apiKey = apiKey;
+    this.storeQueue = storeQueue;
     this.baseUrl = baseUrl;
     
     this.client = axios.create({
@@ -45,31 +47,29 @@ export class RFMSApiService {
 
   private async beginSession(): Promise<string> {
     try {
-      // Try different authentication methods based on common RFMS patterns
-      const authMethods = [
-        // Method 1: API key in body
-        { apiKey: this.apiKey },
-        // Method 2: API key with storeId
-        { apiKey: this.apiKey, storeId: "store-c11555eaecc94c08b486567f9c6f01ec" },
-        // Method 3: Just the API key as string
-        this.apiKey
-      ];
-
-      let lastError;
-      for (const authData of authMethods) {
-        try {
-          const response = await this.client.post('/v2/session/begin', authData);
-          if (response.data?.sessionToken || response.data?.token) {
-            this.sessionToken = response.data.sessionToken || response.data.token;
-            return this.sessionToken!;
-          }
-        } catch (error: any) {
-          lastError = error;
-          console.log(`Auth method failed:`, error.response?.status);
+      // Use HTTP Basic Auth as documented: Store Queue as username, API Key as password
+      const response = await this.client.post('/v2/session/begin', {}, {
+        auth: {
+          username: this.storeQueue,
+          password: this.apiKey
         }
+      });
+
+      console.log('RFMS Session Response:', response.data);
+
+      // Check the response format from documentation
+      if (response.data?.sessionToken) {
+        this.sessionToken = response.data.sessionToken;
+        return this.sessionToken!;
       }
       
-      throw lastError || new Error('All authentication methods failed');
+      // If it's wrapped in standard response format
+      if (response.data?.status === 'success' && response.data?.result?.sessionToken) {
+        this.sessionToken = response.data.result.sessionToken;
+        return this.sessionToken!;
+      }
+      
+      throw new Error(`No session token received. Response: ${JSON.stringify(response.data)}`);
     } catch (error: any) {
       console.error('Session begin failed:', error.response?.status, error.response?.data);
       throw new Error(`Failed to begin RFMS session: ${error.response?.status || error.message}`);
@@ -98,38 +98,40 @@ export class RFMSApiService {
       if (startDate) params.start_date = startDate;
       if (endDate) params.end_date = endDate;
 
-      // Try different endpoints that might exist
+      // Try different Schedule Pro endpoints that might exist
       const endpoints = [
+        '/v2/schedulepro/jobs',
+        '/v2/schedule-pro/jobs',
         '/v2/schedule/jobs',
-        '/api/v2/schedule/jobs', 
-        '/api/schedule/jobs',
         '/v2/jobs',
-        '/api/jobs'
+        '/v2/schedulepro/appointments',
+        '/v2/schedule-pro/appointments',
+        '/v2/schedule/appointments',
+        '/v2/appointments'
       ];
 
       let lastError;
       for (const endpoint of endpoints) {
         try {
+          console.log(`Trying endpoint: ${endpoint}`);
           const response = await this.client.get(endpoint, { 
             params,
-            headers: {
-              'Authorization': `Bearer ${this.sessionToken}`,
-              'X-Session-Token': this.sessionToken,
-              'X-API-Key': this.apiKey
+            auth: {
+              username: this.storeQueue,
+              password: this.sessionToken!
             }
           });
           
+          console.log(`Success on ${endpoint}:`, response.data);
           // Transform the response to our interface
           return this.transformJobs(response.data);
         } catch (error: any) {
           lastError = error;
-          if (error.response?.status !== 404) {
-            console.log(`Endpoint ${endpoint} failed with status:`, error.response?.status);
-          }
+          console.log(`Endpoint ${endpoint} failed with status:`, error.response?.status);
         }
       }
       
-      throw lastError || new Error('No valid endpoints found');
+      throw lastError || new Error('No valid Schedule Pro endpoints found');
     } catch (error: any) {
       console.error('Failed to fetch RFMS scheduled jobs:', error.message);
       throw new Error('Failed to fetch scheduled jobs from RFMS');
