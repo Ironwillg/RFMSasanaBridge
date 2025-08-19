@@ -220,7 +220,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Dashboard jobs grid - get weekly jobs organized by date and crew
+  // Enhanced dashboard jobs grid with detailed job information
   app.get("/api/dashboard/jobs-grid", async (req, res) => {
     try {
       const { startDate, endDate } = req.query;
@@ -244,9 +244,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
         !job.description?.startsWith('CG') && 
         !job.jobType?.startsWith('CG')
       );
+
+      // Enhance jobs with detailed information from Get Job API
+      const enhancedJobs = await Promise.all(
+        filteredJobs.slice(0, 50).map(async (job) => { // Limit to 50 for performance
+          try {
+            const detailedJob = await rfmsApi.getJob(job.id.toString());
+            return { ...job, enhanced: detailedJob };
+          } catch (error) {
+            console.log(`Could not enhance job ${job.id}:`, error);
+            return job;
+          }
+        })
+      );
       
-      // Group jobs by crew and date
-      const jobsGrid = filteredJobs.reduce((grid, job) => {
+      // Group enhanced jobs by crew and date
+      const jobsGrid = enhancedJobs.reduce((grid, job) => {
         const crewName = (job as any).crewName?.trim() || job.installer?.trim() || 'Unassigned';
         const date = job.scheduledDate;
         
@@ -257,19 +270,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
           grid[crewName][date] = [];
         }
         
-        grid[crewName][date].push({
+        // Use enhanced data if available, otherwise fall back to basic job data
+        const enhanced = (job as any).enhanced;
+        const jobInfo = {
           jobId: job.id,
-          jobName: job.jobType,
-          documentNumber: job.description,
-          address: job.location?.trim(),
-          city: job.customerName,
-          crewName: (job as any).crewName?.trim() || job.installer?.trim(),
-          secondaryCrewName: (job as any).secondaryCrewName?.trim(),
-          startTime: (job as any).startTime,
-          endTime: (job as any).endTime,
-          status: job.status || 'IN PROGRESS',
-          salesperson: (job as any).salesperson
-        });
+          jobName: enhanced?.jobName || job.jobType,
+          documentNumber: enhanced?.description || job.description,
+          address: enhanced?.location || job.location?.trim(),
+          customerName: enhanced?.customerName || job.customerName,
+          crewName: enhanced?.installer || (job as any).crewName?.trim() || job.installer?.trim(),
+          secondaryCrewName: enhanced?.secondaryCrewName || (job as any).secondaryCrewName?.trim(),
+          status: enhanced?.status || job.status || 'IN PROGRESS',
+          salesperson: enhanced?.salesperson || (job as any).salesperson,
+          city: enhanced?.city,
+          state: enhanced?.state,
+          zip: enhanced?.zip,
+          phone: enhanced?.phone1 || enhanced?.phone2
+        };
+        
+        grid[crewName][date].push(jobInfo);
         
         return grid;
       }, {} as Record<string, Record<string, any[]>>);
@@ -288,7 +307,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         dates,
         crews: Object.keys(jobsGrid).sort(),
         jobsGrid,
-        totalJobs: filteredJobs.length,
+        totalJobs: enhancedJobs.length,
         filteredOut: jobs.length - filteredJobs.length
       });
     } catch (error) {

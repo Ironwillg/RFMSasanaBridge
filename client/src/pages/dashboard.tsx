@@ -160,12 +160,27 @@ export default function Dashboard() {
                               key={`${job.jobId}-${idx}`}
                               className={`p-1 sm:p-2 rounded border text-xs ${getJobColor(job)}`}
                             >
-                              <div className="font-medium truncate" title={job.documentNumber}>
-                                {job.documentNumber}
+                              <div className="font-medium truncate">
+                                <a 
+                                  href={`https://app.rfms.online/#/rfmsorder/${job.documentNumber}/layout?isquote=true`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="text-blue-600 hover:text-blue-800 hover:underline"
+                                  title={`Open ${job.documentNumber} in RFMS`}
+                                >
+                                  {job.documentNumber}
+                                </a>
                               </div>
                               <div className="text-gray-600 truncate" title={job.jobName}>
                                 {job.jobName}
                               </div>
+                              
+                              {/* Customer name if available */}
+                              {job.customerName && (
+                                <div className="text-gray-500 text-xs truncate mt-1" title={job.customerName}>
+                                  {job.customerName}
+                                </div>
+                              )}
                               
                               {/* Crew info - only show if different from row crew or secondary crew exists */}
                               {(job.secondaryCrewName || (job.crewName && job.crewName !== crew)) && (
@@ -178,13 +193,6 @@ export default function Dashboard() {
                                 <div className="text-gray-500 flex items-center mt-1 hidden sm:flex">
                                   <MapPin className="h-3 w-3 mr-1 flex-shrink-0" />
                                   <span className="truncate text-xs">{job.address}</span>
-                                </div>
-                              )}
-                              
-                              {job.startTime && (
-                                <div className="text-gray-500 flex items-center">
-                                  <Clock className="h-3 w-3 mr-1 flex-shrink-0" />
-                                  <span className="text-xs">{job.startTime}</span>
                                 </div>
                               )}
                             </div>
