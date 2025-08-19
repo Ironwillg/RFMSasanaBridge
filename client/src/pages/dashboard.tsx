@@ -200,7 +200,7 @@ export default function Dashboard() {
                                 </div>
                               )}
                               
-                              {/* Full address */}
+                              {/* Street address */}
                               {job.fullAddress && (
                                 <div className="text-gray-500 flex items-center mt-1">
                                   <MapPin className="h-3 w-3 mr-1 flex-shrink-0" />
@@ -210,10 +210,17 @@ export default function Dashboard() {
                                 </div>
                               )}
                               
+                              {/* City, State, ZIP */}
+                              {job.cityStateZip && (
+                                <div className="text-gray-500 text-xs ml-5 truncate" title={job.cityStateZip}>
+                                  {job.cityStateZip}
+                                </div>
+                              )}
+                              
                               {/* Job type and quantity details */}
                               {(job.material && job.quantity) && (
                                 <div className="text-gray-600 text-xs mt-1 font-medium">
-                                  {job.material} - {job.quantity} SF
+                                  {job.material} - {job.quantity} {job.units || 'SF'}
                                 </div>
                               )}
                               

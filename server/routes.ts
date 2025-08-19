@@ -253,6 +253,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             return { ...job, enhanced: detailedJob };
           } catch (error) {
             console.log(`Could not enhance job ${job.id}:`, error);
+            // Return job with raw RFMS data structure preserved
             return job;
           }
         })
@@ -273,45 +274,65 @@ export async function registerRoutes(app: Express): Promise<Server> {
         // Use enhanced data if available, otherwise fall back to basic job data
         const enhanced = (job as any).enhanced;
         
-        // Build full address
-        const street = enhanced?.location || job.location?.trim();
-        const city = enhanced?.city?.trim();
-        const state = enhanced?.state?.trim();
-        const zip = enhanced?.zip?.trim();
-        const fullAddress = [street, city, state, zip].filter(Boolean).join(', ');
-        
-        // Extract job type and quantity from enhanced data lines if available
-        let jobTypeDetails = enhanced?.jobName || job.jobType;
-        let quantity = null;
+        // Build address components from raw RFMS data (all jobs have this)
+        const rawJob = job as any;
+        let street = rawJob.address?.trim() || rawJob.location?.trim() || '';
+        let city = rawJob.city?.trim() || '';
+        let state = rawJob.state?.trim() || '';
+        let zip = rawJob.ZIP?.trim() || rawJob.zip?.trim() || '';
         let material = null;
+        let quantity = null;
+        let units = 'SF';
         
-        if (enhanced?.lines && enhanced.lines.length > 0) {
-          const firstLine = enhanced.lines[0];
-          material = firstLine.material?.trim();
-          quantity = firstLine.quantity;
-          if (material && quantity) {
-            jobTypeDetails = `${material} - ${quantity} ${firstLine.units?.trim() || 'SF'}`;
+        // Override with enhanced data if available and valid
+        if (enhanced && enhanced.address) {
+          street = enhanced.address?.trim() || street;
+          city = enhanced.city?.trim() || city;
+          state = enhanced.state?.trim() || state;
+          zip = enhanced.ZIP?.trim() || enhanced.zip?.trim() || zip;
+          
+          // Extract material and quantity from enhanced lines
+          if (enhanced.lines && enhanced.lines.length > 0) {
+            const firstLine = enhanced.lines[0];
+            material = firstLine.material?.trim();
+            quantity = firstLine.quantity;
+            units = firstLine.units?.trim() || 'SF';
           }
         }
         
+        // Try to extract material type from job name for color coding
+        const jobName = enhanced?.jobName || rawJob.jobName || rawJob.jobType || '';
+        if (!material && jobName) {
+          if (jobName.toLowerCase().includes('cpt')) material = 'CARPET';
+          else if (jobName.toLowerCase().includes('lvp')) material = 'LVP';
+          else if (jobName.toLowerCase().includes('laminate')) material = 'LAMINATE';
+          else if (jobName.toLowerCase().includes('tile')) material = 'TILE';
+        }
+        
+        // Create address lines
+        const fullAddress = street || '';
+        const cityStateZip = [city, state, zip].filter(Boolean).join(' ');
+        
         const jobInfo = {
-          jobId: job.id,
-          jobName: jobTypeDetails,
-          documentNumber: enhanced?.description || job.description,
+          jobId: rawJob.jobId || rawJob.id,
+          jobName: jobName,
+          documentNumber: enhanced?.documentNumber || rawJob.documentNumber || rawJob.description,
           address: street,
           fullAddress: fullAddress,
-          customerName: enhanced?.customerName || job.customerName,
-          crewName: enhanced?.installer || (job as any).crewName?.trim() || job.installer?.trim(),
-          secondaryCrewName: enhanced?.secondaryCrewName || (job as any).secondaryCrewName?.trim(),
-          status: enhanced?.status || job.status || 'IN PROGRESS',
-          salesperson: enhanced?.salesperson || (job as any).salesperson,
+          cityStateZip: cityStateZip,
+          customerName: enhanced?.customerName || rawJob.customerName,
+          crewName: enhanced?.crewName?.trim() || rawJob.crewName?.trim() || rawJob.installer?.trim(),
+          secondaryCrewName: enhanced?.secondaryCrewName?.trim() || rawJob.secondaryCrewName?.trim(),
+          status: enhanced?.jobStatus || rawJob.jobStatus || rawJob.status || 'IN PROGRESS',
+          salesperson: enhanced?.salesperson?.trim() || rawJob.salesperson?.trim(),
           city: city,
           state: state,
           zip: zip,
-          phone: enhanced?.phone1 || enhanced?.phone2,
+          phone: enhanced?.phone1?.trim() || enhanced?.phone2?.trim() || rawJob.phone1?.trim(),
           material: material,
           quantity: quantity,
-          jobType: enhanced?.jobName || job.jobType
+          units: units,
+          jobType: jobName
         };
         
         grid[crewName][date].push(jobInfo);
