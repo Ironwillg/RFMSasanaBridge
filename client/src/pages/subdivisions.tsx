@@ -1,4 +1,4 @@
-import { useState } from "react";
+import React, { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -447,8 +447,8 @@ export default function SubdivisionsPage() {
               {subdivisions.map((subdivision: Subdivision) => {
                 const isExpanded = expandedSubdivisions.has(subdivision.id);
                 return (
-                  <>
-                    <TableRow key={subdivision.id}>
+                  <React.Fragment key={subdivision.id}>
+                    <TableRow>
                       <TableCell>
                         <Button
                           variant="ghost"
@@ -547,7 +547,7 @@ export default function SubdivisionsPage() {
                         </TableCell>
                       </TableRow>
                     )}
-                  </>
+                  </React.Fragment>
                 );
               })}
             </TableBody>

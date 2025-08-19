@@ -6,7 +6,6 @@ import { z } from "zod";
 import { Plus, Edit, Trash2, Home } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Dialog,
   DialogContent,
@@ -81,22 +80,22 @@ export default function ProductRangeManager({
   });
 
   // Fetch product types
-  const { data: productTypes = [] } = useQuery({
+  const { data: productTypes = [] } = useQuery<ProductType[]>({
     queryKey: ["/api/product-types"],
   });
 
-  // Fetch subdivision product ranges
-  const { data: ranges = [], isLoading } = useQuery({
-    queryKey: ["/api/subdivision-product-ranges", subdivisionId],
-    queryFn: () => apiRequest(`/api/subdivision-product-ranges?subdivisionId=${subdivisionId}`),
+  // Fetch subdivision product ranges - use the correct endpoint
+  const { data: ranges = [], isLoading } = useQuery<SubdivisionProductRange[]>({
+    queryKey: ["/api/subdivisions", subdivisionId, "product-ranges"],
+    queryFn: () => apiRequest(`/api/subdivisions/${subdivisionId}/product-ranges`),
   });
 
   // Create range mutation
   const createRangeMutation = useMutation({
     mutationFn: (data: ProductRangeFormData) =>
-      apiRequest("/api/subdivision-product-ranges", "POST", { ...data, subdivisionId }),
+      apiRequest(`/api/subdivisions/${subdivisionId}/product-ranges`, "POST", data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/subdivision-product-ranges", subdivisionId] });
+      queryClient.invalidateQueries({ queryKey: ["/api/subdivisions", subdivisionId, "product-ranges"] });
       setIsDialogOpen(false);
       setEditingRange(null);
       form.reset();
@@ -110,9 +109,9 @@ export default function ProductRangeManager({
   // Update range mutation
   const updateRangeMutation = useMutation({
     mutationFn: ({ id, ...data }: ProductRangeFormData & { id: string }) =>
-      apiRequest(`/api/subdivision-product-ranges/${id}`, "PATCH", data),
+      apiRequest(`/api/subdivision-product-ranges/${id}`, "PUT", data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/subdivision-product-ranges", subdivisionId] });
+      queryClient.invalidateQueries({ queryKey: ["/api/subdivisions", subdivisionId, "product-ranges"] });
       setIsDialogOpen(false);
       setEditingRange(null);
       form.reset();
@@ -127,7 +126,7 @@ export default function ProductRangeManager({
   const deleteRangeMutation = useMutation({
     mutationFn: (id: string) => apiRequest(`/api/subdivision-product-ranges/${id}`, "DELETE"),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/subdivision-product-ranges", subdivisionId] });
+      queryClient.invalidateQueries({ queryKey: ["/api/subdivisions", subdivisionId, "product-ranges"] });
       toast({ title: "Product range deleted successfully" });
     },
     onError: () => {
@@ -156,12 +155,17 @@ export default function ProductRangeManager({
 
   const openCreateDialog = () => {
     setEditingRange(null);
-    form.reset();
+    form.reset({
+      productTypeId: "",
+      startLot: 1,
+      endLot: 1,
+      constructionManagerId: "",
+    });
     setIsDialogOpen(true);
   };
 
   const getProductTypeName = (productTypeId: string) => {
-    const productType = productTypes.find((pt: ProductType) => pt.id === productTypeId);
+    const productType = productTypes.find((pt) => pt.id === productTypeId);
     return productType?.name || "Unknown";
   };
 
@@ -228,9 +232,9 @@ export default function ProductRangeManager({
                                 <SelectValue placeholder="Select product type" />
                               </SelectTrigger>
                               <SelectContent>
-                                {productTypes.map((pt: ProductType) => (
-                                  <SelectItem key={pt.id} value={pt.id}>
-                                    {pt.name}
+                                {productTypes.map((productType) => (
+                                  <SelectItem key={productType.id} value={productType.id}>
+                                    {productType.name}
                                   </SelectItem>
                                 ))}
                               </SelectContent>
@@ -252,7 +256,7 @@ export default function ProductRangeManager({
                               <Input
                                 type="number"
                                 min="1"
-                                {...field}
+                                value={field.value}
                                 onChange={(e) => field.onChange(parseInt(e.target.value) || 1)}
                               />
                             </FormControl>
@@ -271,7 +275,7 @@ export default function ProductRangeManager({
                               <Input
                                 type="number"
                                 min="1"
-                                {...field}
+                                value={field.value}
                                 onChange={(e) => field.onChange(parseInt(e.target.value) || 1)}
                               />
                             </FormControl>
