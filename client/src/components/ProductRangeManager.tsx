@@ -75,7 +75,7 @@ export default function ProductRangeManager({
       productTypeId: "",
       startLot: 1,
       endLot: 1,
-      constructionManagerId: "",
+      constructionManagerId: undefined,
     },
   });
 
@@ -85,9 +85,12 @@ export default function ProductRangeManager({
   });
 
   // Fetch subdivision product ranges - use the correct endpoint
-  const { data: ranges = [], isLoading } = useQuery<SubdivisionProductRange[]>({
+  const { data: ranges = [], isLoading } = useQuery({
     queryKey: ["/api/subdivisions", subdivisionId, "product-ranges"],
-    queryFn: () => apiRequest(`/api/subdivisions/${subdivisionId}/product-ranges`),
+    queryFn: async () => {
+      const response = await apiRequest(`/api/subdivisions/${subdivisionId}/product-ranges`);
+      return response as SubdivisionProductRange[];
+    },
   });
 
   // Create range mutation
@@ -148,7 +151,7 @@ export default function ProductRangeManager({
       productTypeId: range.productTypeId,
       startLot: range.startLot,
       endLot: range.endLot,
-      constructionManagerId: range.constructionManagerId || "",
+      constructionManagerId: range.constructionManagerId || undefined,
     });
     setIsDialogOpen(true);
   };
@@ -292,12 +295,12 @@ export default function ProductRangeManager({
                         <FormItem>
                           <FormLabel>Construction Manager (Optional)</FormLabel>
                           <FormControl>
-                            <Select onValueChange={field.onChange} value={field.value || ""}>
+                            <Select onValueChange={(value) => field.onChange(value === "none" ? undefined : value)} value={field.value || "none"}>
                               <SelectTrigger>
                                 <SelectValue placeholder="Select construction manager" />
                               </SelectTrigger>
                               <SelectContent>
-                                <SelectItem value="">None</SelectItem>
+                                <SelectItem value="none">None</SelectItem>
                                 {contacts.map((contact) => (
                                   <SelectItem key={contact.id} value={contact.id}>
                                     {contact.name}
@@ -332,7 +335,7 @@ export default function ProductRangeManager({
             </Dialog>
           </div>
 
-          {ranges.length === 0 ? (
+          {(ranges as SubdivisionProductRange[]).length === 0 ? (
             <div className="text-center py-8 text-muted-foreground">
               No product ranges defined. Add ranges to specify which lots contain different home types.
             </div>
@@ -347,7 +350,7 @@ export default function ProductRangeManager({
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {ranges.map((range: SubdivisionProductRange) => (
+                {(ranges as SubdivisionProductRange[]).map((range: SubdivisionProductRange) => (
                   <TableRow key={range.id}>
                     <TableCell className="font-medium">
                       {getProductTypeName(range.productTypeId)}
