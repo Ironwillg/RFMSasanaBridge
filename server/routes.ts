@@ -264,17 +264,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const crewName = (job as any).crewName?.trim() || job.installer?.trim() || 'Unassigned';
         const date = job.scheduledDate;
         
-        // Debug: log raw job structure for first few jobs
-        if (enhancedJobs.indexOf(job) < 3) {
-          console.log('Debug job structure:', {
-            jobId: job.id,
-            rawAddress: (job as any).address,
-            rawCity: (job as any).city,
-            rawState: (job as any).state,
-            rawZIP: (job as any).ZIP,
-            enhanced: (job as any).enhanced ? 'present' : 'missing'
-          });
-        }
+
         
         if (!grid[crewName]) {
           grid[crewName] = {};
@@ -288,6 +278,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         
         // Build address components from raw RFMS data (all jobs have this)
         const rawJob = job as any;
+        
+        // Extract address components - the raw RFMS data has these fields
         let street = rawJob.address?.trim() || rawJob.location?.trim() || '';
         let city = rawJob.city?.trim() || '';
         let state = rawJob.state?.trim() || '';
