@@ -220,6 +220,81 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Dashboard jobs grid - get weekly jobs organized by date and crew
+  app.get("/api/dashboard/jobs-grid", async (req, res) => {
+    try {
+      const { startDate, endDate } = req.query;
+      
+      // Default to current week if no dates provided
+      const today = new Date();
+      const defaultStart = startDate || today.toISOString().split('T')[0];
+      const defaultEnd = endDate || new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+
+      const { RFMSApiService } = await import("./services/rfmsApi");
+      const rfmsApi = new RFMSApiService(
+        '171a09030c784fd895ef43789e36d1b3', 
+        'store-c11555eaecc94c08b486567f9c6f01ec',
+        "https://api.rfms.online"
+      );
+      
+      const jobs = await rfmsApi.getScheduledJobs(defaultStart, defaultEnd);
+      
+      // Filter out jobs starting with "CG" (Indy branch)
+      const filteredJobs = jobs.filter(job => 
+        !job.description?.startsWith('CG') && 
+        !job.jobType?.startsWith('CG')
+      );
+      
+      // Group jobs by crew and date
+      const jobsGrid = filteredJobs.reduce((grid, job) => {
+        const crewName = job.crewName?.trim() || 'Unassigned';
+        const date = job.scheduledDate;
+        
+        if (!grid[crewName]) {
+          grid[crewName] = {};
+        }
+        if (!grid[crewName][date]) {
+          grid[crewName][date] = [];
+        }
+        
+        grid[crewName][date].push({
+          jobId: job.id,
+          jobName: job.jobType,
+          documentNumber: job.description,
+          address: job.location?.trim(),
+          startTime: job.startTime,
+          endTime: job.endTime,
+          status: job.status || 'IN PROGRESS'
+        });
+        
+        return grid;
+      }, {} as Record<string, Record<string, any[]>>);
+      
+      // Generate date range for grid headers
+      const dates = [];
+      const start = new Date(defaultStart);
+      const end = new Date(defaultEnd);
+      for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
+        dates.push(d.toISOString().split('T')[0]);
+      }
+      
+      res.json({
+        success: true,
+        dateRange: { start: defaultStart, end: defaultEnd },
+        dates,
+        crews: Object.keys(jobsGrid).sort(),
+        jobsGrid,
+        totalJobs: filteredJobs.length,
+        filteredOut: jobs.length - filteredJobs.length
+      });
+    } catch (error) {
+      console.error("Dashboard jobs grid error:", error);
+      res.status(500).json({ 
+        error: error instanceof Error ? error.message : "Failed to fetch jobs grid" 
+      });
+    }
+  });
+
   // Sync Operations - New automation endpoints
   app.post("/api/sync/run", async (req, res) => {
     try {
