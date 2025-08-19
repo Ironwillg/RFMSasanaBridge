@@ -119,6 +119,107 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Test RFMS job dates specifically
+  app.post("/api/rfms/test-dates", async (req, res) => {
+    try {
+      const { apiKey, baseUrl, startDate, endDate } = req.body;
+      
+      if (!apiKey) {
+        return res.status(400).json({ error: "API key is required" });
+      }
+
+      const { RFMSApiService } = await import("./services/rfmsApi");
+      const rfmsApi = new RFMSApiService(
+        apiKey, 
+        'store-c11555eaecc94c08b486567f9c6f01ec',
+        baseUrl || "https://api.rfms.online"
+      );
+      
+      // Get jobs for date testing
+      const jobs = await rfmsApi.getScheduledJobs(startDate, endDate);
+      
+      // Extract just the date information for testing
+      const dateInfo = jobs.map(job => ({
+        jobId: job.id,
+        jobName: job.jobType,
+        scheduledDate: job.scheduledDate,
+        documentNumber: job.description,
+        location: job.location?.trim()
+      }));
+      
+      // Group by date for easy viewing
+      const dateGroups = dateInfo.reduce((groups, job) => {
+        const date = job.scheduledDate;
+        if (!groups[date]) {
+          groups[date] = [];
+        }
+        groups[date].push(job);
+        return groups;
+      }, {} as Record<string, any[]>);
+      
+      res.json({ 
+        success: true, 
+        totalJobs: jobs.length,
+        dateRange: `${startDate || 'today'} to ${endDate || '7 days from now'}`,
+        jobsByDate: dateGroups,
+        summary: {
+          uniqueDates: Object.keys(dateGroups).length,
+          totalJobs: dateInfo.length,
+          dateList: Object.keys(dateGroups).sort()
+        }
+      });
+    } catch (error) {
+      console.error("RFMS date test error:", error);
+      res.status(500).json({ 
+        error: error instanceof Error ? error.message : "Failed to fetch job dates from RFMS" 
+      });
+    }
+  });
+
+  // Simple RFMS date test - shows just the dates we can pull
+  app.post("/api/rfms/simple-date-test", async (req, res) => {
+    try {
+      const { apiKey } = req.body;
+      
+      if (!apiKey) {
+        return res.status(400).json({ error: "API key is required" });
+      }
+
+      const { RFMSApiService } = await import("./services/rfmsApi");
+      const rfmsApi = new RFMSApiService(
+        apiKey, 
+        'store-c11555eaecc94c08b486567f9c6f01ec',
+        "https://api.rfms.online"
+      );
+      
+      // Get this week's jobs
+      const today = new Date().toISOString().split('T')[0];
+      const nextWeek = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+      const jobs = await rfmsApi.getScheduledJobs(today, nextWeek);
+      
+      // Extract just dates and counts
+      const dateCounts = jobs.reduce((counts, job) => {
+        const date = job.scheduledDate;
+        counts[date] = (counts[date] || 0) + 1;
+        return counts;
+      }, {} as Record<string, number>);
+      
+      res.json({ 
+        success: true,
+        message: `Successfully pulled job dates from RFMS`,
+        totalJobs: jobs.length,
+        dateRange: `${today} to ${nextWeek}`,
+        jobsByDate: dateCounts,
+        uniqueDates: Object.keys(dateCounts).length
+      });
+    } catch (error) {
+      console.error("Simple date test error:", error);
+      res.status(500).json({ 
+        error: error instanceof Error ? error.message : "Failed to test RFMS dates" 
+      });
+    }
+  });
+
   // Sync Operations - New automation endpoints
   app.post("/api/sync/run", async (req, res) => {
     try {

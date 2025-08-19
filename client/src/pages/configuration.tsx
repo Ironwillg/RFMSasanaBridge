@@ -17,6 +17,7 @@ export default function Configuration() {
   const [testResults, setTestResults] = useState<{
     connection?: { success: boolean; message: string };
     jobs?: { success: boolean; jobCount?: number; jobs?: any[]; message: string };
+    dates?: { success: boolean; totalJobs?: number; summary?: any; jobsByDate?: any; message: string };
   }>({});
 
   const { data: configurations } = useQuery({
@@ -231,6 +232,17 @@ export default function Configuration() {
                 disabled={!rfmsCredentials.apiKey || testJobsMutation.isPending}
               >
                 {testJobsMutation.isPending ? "Testing..." : "Test Pull Jobs"}
+              </Button>
+              <Button 
+                variant="outline" 
+                onClick={() => testDatesMutation.mutate({ 
+                  apiKey: rfmsCredentials.apiKey,
+                  startDate: new Date().toISOString().split('T')[0],
+                  endDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
+                })}
+                disabled={!rfmsCredentials.apiKey || testDatesMutation.isPending}
+              >
+                {testDatesMutation.isPending ? "Testing..." : "Test Job Dates"}
               </Button>
             </div>
 
