@@ -175,8 +175,13 @@ export class RFMSApiService {
       description: jobData.documentNumber || jobData.description,
       status: jobData.jobStatus || jobData.status,
       installer: jobData.crewName || jobData.installer,
-      location: jobData.location || jobData.address,
+      location: jobData.address || jobData.location,
       priority: jobData.priority,
+      crewName: jobData.crewName?.trim(),
+      secondaryCrewName: jobData.secondaryCrewName?.trim(),
+      startTime: jobData.startTime,
+      endTime: jobData.endTime,
+      salesperson: jobData.salesperson?.trim(),
     };
   }
 

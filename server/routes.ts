@@ -227,8 +227,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Default to current week if no dates provided
       const today = new Date();
-      const defaultStart = startDate || today.toISOString().split('T')[0];
-      const defaultEnd = endDate || new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+      const defaultStart = (typeof startDate === 'string' ? startDate : null) || today.toISOString().split('T')[0];
+      const defaultEnd = (typeof endDate === 'string' ? endDate : null) || new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
 
       const { RFMSApiService } = await import("./services/rfmsApi");
       const rfmsApi = new RFMSApiService(
@@ -247,7 +247,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Group jobs by crew and date
       const jobsGrid = filteredJobs.reduce((grid, job) => {
-        const crewName = job.crewName?.trim() || 'Unassigned';
+        const crewName = (job as any).crewName?.trim() || job.installer?.trim() || 'Unassigned';
         const date = job.scheduledDate;
         
         if (!grid[crewName]) {
@@ -262,9 +262,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
           jobName: job.jobType,
           documentNumber: job.description,
           address: job.location?.trim(),
-          startTime: job.startTime,
-          endTime: job.endTime,
-          status: job.status || 'IN PROGRESS'
+          city: job.customerName,
+          crewName: (job as any).crewName?.trim() || job.installer?.trim(),
+          secondaryCrewName: (job as any).secondaryCrewName?.trim(),
+          startTime: (job as any).startTime,
+          endTime: (job as any).endTime,
+          status: job.status || 'IN PROGRESS',
+          salesperson: (job as any).salesperson
         });
         
         return grid;

@@ -73,20 +73,20 @@ export default function Dashboard() {
   const grid = jobsGrid?.jobsGrid || {};
 
   return (
-    <div className="max-w-full mx-auto px-4 py-6">
+    <div className="max-w-full mx-auto px-2 sm:px-4 py-4 sm:py-6">
       {/* Header */}
-      <div className="mb-6">
-        <div className="flex items-center justify-between mb-4">
+      <div className="mb-4 sm:mb-6">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-4 gap-4">
           <div>
-            <h1 className="text-2xl font-bold text-gray-900">Job Schedule Dashboard</h1>
-            <p className="text-gray-600 mt-1">
+            <h1 className="text-xl sm:text-2xl font-bold text-gray-900">Job Schedule Dashboard</h1>
+            <p className="text-sm sm:text-base text-gray-600 mt-1">
               Upcoming jobs organized by crew and date (CG jobs filtered out)
             </p>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
             <Button variant="outline" size="sm" onClick={() => refetchJobs()}>
-              <RefreshCw className="h-4 w-4 mr-2" />
-              Refresh
+              <RefreshCw className="h-4 w-4 sm:mr-2" />
+              <span className="hidden sm:inline">Refresh</span>
             </Button>
             <div className="flex items-center gap-1">
               <Button variant="outline" size="sm" onClick={() => navigateWeek('prev')}>
@@ -100,16 +100,16 @@ export default function Dashboard() {
         </div>
 
         {/* Stats */}
-        <div className="flex gap-4 mb-4">
-          <Badge variant="outline">
+        <div className="flex flex-wrap gap-2 sm:gap-4 mb-4">
+          <Badge variant="outline" className="text-xs sm:text-sm">
             {jobsGrid?.totalJobs || 0} Jobs Scheduled
           </Badge>
           {jobsGrid?.filteredOut > 0 && (
-            <Badge variant="secondary">
+            <Badge variant="secondary" className="text-xs sm:text-sm">
               {jobsGrid.filteredOut} CG Jobs Filtered
             </Badge>
           )}
-          <Badge variant="outline">
+          <Badge variant="outline" className="text-xs sm:text-sm">
             {crews.length} Active Crews
           </Badge>
         </div>
@@ -119,20 +119,20 @@ export default function Dashboard() {
       <Card>
         <CardContent className="p-0">
           <div className="overflow-x-auto">
-            <table className="w-full border-collapse">
+            <table className="w-full border-collapse text-sm">
               {/* Header Row */}
               <thead>
                 <tr className="border-b">
-                  <th className="text-left p-3 bg-gray-50 font-medium min-w-[200px] sticky left-0">
-                    Crew Name
+                  <th className="text-left p-2 sm:p-3 bg-gray-50 font-medium min-w-[150px] sm:min-w-[200px] sticky left-0 z-10">
+                    <div className="text-xs sm:text-sm">Crew Name</div>
                   </th>
                   {dates.map(date => {
                     const formatted = formatDate(date);
                     return (
-                      <th key={date} className="text-center p-3 bg-gray-50 font-medium min-w-[180px]">
-                        <div className="text-sm">
+                      <th key={date} className="text-center p-2 sm:p-3 bg-gray-50 font-medium min-w-[120px] sm:min-w-[180px]">
+                        <div className="text-xs sm:text-sm">
                           <div className="font-semibold">{formatted.dayName}</div>
-                          <div className="text-gray-600">{formatted.dateNum}</div>
+                          <div className="text-gray-600 text-xs">{formatted.dateNum}</div>
                         </div>
                       </th>
                     );
@@ -145,20 +145,20 @@ export default function Dashboard() {
                 {crews.map(crew => (
                   <tr key={crew} className="border-b hover:bg-gray-50">
                     {/* Crew Name Column */}
-                    <td className="p-3 font-medium text-sm bg-white sticky left-0 border-r">
-                      <div className="max-w-[180px]">
+                    <td className="p-2 sm:p-3 font-medium text-xs sm:text-sm bg-white sticky left-0 border-r z-10">
+                      <div className="max-w-[140px] sm:max-w-[180px] truncate" title={crew}>
                         {crew}
                       </div>
                     </td>
 
                     {/* Date Columns */}
                     {dates.map(date => (
-                      <td key={`${crew}-${date}`} className="p-2 align-top">
-                        <div className="space-y-1 min-h-[80px]">
+                      <td key={`${crew}-${date}`} className="p-1 sm:p-2 align-top">
+                        <div className="space-y-1 min-h-[60px] sm:min-h-[80px]">
                           {(grid[crew]?.[date] || []).map((job: any, idx: number) => (
                             <div
                               key={`${job.jobId}-${idx}`}
-                              className={`p-2 rounded-md border text-xs ${getJobColor(job)}`}
+                              className={`p-1 sm:p-2 rounded border text-xs ${getJobColor(job)}`}
                             >
                               <div className="font-medium truncate" title={job.documentNumber}>
                                 {job.documentNumber}
@@ -166,15 +166,24 @@ export default function Dashboard() {
                               <div className="text-gray-600 truncate" title={job.jobName}>
                                 {job.jobName}
                               </div>
+                              
+                              {/* Crew info - only show if different from row crew or secondary crew exists */}
+                              {(job.secondaryCrewName || (job.crewName && job.crewName !== crew)) && (
+                                <div className="text-gray-500 text-xs truncate mt-1" title={`Primary: ${job.crewName}${job.secondaryCrewName ? ', Secondary: ' + job.secondaryCrewName : ''}`}>
+                                  {job.secondaryCrewName && <span>+{job.secondaryCrewName.split(' ')[0]}</span>}
+                                </div>
+                              )}
+                              
                               {job.address && (
-                                <div className="text-gray-500 flex items-center mt-1">
-                                  <MapPin className="h-3 w-3 mr-1" />
+                                <div className="text-gray-500 flex items-center mt-1 hidden sm:flex">
+                                  <MapPin className="h-3 w-3 mr-1 flex-shrink-0" />
                                   <span className="truncate text-xs">{job.address}</span>
                                 </div>
                               )}
+                              
                               {job.startTime && (
                                 <div className="text-gray-500 flex items-center">
-                                  <Clock className="h-3 w-3 mr-1" />
+                                  <Clock className="h-3 w-3 mr-1 flex-shrink-0" />
                                   <span className="text-xs">{job.startTime}</span>
                                 </div>
                               )}
