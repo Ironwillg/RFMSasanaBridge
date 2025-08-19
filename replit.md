@@ -23,6 +23,9 @@ Design preferences: Responsive navigation that works well on mobile devices
 - Successfully retrieving live job data (73+ scheduled jobs tested)
 - API service handles RFMS date formats and data transformation
 - Integration ready for Asana sync automation workflow
+- Dashboard features weekly calendar grid with clickable order numbers linking to RFMS mobile interface
+- Order numbers link format: `https://app.rfms.online/#/rfmsorder/[ordernumber]/order?isquote=false`
+- Enhanced job data using Get Job API for customer names, crew details, and richer information
 
 ## System Architecture
 

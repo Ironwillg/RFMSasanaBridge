@@ -162,7 +162,7 @@ export default function Dashboard() {
                             >
                               <div className="font-medium truncate">
                                 <a 
-                                  href={`https://app.rfms.online/#/rfmsorder/${job.documentNumber}/layout?isquote=true`}
+                                  href={`https://app.rfms.online/#/rfmsorder/${job.documentNumber}/order?isquote=false`}
                                   target="_blank"
                                   rel="noopener noreferrer"
                                   className="text-blue-600 hover:text-blue-800 hover:underline"
