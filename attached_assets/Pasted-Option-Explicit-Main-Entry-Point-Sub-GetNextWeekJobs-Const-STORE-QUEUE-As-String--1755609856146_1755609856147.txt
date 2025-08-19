@@ -1,0 +1,202 @@
+Option Explicit
+
+' === Main Entry Point ===
+Sub GetNextWeekJobs()
+    Const STORE_QUEUE As String = "store-c11555eaecc94c08b486567f9c6f01ec"  ' Your Store Queue ID
+    Const API_KEY As String = "28fc046369b54cb4ba43c37393f14052"         ' Your API Key
+
+    Dim ws As Worksheet
+    Set ws = ThisWorkbook.Sheets("Test")
+
+    Dim sessionToken As String
+    sessionToken = GetRfmsSessionToken(STORE_QUEUE, API_KEY)
+
+    ws.Range("J1").Value = "Session Token"
+    ws.Range("K1").Value = sessionToken
+
+    If sessionToken = "" Then
+        MsgBox "? Failed to get session token.", vbCritical
+        Exit Sub
+    End If
+
+    Dim jsonBody As String
+    jsonBody = BuildNextWeekDateRangeBody()
+    ws.Range("J3").Value = "Request Body"
+    ws.Range("K3").Value = jsonBody
+
+    Dim jobData As String
+    jobData = CallRfmsApi("/v2/jobs/find", STORE_QUEUE, sessionToken, jsonBody)
+
+    If jobData = "" Then
+        MsgBox "? Failed to get job data.", vbCritical
+        Exit Sub
+    End If
+
+    ParseAndWriteJobs jobData, STORE_QUEUE, sessionToken
+
+    MsgBox "? Jobs pulled successfully!", vbInformation
+End Sub
+
+' === Get Session Token ===
+Function GetRfmsSessionToken(storeQueue As String, apiKey As String) As String
+    Dim http As Object: Set http = CreateObject("WinHttp.WinHttpRequest.5.1")
+    Dim authHeader As String: authHeader = "Basic " & Base64Encode(storeQueue & ":" & apiKey)
+
+    With http
+        .Open "POST", "https://api.rfms.online/v2/session/begin", False
+        .SetRequestHeader "Authorization", authHeader
+        .SetRequestHeader "Content-Type", "application/json"
+        .Send
+    End With
+
+    If http.Status <> 200 Then Exit Function
+
+    Dim json As Object: Set json = JsonConverter.ParseJson(http.responseText)
+    If json.Exists("sessionToken") Then
+        GetRfmsSessionToken = json("sessionToken")
+    End If
+End Function
+
+' === Call General API ===
+Function CallRfmsApi(endpoint As String, storeQueue As String, sessionToken As String, body As String) As String
+    Dim http As Object: Set http = CreateObject("WinHttp.WinHttpRequest.5.1")
+    Dim auth As String: auth = "Basic " & Base64Encode(storeQueue & ":" & sessionToken)
+
+    With http
+        .Open "POST", "https://api.rfms.online" & endpoint, False
+        .SetRequestHeader "Content-Type", "application/json"
+        .SetRequestHeader "Authorization", auth
+        .Send body
+    End With
+
+    If http.Status = 200 Then
+        CallRfmsApi = http.responseText
+    End If
+End Function
+
+' === Build Job Search Request Body ===
+Function BuildNextWeekDateRangeBody() As String
+    Dim today As Date: today = Date
+    Dim endDate As Date: endDate = DateAdd("d", 7, today)
+
+    BuildNextWeekDateRangeBody = _
+        "{" & _
+        """scheduledStartDate"":""" & Format(today, "MM-dd-yyyy") & """," & _
+        """scheduledEndDate"":""" & Format(endDate, "MM-dd-yyyy") & """," & _
+        """recordStatus"":""Both""" & _
+        "}"
+End Function
+
+' === Parse Job Results and Call Detail ===
+Sub ParseAndWriteJobs(jsonText As String, storeQueue As String, sessionToken As String)
+    Dim json As Object: Set json = JsonConverter.ParseJson(jsonText)
+    Dim ws As Worksheet: Set ws = ThisWorkbook.Sheets("Test")
+    ws.Cells.ClearContents
+
+    ws.Range("A1:W1").Value = Array( _
+        "jobId", "jobName", "documentNumber", "address", "address2", "city", "state", "ZIP", _
+        "phone1", "phone2", "salesperson", "jobStatus", "availableStatuses", "crewName", _
+        "secondaryCrewName", "scheduledStart", "scheduledEnd", "startTime", "endTime", _
+        "laborTotal", "storeNumber", "skipSaturday", "skipSunday")
+
+    ws.Range("X1:AB1").Value = Array("customerName", "depotName", "orderInternalNote", "orderCustomNote", "workOrderNote")
+
+    Dim row As Long: row = 2
+    Dim jobIds As New Collection
+    Dim job As Variant
+
+    For Each job In json("result")
+        ws.Cells(row, 1).Value = job("jobId")
+        ws.Cells(row, 2).Value = job("jobName")
+        ws.Cells(row, 3).Value = job("documentNumber")
+        ws.Cells(row, 4).Value = job("address")
+        ws.Cells(row, 5).Value = job("address2")
+        ws.Cells(row, 6).Value = job("city")
+        ws.Cells(row, 7).Value = job("state")
+        ws.Cells(row, 8).Value = job("ZIP")
+        ws.Cells(row, 9).Value = job("phone1")
+        ws.Cells(row, 10).Value = job("phone2")
+        ws.Cells(row, 11).Value = IIf(IsNull(job("salesperson")), "", job("salesperson"))
+        ws.Cells(row, 12).Value = job("jobStatus")
+        ws.Cells(row, 13).Value = IIf(IsNull(job("availableStatuses")), "", job("availableStatuses"))
+        ws.Cells(row, 14).Value = job("crewName")
+        ws.Cells(row, 15).Value = job("secondaryCrewName")
+        ws.Cells(row, 16).Value = FormatApiDate(CStr(job("scheduledStart")))
+        ws.Cells(row, 17).Value = FormatApiDate(CStr(job("scheduledEnd")))
+        ws.Cells(row, 18).Value = job("startTime")
+        ws.Cells(row, 19).Value = IIf(IsNull(job("endTime")), "", job("endTime"))
+        ws.Cells(row, 20).Value = job("laborTotal")
+        ws.Cells(row, 21).Value = job("storeNumber")
+        ws.Cells(row, 22).Value = job("skipSaturday")
+        ws.Cells(row, 23).Value = job("skipSunday")
+
+        jobIds.Add job("jobId")
+        row = row + 1
+    Next job
+
+    GetAndWriteJobDetails jobIds, storeQueue, sessionToken
+End Sub
+
+' === Call Job Detail for Each ID ===
+Sub GetAndWriteJobDetails(jobIds As Collection, storeQueue As String, sessionToken As String)
+    Dim ws As Worksheet: Set ws = ThisWorkbook.Sheets("Test")
+    Dim row As Long: row = 2
+    Dim jobId As Variant
+    Dim detail As Object
+
+    For Each jobId In jobIds
+        Set detail = CallGetJobDetail(jobId, storeQueue, sessionToken)
+
+        If Not detail Is Nothing Then
+            ws.Cells(row, 24).Value = Trim(detail("customerName"))
+            ws.Cells(row, 25).Value = Trim(detail("depotName"))
+            ws.Cells(row, 26).Value = Trim(detail("orderInternalNote"))
+            ws.Cells(row, 27).Value = Trim(detail("orderCustomNote"))
+            ws.Cells(row, 28).Value = Trim(detail("workOrderNote"))
+        End If
+
+        row = row + 1
+    Next jobId
+End Sub
+
+' === Call GET /v2/job/:id ===
+Function CallGetJobDetail(jobId As Variant, storeQueue As String, sessionToken As String) As Object
+    Dim http As Object: Set http = CreateObject("WinHttp.WinHttpRequest.5.1")
+    Dim auth As String: auth = "Basic " & Base64Encode(storeQueue & ":" & sessionToken)
+    Dim url As String: url = "https://api.rfms.online/v2/job/" & jobId
+
+    With http
+        .Open "GET", url, False
+        .SetRequestHeader "Authorization", auth
+        .Send
+    End With
+
+    If http.Status = 200 Then
+        Dim json As Object: Set json = JsonConverter.ParseJson(http.responseText)
+        Set CallGetJobDetail = json("detail")
+    Else
+        MsgBox "? Failed to fetch job detail for Job ID " & jobId & vbCrLf & _
+               "Status: " & http.Status & vbCrLf & "Response: " & http.responseText, vbCritical
+        Set CallGetJobDetail = Nothing
+    End If
+End Function
+
+' === Format API Date Field ===
+Function FormatApiDate(dateStr As String) As String
+    If Len(dateStr) = 8 And IsNumeric(dateStr) Then
+        FormatApiDate = Format(DateSerial(Left(dateStr, 4), Mid(dateStr, 5, 2), Right(dateStr, 2)), "mm/dd/yyyy")
+    Else
+        FormatApiDate = ""
+    End If
+End Function
+
+' === Encode String in Base64 ===
+Function Base64Encode(text As String) As String
+    Dim arrData() As Byte: arrData = StrConv(text, vbFromUnicode)
+    Dim objXML As Object: Set objXML = CreateObject("MSXML2.DOMDocument")
+    Dim objNode As Object: Set objNode = objXML.createElement("Base64Data")
+
+    objNode.DataType = "bin.base64"
+    objNode.nodeTypedValue = arrData
+    Base64Encode = Replace(objNode.Text, vbLf, "")
+End Function

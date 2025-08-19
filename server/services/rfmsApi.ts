@@ -94,54 +94,59 @@ export class RFMSApiService {
         await this.beginSession();
       }
 
-      const params: any = {};
-      if (startDate) params.start_date = startDate;
-      if (endDate) params.end_date = endDate;
-
-      // Try different Schedule Pro endpoints that might exist
-      const endpoints = [
-        '/v2/schedulepro/jobs',
-        '/v2/schedule-pro/jobs',
-        '/v2/schedule/jobs',
-        '/v2/jobs',
-        '/v2/schedulepro/appointments',
-        '/v2/schedule-pro/appointments',
-        '/v2/schedule/appointments',
-        '/v2/appointments'
-      ];
-
-      let lastError;
-      for (const endpoint of endpoints) {
-        try {
-          console.log(`Trying endpoint: ${endpoint}`);
-          const response = await this.client.get(endpoint, { 
-            params,
-            auth: {
-              username: this.storeQueue,
-              password: this.sessionToken!
-            }
-          });
-          
-          console.log(`Success on ${endpoint}:`, response.data);
-          // Transform the response to our interface
-          return this.transformJobs(response.data);
-        } catch (error: any) {
-          lastError = error;
-          console.log(`Endpoint ${endpoint} failed with status:`, error.response?.status);
-        }
-      }
+      // Build the request body for job search (from VBA code analysis)
+      const today = startDate ? new Date(startDate) : new Date();
+      const endDay = endDate ? new Date(endDate) : new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
       
-      throw lastError || new Error('No valid Schedule Pro endpoints found');
+      const requestBody = {
+        scheduledStartDate: this.formatDateForAPI(today),
+        scheduledEndDate: this.formatDateForAPI(endDay),
+        recordStatus: "Both"
+      };
+
+      console.log('RFMS Job Search Request:', requestBody);
+
+      // Use the correct endpoint from VBA analysis: POST /v2/jobs/find
+      const response = await this.client.post('/v2/jobs/find', requestBody, {
+        auth: {
+          username: this.storeQueue,
+          password: this.sessionToken!
+        }
+      });
+      
+      console.log('RFMS Job Search Response:', response.data);
+      
+      // Transform the response to our interface
+      return this.transformJobs(response.data?.result || response.data);
     } catch (error: any) {
       console.error('Failed to fetch RFMS scheduled jobs:', error.message);
       throw new Error('Failed to fetch scheduled jobs from RFMS');
     }
   }
 
+  private formatDateForAPI(date: Date): string {
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    const year = date.getFullYear();
+    return `${month}-${day}-${year}`;
+  }
+
   async getJob(jobId: string): Promise<RFMSJob | null> {
     try {
-      const response = await this.client.get(`/api/schedule/jobs/${jobId}`);
-      return this.transformJob(response.data);
+      // Ensure we have a valid session
+      if (!this.sessionToken) {
+        await this.beginSession();
+      }
+
+      // Use the correct endpoint from VBA analysis: GET /v2/job/{jobId}
+      const response = await this.client.get(`/v2/job/${jobId}`, {
+        auth: {
+          username: this.storeQueue,
+          password: this.sessionToken!
+        }
+      });
+      
+      return this.transformJob(response.data?.detail || response.data);
     } catch (error) {
       console.error('Failed to fetch RFMS job:', error);
       return null;
@@ -162,14 +167,14 @@ export class RFMSApiService {
 
   private transformJob(jobData: any): RFMSJob {
     return {
-      id: jobData.id || jobData.job_id,
-      jobType: jobData.job_type || jobData.type,
-      scheduledDate: jobData.scheduled_date || jobData.date,
-      customerId: jobData.customer_id,
-      customerName: jobData.customer_name || jobData.customer,
-      description: jobData.description || jobData.notes,
-      status: jobData.status,
-      installer: jobData.installer || jobData.assigned_to,
+      id: jobData.jobId || jobData.id,
+      jobType: jobData.jobName || jobData.jobType,
+      scheduledDate: this.parseApiDate(jobData.scheduledStart) || jobData.scheduledDate,
+      customerId: jobData.customerId || jobData.customer_id,
+      customerName: jobData.customerName || jobData.customer_name,
+      description: jobData.documentNumber || jobData.description,
+      status: jobData.jobStatus || jobData.status,
+      installer: jobData.crewName || jobData.installer,
       location: jobData.location || jobData.address,
       priority: jobData.priority,
     };
@@ -181,5 +186,19 @@ export class RFMSApiService {
       return [];
     }
     return jobsData.map(job => this.transformJob(job));
+  }
+
+  private parseApiDate(dateStr: string): string {
+    if (!dateStr) return '';
+    
+    // Handle RFMS date format (8-digit: YYYYMMDD)
+    if (dateStr.length === 8 && /^\d{8}$/.test(dateStr)) {
+      const year = dateStr.substring(0, 4);
+      const month = dateStr.substring(4, 6);
+      const day = dateStr.substring(6, 8);
+      return `${year}-${month}-${day}`;
+    }
+    
+    return dateStr;
   }
 }
