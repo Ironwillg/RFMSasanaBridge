@@ -88,15 +88,18 @@ export default function ProductRangeManager({
   const { data: ranges = [], isLoading } = useQuery({
     queryKey: ["/api/subdivisions", subdivisionId, "product-ranges"],
     queryFn: async () => {
-      const response = await apiRequest(`/api/subdivisions/${subdivisionId}/product-ranges`);
-      return response as SubdivisionProductRange[];
+      const response = await fetch(`/api/subdivisions/${subdivisionId}/product-ranges`);
+      if (!response.ok) {
+        throw new Error('Failed to fetch product ranges');
+      }
+      return response.json() as Promise<SubdivisionProductRange[]>;
     },
   });
 
   // Create range mutation
   const createRangeMutation = useMutation({
     mutationFn: (data: ProductRangeFormData) =>
-      apiRequest(`/api/subdivisions/${subdivisionId}/product-ranges`, "POST", data),
+      apiRequest("POST", `/api/subdivisions/${subdivisionId}/product-ranges`, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/subdivisions", subdivisionId, "product-ranges"] });
       setIsDialogOpen(false);
@@ -112,7 +115,7 @@ export default function ProductRangeManager({
   // Update range mutation
   const updateRangeMutation = useMutation({
     mutationFn: ({ id, ...data }: ProductRangeFormData & { id: string }) =>
-      apiRequest(`/api/subdivision-product-ranges/${id}`, "PUT", data),
+      apiRequest("PUT", `/api/subdivision-product-ranges/${id}`, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/subdivisions", subdivisionId, "product-ranges"] });
       setIsDialogOpen(false);
@@ -127,7 +130,7 @@ export default function ProductRangeManager({
 
   // Delete range mutation
   const deleteRangeMutation = useMutation({
-    mutationFn: (id: string) => apiRequest(`/api/subdivision-product-ranges/${id}`, "DELETE"),
+    mutationFn: (id: string) => apiRequest("DELETE", `/api/subdivision-product-ranges/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/subdivisions", subdivisionId, "product-ranges"] });
       toast({ title: "Product range deleted successfully" });
@@ -148,7 +151,7 @@ export default function ProductRangeManager({
   const openEditDialog = (range: SubdivisionProductRange) => {
     setEditingRange(range);
     form.reset({
-      productTypeId: range.productTypeId,
+      productTypeId: range.productTypeId || "",
       startLot: range.startLot,
       endLot: range.endLot,
       constructionManagerId: range.constructionManagerId || undefined,
@@ -353,7 +356,7 @@ export default function ProductRangeManager({
                 {(ranges as SubdivisionProductRange[]).map((range: SubdivisionProductRange) => (
                   <TableRow key={range.id}>
                     <TableCell className="font-medium">
-                      {getProductTypeName(range.productTypeId)}
+                      {getProductTypeName(range.productTypeId || null)}
                     </TableCell>
                     <TableCell>
                       {range.startLot} - {range.endLot}
