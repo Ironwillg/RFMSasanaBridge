@@ -26,6 +26,9 @@ Design preferences: Responsive navigation that works well on mobile devices
 - Dashboard features weekly calendar grid with clickable order numbers linking to RFMS mobile interface
 - Order numbers link format: `https://app.rfms.online/#/rfmsorder/[ordernumber]/order?isquote=false`
 - Enhanced job data using Get Job API for customer names, crew details, and richer information
+- **Fixed 1-day date offset bug**: Eliminated timezone conversions causing jobs to display on incorrect dates
+- **Enhanced crew context**: Added crew names to summary rows for constant visual context when scrolling
+- **Code cleanup**: Removed redundant RFMS testing endpoints (/api/rfms/test-*) now that dashboard uses live data
 
 ## System Architecture
 
