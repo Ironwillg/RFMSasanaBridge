@@ -6,10 +6,10 @@
  */
 
 import { db } from "../server/db";
-import { companies, subdivisions, contacts, jobTypes } from "../shared/schema";
+import { companies, subdivisions, contacts, jobTypes, productTypes, subdivisionProductRanges } from "../shared/schema";
 import { eq } from "drizzle-orm";
 
-// Sample data structure - replace with actual CSV data
+// Company data
 const COMPANIES_DATA = [
   { name: "Lennar", code: "L" },
   { name: "D.R. Horton", code: "D" },
@@ -17,6 +17,7 @@ const COMPANIES_DATA = [
   { name: "NWI Custom", code: "NS" }, // For NS orders
 ];
 
+// Job type data
 const JOB_TYPES_DATA = [
   { code: "L", name: "LVP/Laminate", description: "Luxury Vinyl Plank and Laminate flooring" },
   { code: "V", name: "Sheet Vinyl", description: "Sheet vinyl flooring" },
@@ -26,30 +27,97 @@ const JOB_TYPES_DATA = [
   { code: "B", name: "Backsplash", description: "Kitchen backsplash installation" },
 ];
 
-// This will be populated from your CSV data
-const SUBDIVISIONS_DATA = [
-  // Example structure - replace with your CSV data
-  {
-    companyCode: "L",
-    name: "Abbey Brook",
-    code: "AB",
-    town: "Valparaiso",
-    asanaProjectId: "1234567890",
-    asanaProjectName: "Lennar - Abbey Brook",
-  },
-  // Add more subdivisions from your CSV
+// Product types for home types
+const PRODUCT_TYPES_DATA = [
+  { name: "Horizon", description: "Horizon home product line" },
+  { name: "Traditional", description: "Traditional home product line" },
+  { name: "Andare", description: "Andare home product line" },
+  { name: "Townhomes", description: "Townhome product line" },
+  { name: "Landmark", description: "Landmark home product line" },
 ];
 
-const CONTACTS_DATA = [
-  // Example structure - replace with your CSV data
+// Subdivision data - waiting for your CSV
+const SUBDIVISIONS_DATA = [
+  // Placeholder - replace with your CSV data
   {
-    companyCode: "L",
-    name: "John Smith",
+    companyCode: "D",
+    name: "Abbey Woods",
+    code: "AW",
+    town: "Valparaiso",
+    asanaProjectId: "1234567890",
+    asanaProjectName: "D.R. Horton - Abbey Woods",
+  },
+  {
+    companyCode: "D", 
+    name: "Legacy Point",
+    code: "LP",
+    town: "Crown Point",
+    asanaProjectId: "1234567891",
+    asanaProjectName: "D.R. Horton - Legacy Point",
+  },
+  {
+    companyCode: "D",
+    name: "Knob Ridge",
+    code: "KR", 
+    town: "Crown Point",
+    asanaProjectId: "1234567892",
+    asanaProjectName: "D.R. Horton - Knob Ridge",
+  },
+];
+
+// Sample contact data - replace with your actual data
+const CONTACTS_DATA = [
+  {
+    companyCode: "D",
+    name: "Mike Johnson",
     title: "Construction Manager",
     phone: "555-0123",
-    email: "john.smith@lennar.com",
+    email: "mike.johnson@drhorton.com",
   },
-  // Add more contacts from your CSV
+  {
+    companyCode: "D",
+    name: "Sarah Wilson",
+    title: "Construction Manager", 
+    phone: "555-0124",
+    email: "sarah.wilson@drhorton.com",
+  },
+  {
+    companyCode: "D",
+    name: "Tom Anderson",
+    title: "Area Manager",
+    phone: "555-0125", 
+    email: "tom.anderson@drhorton.com",
+  },
+];
+
+// Product ranges based on your Excel screenshot
+const PRODUCT_RANGES_DATA = [
+  // Abbey Woods (AW)
+  { subdivisionCode: "AW", productType: "Horizon", startLot: 1, endLot: 68, cmName: "Mike Johnson" },
+  { subdivisionCode: "AW", productType: "Traditional", startLot: 69, endLot: 105, cmName: "Sarah Wilson" },
+  { subdivisionCode: "AW", productType: "Horizon", startLot: 106, endLot: 141, cmName: "Mike Johnson" },
+  { subdivisionCode: "AW", productType: "Andare", startLot: 142, endLot: 176, cmName: "Tom Anderson" },
+  { subdivisionCode: "AW", productType: "Horizon", startLot: 177, endLot: 212, cmName: "Mike Johnson" },
+  { subdivisionCode: "AW", productType: "Traditional", startLot: 213, endLot: 301, cmName: "Sarah Wilson" },
+  { subdivisionCode: "AW", productType: "Horizon", startLot: 302, endLot: 391, cmName: "Mike Johnson" },
+  { subdivisionCode: "AW", productType: "Traditional", startLot: 392, endLot: 423, cmName: "Sarah Wilson" },
+  { subdivisionCode: "AW", productType: "Andare", startLot: 424, endLot: 515, cmName: "Tom Anderson" },
+  
+  // Legacy Point (LP)
+  { subdivisionCode: "LP", productType: "Townhomes", startLot: 1000, endLot: 1500, cmName: "Tom Anderson" },
+  { subdivisionCode: "LP", productType: "Horizon", startLot: 458, endLot: 489, cmName: "Mike Johnson" },
+  { subdivisionCode: "LP", productType: "Andare", startLot: 490, endLot: 568, cmName: "Tom Anderson" },
+  { subdivisionCode: "LP", productType: "Horizon", startLot: 569, endLot: 671, cmName: "Mike Johnson" },
+  
+  // Knob Ridge (KR)
+  { subdivisionCode: "KR", productType: "Horizon", startLot: 1, endLot: 58, cmName: "Mike Johnson" },
+  { subdivisionCode: "KR", productType: "Landmark", startLot: 59, endLot: 102, cmName: "Sarah Wilson" },
+  { subdivisionCode: "KR", productType: "Horizon", startLot: 103, endLot: 190, cmName: "Mike Johnson" },
+  { subdivisionCode: "KR", productType: "Landmark", startLot: 191, endLot: 217, cmName: "Sarah Wilson" },
+  { subdivisionCode: "KR", productType: "Andare", startLot: 218, endLot: 247, cmName: "Tom Anderson" },
+  { subdivisionCode: "KR", productType: "Landmark", startLot: 248, endLot: 259, cmName: "Sarah Wilson" },
+  { subdivisionCode: "KR", productType: "Andare", startLot: 260, endLot: 381, cmName: "Tom Anderson" },
+  { subdivisionCode: "KR", productType: "Townhomes", startLot: 3600, endLot: 3800, cmName: "Tom Anderson" },
 ];
 
 async function populateDatabase() {
@@ -78,14 +146,35 @@ async function populateDatabase() {
       }
     }
 
-    // 3. Get company IDs for reference
+    // 3. Insert product types
+    console.log("Inserting product types...");
+    const productTypesMap = new Map<string, string>();
+    for (const productType of PRODUCT_TYPES_DATA) {
+      try {
+        const [inserted] = await db.insert(productTypes).values(productType).onConflictDoNothing().returning();
+        if (inserted) {
+          productTypesMap.set(productType.name, inserted.id);
+          console.log(`✓ Product Type: ${productType.name}`);
+        } else {
+          // Already exists, get ID
+          const existing = await db.select().from(productTypes).where(eq(productTypes.name, productType.name)).limit(1);
+          if (existing.length > 0) {
+            productTypesMap.set(productType.name, existing[0].id);
+          }
+        }
+      } catch (error) {
+        console.log(`Error with product type ${productType.name}:`, error);
+      }
+    }
+
+    // 4. Get company IDs for reference
     const companiesMap = new Map<string, string>();
     const allCompanies = await db.select().from(companies);
     for (const company of allCompanies) {
       companiesMap.set(company.code, company.id);
     }
 
-    // 4. Insert contacts
+    // 5. Insert contacts
     console.log("Inserting contacts...");
     const contactsMap = new Map<string, string>();
     for (const contact of CONTACTS_DATA) {
@@ -111,13 +200,14 @@ async function populateDatabase() {
       }
     }
 
-    // 5. Insert subdivisions
+    // 6. Insert subdivisions
     console.log("Inserting subdivisions...");
+    const subdivisionsMap = new Map<string, string>();
     for (const subdivision of SUBDIVISIONS_DATA) {
       const companyId = companiesMap.get(subdivision.companyCode);
       if (companyId) {
         try {
-          await db.insert(subdivisions).values({
+          const [insertedSubdivision] = await db.insert(subdivisions).values({
             companyId,
             name: subdivision.name,
             code: subdivision.code,
@@ -125,11 +215,37 @@ async function populateDatabase() {
             asanaProjectId: subdivision.asanaProjectId,
             asanaProjectName: subdivision.asanaProjectName,
             isActive: true,
-          });
+          }).returning();
+          subdivisionsMap.set(subdivision.code, insertedSubdivision.id);
           console.log(`✓ Subdivision: ${subdivision.name}`);
         } catch (error) {
           console.log(`Error inserting subdivision ${subdivision.name}:`, error);
         }
+      }
+    }
+
+    // 7. Insert product ranges
+    console.log("Inserting product ranges...");
+    for (const range of PRODUCT_RANGES_DATA) {
+      const subdivisionId = subdivisionsMap.get(range.subdivisionCode);
+      const productTypeId = productTypesMap.get(range.productType);
+      const constructionManagerId = contactsMap.get(range.cmName);
+
+      if (subdivisionId && productTypeId) {
+        try {
+          await db.insert(subdivisionProductRanges).values({
+            subdivisionId,
+            productTypeId,
+            startLot: range.startLot,
+            endLot: range.endLot,
+            constructionManagerId: constructionManagerId || null,
+          });
+          console.log(`✓ Range: ${range.subdivisionCode} ${range.productType} (${range.startLot}-${range.endLot})`);
+        } catch (error) {
+          console.log(`Error inserting range for ${range.subdivisionCode}:`, error);
+        }
+      } else {
+        console.log(`Missing data for range: ${range.subdivisionCode} ${range.productType}`);
       }
     }
 

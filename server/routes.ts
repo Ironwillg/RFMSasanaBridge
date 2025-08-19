@@ -3,6 +3,8 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { SyncService } from "./services/syncService";
 import { rfmsParser } from "./services/parsingService";
+import { NSOrderService } from "./services/nsOrderService";
+import { ProductTypeService } from "./services/productTypeService";
 import { 
   insertSyncMappingSchema, 
   insertApiConfigurationSchema,
@@ -16,6 +18,8 @@ import { z } from "zod";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   const syncService = new SyncService();
+  const nsOrderService = new NSOrderService();
+  const productTypeService = new ProductTypeService();
 
   // Initialize sync service
   app.get("/api/init", async (req, res) => {

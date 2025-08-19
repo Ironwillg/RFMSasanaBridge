@@ -125,6 +125,28 @@ export const jobTypes = pgTable("job_types", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+// Product types for different home types within subdivisions  
+export const productTypes = pgTable("product_types", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull(), // Horizon, Traditional, Andare, Townhomes, Landmark
+  description: text("description"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Lot ranges for product types within subdivisions
+export const subdivisionProductRanges = pgTable("subdivision_product_ranges", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  subdivisionId: varchar("subdivision_id").references(() => subdivisions.id),
+  productTypeId: varchar("product_type_id").references(() => productTypes.id),
+  startLot: integer("start_lot").notNull(),
+  endLot: integer("end_lot").notNull(),
+  // CM assignments for this product type in this subdivision
+  constructionManagerId: varchar("construction_manager_id").references(() => contacts.id),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // Change tracking for all updates
 export const changeLog = pgTable("change_log", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -168,6 +190,7 @@ export const subdivisionsRelations = relations(subdivisions, ({ one, many }) => 
     references: [contacts.id],
     relationName: "prewalkTechnician",
   }),
+  productRanges: many(subdivisionProductRanges),
 }));
 
 export const contactsRelations = relations(contacts, ({ one, many }) => ({
@@ -186,6 +209,25 @@ export const contactSubdivisionAssignmentsRelations = relations(contactSubdivisi
   subdivision: one(subdivisions, {
     fields: [contactSubdivisionAssignments.subdivisionId],
     references: [subdivisions.id],
+  }),
+}));
+
+export const productTypesRelations = relations(productTypes, ({ many }) => ({
+  subdivisionRanges: many(subdivisionProductRanges),
+}));
+
+export const subdivisionProductRangesRelations = relations(subdivisionProductRanges, ({ one }) => ({
+  subdivision: one(subdivisions, {
+    fields: [subdivisionProductRanges.subdivisionId],
+    references: [subdivisions.id],
+  }),
+  productType: one(productTypes, {
+    fields: [subdivisionProductRanges.productTypeId],
+    references: [productTypes.id],
+  }),
+  constructionManager: one(contacts, {
+    fields: [subdivisionProductRanges.constructionManagerId],
+    references: [contacts.id],
   }),
 }));
 
@@ -248,6 +290,18 @@ export const insertJobTypeSchema = createInsertSchema(jobTypes).omit({
   updatedAt: true,
 });
 
+export const insertProductTypeSchema = createInsertSchema(productTypes).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertSubdivisionProductRangeSchema = createInsertSchema(subdivisionProductRanges).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 export const insertChangeLogSchema = createInsertSchema(changeLog).omit({
   id: true,
   createdAt: true,
@@ -283,6 +337,12 @@ export type InsertContactSubdivisionAssignment = z.infer<typeof insertContactSub
 
 export type JobType = typeof jobTypes.$inferSelect;
 export type InsertJobType = z.infer<typeof insertJobTypeSchema>;
+
+export type ProductType = typeof productTypes.$inferSelect;
+export type InsertProductType = z.infer<typeof insertProductTypeSchema>;
+
+export type SubdivisionProductRange = typeof subdivisionProductRanges.$inferSelect;
+export type InsertSubdivisionProductRange = z.infer<typeof insertSubdivisionProductRangeSchema>;
 
 export type ChangeLog = typeof changeLog.$inferSelect;
 export type InsertChangeLog = z.infer<typeof insertChangeLogSchema>;
