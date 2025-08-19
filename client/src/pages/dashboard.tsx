@@ -1,4 +1,5 @@
 import { useState } from "react";
+import React from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -33,6 +34,31 @@ export default function Dashboard() {
       dateNum: date.toLocaleDateString('en-US', { month: 'numeric', day: 'numeric' }),
       fullDate: date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
     };
+  };
+
+  const createGoogleMapsUrl = (address: string, city: string, state: string, zip: string) => {
+    const fullAddress = [address, city, state, zip].filter(Boolean).join(', ');
+    return `https://maps.google.com/maps?daddr=${encodeURIComponent(fullAddress)}`;
+  };
+
+  const calculateCrewSummary = (jobs: any[]) => {
+    const summary = jobs.reduce((acc, job) => {
+      const material = job.material || 'Unknown';
+      const quantity = job.quantity || 0;
+      
+      if (!acc[material]) {
+        acc[material] = { count: 0, totalSF: 0 };
+      }
+      acc[material].count++;
+      acc[material].totalSF += quantity;
+      return acc;
+    }, {} as Record<string, { count: number; totalSF: number }>);
+
+    return Object.entries(summary).map(([material, data]) => ({
+      material,
+      count: data.count,
+      totalSF: data.totalSF
+    }));
   };
 
   const getJobColor = (job: any) => {
@@ -138,13 +164,13 @@ export default function Dashboard() {
         <CardContent className="p-0">
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-sm">
-              {/* Header Row */}
-              <thead>
+              {/* Header Row - Sticky */}
+              <thead className="sticky top-0 z-20">
                 <tr className="border-b">
-                  <th className="text-left p-2 sm:p-3 bg-gray-50 font-medium min-w-[150px] sm:min-w-[200px] sticky left-0 z-10">
+                  <th className="text-left p-2 sm:p-3 bg-gray-50 font-medium min-w-[150px] sm:min-w-[200px] sticky left-0 z-30">
                     <div className="text-xs sm:text-sm">Crew Name</div>
                   </th>
-                  {dates.map(date => {
+                  {dates.map((date: string) => {
                     const formatted = formatDate(date);
                     return (
                       <th key={date} className="text-center p-2 sm:p-3 bg-gray-50 font-medium min-w-[120px] sm:min-w-[180px]">
@@ -160,82 +186,114 @@ export default function Dashboard() {
 
               {/* Crew Rows */}
               <tbody>
-                {crews.map(crew => (
-                  <tr key={crew} className="border-b hover:bg-gray-50">
-                    {/* Crew Name Column */}
-                    <td className="p-2 sm:p-3 font-medium text-xs sm:text-sm bg-white sticky left-0 border-r z-10">
-                      <div className="max-w-[140px] sm:max-w-[180px] truncate" title={crew}>
-                        {crew}
-                      </div>
-                    </td>
-
-                    {/* Date Columns */}
-                    {dates.map(date => (
-                      <td key={`${crew}-${date}`} className="p-1 sm:p-2 align-top">
-                        <div className="space-y-1 min-h-[60px] sm:min-h-[80px]">
-                          {(grid[crew]?.[date] || []).map((job: any, idx: number) => (
-                            <div
-                              key={`${job.jobId}-${idx}`}
-                              className={`p-1 sm:p-2 rounded border text-xs ${getJobColor(job)}`}
-                            >
-                              <div className="font-medium truncate">
-                                <a 
-                                  href={`https://app.rfms.online/#/rfmsorder/${job.documentNumber}/order?isquote=false`}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="text-blue-600 hover:text-blue-800 hover:underline"
-                                  title={`Open ${job.documentNumber} in RFMS`}
-                                >
-                                  {job.documentNumber}
-                                </a>
-                              </div>
-                              <div className="text-gray-600 truncate" title={job.jobName}>
-                                {job.jobName}
-                              </div>
-                              
-                              {/* Customer name if available */}
-                              {job.customerName && (
-                                <div className="text-gray-500 text-xs truncate mt-1" title={job.customerName}>
-                                  {job.customerName}
-                                </div>
-                              )}
-                              
-                              {/* Street address */}
-                              {job.fullAddress && (
-                                <div className="text-gray-500 flex items-center mt-1">
-                                  <MapPin className="h-3 w-3 mr-1 flex-shrink-0" />
-                                  <span className="truncate text-xs" title={job.fullAddress}>
-                                    {job.fullAddress}
-                                  </span>
-                                </div>
-                              )}
-                              
-                              {/* City, State, ZIP */}
-                              {job.cityStateZip && (
-                                <div className="text-gray-500 text-xs ml-5 truncate" title={job.cityStateZip}>
-                                  {job.cityStateZip}
-                                </div>
-                              )}
-                              
-                              {/* Job type and quantity details */}
-                              {(job.material && job.quantity) && (
-                                <div className="text-gray-600 text-xs mt-1 font-medium">
-                                  {job.material} - {job.quantity} {job.units || 'SF'}
-                                </div>
-                              )}
-                              
-                              {/* Crew info - only show if different from row crew or secondary crew exists */}
-                              {(job.secondaryCrewName || (job.crewName && job.crewName !== crew)) && (
-                                <div className="text-gray-500 text-xs truncate mt-1" title={`Primary: ${job.crewName}${job.secondaryCrewName ? ', Secondary: ' + job.secondaryCrewName : ''}`}>
-                                  {job.secondaryCrewName && <span>+{job.secondaryCrewName.split(' ')[0]}</span>}
-                                </div>
-                              )}
-                            </div>
-                          ))}
+                {crews.map((crew: string) => (
+                  <React.Fragment key={crew}>
+                    {/* Job Rows */}
+                    <tr className="border-b hover:bg-gray-50">
+                      {/* Crew Name Column */}
+                      <td className="p-2 sm:p-3 font-medium text-xs sm:text-sm bg-white sticky left-0 border-r z-10">
+                        <div className="max-w-[140px] sm:max-w-[180px] truncate" title={crew}>
+                          {crew}
                         </div>
                       </td>
-                    ))}
-                  </tr>
+
+                      {/* Date Columns */}
+                      {dates.map((date: string) => (
+                        <td key={`${crew}-${date}`} className="p-1 sm:p-2 align-top">
+                          <div className="space-y-1 min-h-[60px] sm:min-h-[80px]">
+                            {(grid[crew]?.[date] || []).map((job: any, idx: number) => (
+                              <div
+                                key={`${job.jobId}-${idx}`}
+                                className={`p-1 sm:p-2 rounded border text-xs ${getJobColor(job)}`}
+                              >
+                                <div className="font-medium truncate">
+                                  <a 
+                                    href={`https://app.rfms.online/#/rfmsorder/${job.documentNumber}/order?isquote=false`}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="text-blue-600 hover:text-blue-800 hover:underline"
+                                    title={`Open ${job.documentNumber} in RFMS`}
+                                  >
+                                    {job.documentNumber}
+                                  </a>
+                                </div>
+                                <div className="text-gray-600 truncate" title={job.jobName}>
+                                  {job.jobName}
+                                </div>
+                                
+                                {/* Customer name if available */}
+                                {job.customerName && (
+                                  <div className="text-gray-500 text-xs truncate mt-1" title={job.customerName}>
+                                    {job.customerName}
+                                  </div>
+                                )}
+                                
+                                {/* Address - Clickable Google Maps Link */}
+                                {job.address && (
+                                  <a 
+                                    href={createGoogleMapsUrl(job.address, job.city, job.state, job.zip)}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="text-gray-500 flex items-center mt-1 hover:text-blue-600 hover:underline"
+                                    title="Open in Google Maps"
+                                  >
+                                    <MapPin className="h-3 w-3 mr-1 flex-shrink-0" />
+                                    <div className="text-xs">
+                                      <div className="truncate">{job.address}</div>
+                                      {(job.city || job.state || job.zip) && (
+                                        <div className="truncate">
+                                          {[job.city, job.state, job.zip].filter(Boolean).join(', ')}
+                                        </div>
+                                      )}
+                                    </div>
+                                  </a>
+                                )}
+                                
+                                {/* Job type and quantity details */}
+                                {(job.material && job.quantity) && (
+                                  <div className="text-gray-600 text-xs mt-1 font-medium">
+                                    {job.material} - {job.quantity} {job.units || 'SF'}
+                                  </div>
+                                )}
+                                
+                                {/* Crew info - only show if different from row crew or secondary crew exists */}
+                                {(job.secondaryCrewName || (job.crewName && job.crewName !== crew)) && (
+                                  <div className="text-gray-500 text-xs truncate mt-1" title={`Primary: ${job.crewName}${job.secondaryCrewName ? ', Secondary: ' + job.secondaryCrewName : ''}`}>
+                                    {job.secondaryCrewName && <span>+{job.secondaryCrewName.split(' ')[0]}</span>}
+                                  </div>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                        </td>
+                      ))}
+                    </tr>
+                    
+                    {/* Summary Row for this crew */}
+                    <tr key={`${crew}-summary`} className="border-b bg-gray-25">
+                      <td className="p-1 sm:p-2 text-xs font-medium text-gray-600 bg-gray-25 sticky left-0 border-r z-10">
+                        <div className="text-right">Summary:</div>
+                      </td>
+                      {dates.map((date: string) => {
+                        const jobs = grid[crew]?.[date] || [];
+                        const summary = calculateCrewSummary(jobs);
+                        return (
+                          <td key={`${crew}-${date}-summary`} className="p-1 sm:p-2 bg-gray-25">
+                            {summary.length > 0 && (
+                              <div className="text-xs text-gray-600 space-y-1">
+                                {summary.map(item => (
+                                  <div key={item.material} className="flex justify-between">
+                                    <span>{item.count} {item.material.toLowerCase()}</span>
+                                    {item.totalSF > 0 && <span>{item.totalSF.toLocaleString()} SF</span>}
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  </React.Fragment>
                 ))}
               </tbody>
             </table>
