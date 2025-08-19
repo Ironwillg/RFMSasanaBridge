@@ -292,7 +292,12 @@ export default function Dashboard() {
                     {/* Summary Row for this crew */}
                     <tr key={`${crew}-summary`} className="border-b bg-blue-50 border-blue-100">
                       <td className="p-2 sm:p-3 text-xs font-bold text-blue-800 bg-blue-50 sticky left-0 border-r border-blue-200 z-10">
-                        <div className="text-right">SUMMARY:</div>
+                        <div className="space-y-1">
+                          <div className="font-bold text-blue-900 text-sm truncate max-w-[140px] sm:max-w-[180px]" title={crew}>
+                            {crew}
+                          </div>
+                          <div className="text-right font-bold text-blue-800">SUMMARY:</div>
+                        </div>
                       </td>
                       {dates.map((date: string) => {
                         const jobs = grid[crew]?.[date] || [];
@@ -301,6 +306,9 @@ export default function Dashboard() {
                           <td key={`${crew}-${date}-summary`} className="p-2 sm:p-3 bg-blue-50 border-blue-100">
                             {summary.length > 0 && (
                               <div className="text-xs font-semibold text-blue-800 space-y-1 border border-blue-200 rounded p-2 bg-white">
+                                <div className="text-xs text-blue-700 font-bold mb-1 border-b border-blue-100 pb-1 truncate" title={crew}>
+                                  {crew}
+                                </div>
                                 {summary.map(item => (
                                   <div key={item.material} className="flex justify-between items-center">
                                     <span className="capitalize font-medium">{item.count} {item.material.toUpperCase()}</span>
