@@ -122,13 +122,45 @@ export default function Configuration() {
         {/* API Testing Information */}
         <Card>
           <CardHeader>
-            <CardTitle>API Testing - Production Readiness</CardTitle>
+            <CardTitle>Schedule Pro API Testing - Production Readiness</CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-sm text-gray-600">
-              Test your Schedule Pro API connection and data pull functionality step by step before going live. 
-              This ensures your credentials work and you can successfully retrieve job data from RFMS.
-            </p>
+            <div className="space-y-4">
+              <p className="text-sm text-gray-600">
+                Test your Schedule Pro API connection and data pull functionality step by step before going live. 
+                This ensures your credentials work and you can successfully retrieve job data from RFMS.
+              </p>
+              
+              <div className="bg-yellow-50 border border-yellow-200 rounded-md p-3">
+                <div className="text-sm font-medium text-yellow-800">Important API Discovery</div>
+                <div className="text-sm text-yellow-700 mt-1">
+                  We tested your API key with common RFMS endpoints but got 404 errors. This means:
+                  <ul className="list-disc list-inside mt-2 space-y-1">
+                    <li><code>api2docs.rfms.online</code> appears to be documentation only (Postman site)</li>
+                    <li><code>api.rfms.online</code> exists but the endpoints we tried returned 404</li>
+                    <li>You'll need to contact your RFMS Client Success Manager for:</li>
+                  </ul>
+                  <div className="ml-4 mt-2 space-y-1 text-xs">
+                    <div>• Correct API base URL for your store</div>
+                    <div>• List of available API endpoints</div>
+                    <div>• API documentation specific to your RFMS version</div>
+                    <div>• Sample API requests for pulling job/schedule data</div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="bg-blue-50 border border-blue-200 rounded-md p-3">
+                <div className="text-sm font-medium text-blue-800">Next Steps for Production</div>
+                <div className="text-sm text-blue-700">
+                  <ol className="list-decimal list-inside space-y-1">
+                    <li>Contact RFMS support with your store ID: <code className="bg-blue-100 px-1 rounded">store-c11555eaecc94c08b486567f9c6f01ec</code></li>
+                    <li>Request API documentation and correct endpoints for pulling scheduled jobs</li>
+                    <li>Test the endpoints they provide using the buttons below</li>
+                    <li>Once working, proceed to test the full sync workflow</li>
+                  </ol>
+                </div>
+              </div>
+            </div>
           </CardContent>
         </Card>
 
@@ -157,9 +189,13 @@ export default function Configuration() {
               <Label htmlFor="rfms-base-url">Base URL</Label>
               <Input
                 id="rfms-base-url"
-                defaultValue="https://api2docs.rfms.online"
+                placeholder="Contact RFMS for your store's API URL"
+                className="text-gray-500"
                 disabled
               />
+              <p className="text-sm text-gray-500 mt-1">
+                The API URL will be specific to your RFMS installation. Common formats: api.yourstore.rfms.com or custom subdomain.
+              </p>
             </div>
             <div className="flex gap-2">
               <Button onClick={saveRfmsConfig} disabled={!rfmsCredentials.apiKey}>
