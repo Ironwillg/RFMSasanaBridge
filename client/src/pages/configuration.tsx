@@ -9,10 +9,11 @@ import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient } from "@/lib/queryClient";
+import { Link } from "wouter";
 
 export default function Configuration() {
   const { toast } = useToast();
-  const [rfmsCredentials, setRfmsCredentials] = useState({ apiKey: "" });
+  const [rfmsCredentials, setRfmsCredentials] = useState({ apiKey: "171a09030c784fd895ef43789e36d1b3" });
   const [asanaCredentials, setAsanaCredentials] = useState({ accessToken: "" });
   const [testResults, setTestResults] = useState<{
     connection?: { success: boolean; message: string };
@@ -92,6 +93,33 @@ export default function Configuration() {
     },
   });
 
+  const testDatesMutation = useMutation({
+    mutationFn: (credentials: { apiKey: string, startDate?: string, endDate?: string }) => 
+      fetch('/api/rfms/test-dates', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...credentials, baseUrl: 'https://api.rfms.online' })
+      }).then(res => res.json()),
+    onSuccess: (data) => {
+      setTestResults(prev => ({ ...prev, dates: data }));
+      toast({
+        title: data.success ? "Success" : "Error",
+        description: data.success ? 
+          `Found ${data.totalJobs} jobs across ${data.summary?.uniqueDates || 0} dates` : 
+          "Failed to retrieve job dates",
+        variant: data.success ? "default" : "destructive",
+      });
+    },
+    onError: (error: any) => {
+      setTestResults(prev => ({ ...prev, dates: { success: false, message: error.message || "Test failed" } }));
+      toast({
+        title: "Error",
+        description: "Failed to test date retrieval",
+        variant: "destructive",
+      });
+    }
+  });
+
   const saveRfmsConfig = () => {
     createConfigMutation.mutate({
       provider: "rfms",
@@ -127,6 +155,17 @@ export default function Configuration() {
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
+              <div className="bg-blue-50 border border-blue-200 rounded-md p-3 mb-4">
+                <div className="text-sm font-medium text-blue-800">🚀 Live RFMS Data Testing</div>
+                <div className="text-sm text-blue-700">
+                  Your RFMS API is connected and ready! Click the "Test Live Date Pulling" button below to see real job dates pulled directly from your RFMS Schedule Pro system.
+                </div>
+                <div className="mt-2">
+                  <Link href="/live-test" className="text-sm text-blue-600 hover:text-blue-800 underline">
+                    → Go to Live Test Page
+                  </Link>
+                </div>
+              </div>
               <p className="text-sm text-gray-600">
                 Test your Schedule Pro API connection and data pull functionality step by step before going live. 
                 This ensures your credentials work and you can successfully retrieve job data from RFMS.
@@ -242,7 +281,7 @@ export default function Configuration() {
                 })}
                 disabled={!rfmsCredentials.apiKey || testDatesMutation.isPending}
               >
-                {testDatesMutation.isPending ? "Testing..." : "Test Job Dates"}
+                {testDatesMutation.isPending ? "Testing..." : "🗓️ Test Live Date Pulling"}
               </Button>
             </div>
 
@@ -270,6 +309,25 @@ export default function Configuration() {
                           <div><strong>Customer:</strong> {job.customerName}</div>
                         </div>
                       ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {testResults.dates && (
+              <div className={`p-3 rounded-md ${testResults.dates.success ? 'bg-green-50 border border-green-200' : 'bg-red-50 border border-red-200'}`}>
+                <div className="text-sm font-medium">Live RFMS Date Test Result:</div>
+                <div className="text-sm">{testResults.dates.message}</div>
+                {testResults.dates.success && testResults.dates.summary && (
+                  <div className="mt-2">
+                    <div className="text-sm font-medium">Live Data Summary:</div>
+                    <div className="text-xs bg-white p-2 rounded mt-1">
+                      <div><strong>📅 Total Jobs Found:</strong> {testResults.dates.totalJobs}</div>
+                      <div><strong>📋 Unique Dates:</strong> {testResults.dates.summary.uniqueDates}</div>
+                      {testResults.dates.summary.dateList && (
+                        <div><strong>🗓️ Dates:</strong> {testResults.dates.summary.dateList.join(', ')}</div>
+                      )}
                     </div>
                   </div>
                 )}
