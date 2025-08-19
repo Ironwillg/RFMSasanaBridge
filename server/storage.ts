@@ -19,6 +19,10 @@ import {
   type InsertContactSubdivisionAssignment,
   type JobType,
   type InsertJobType,
+  type ProductType,
+  type InsertProductType,
+  type SubdivisionProductRange,
+  type InsertSubdivisionProductRange,
   type ChangeLog,
   type InsertChangeLog,
   users,
@@ -31,6 +35,8 @@ import {
   contacts,
   contactSubdivisionAssignments,
   jobTypes,
+  productTypes,
+  subdivisionProductRanges,
   changeLog
 } from "@shared/schema";
 import { db } from "./db";
@@ -106,6 +112,18 @@ export interface IStorage {
   createJobType(jobType: InsertJobType): Promise<JobType>;
   updateJobType(id: string, jobType: Partial<InsertJobType>): Promise<JobType | undefined>;
   deleteJobType(id: string): Promise<boolean>;
+
+  // Product types
+  getProductTypes(): Promise<ProductType[]>;
+  createProductType(data: InsertProductType): Promise<ProductType>;
+  updateProductType(id: string, data: Partial<InsertProductType>): Promise<ProductType | null>;
+  deleteProductType(id: string): Promise<boolean>;
+
+  // Subdivision product ranges
+  getSubdivisionProductRanges(subdivisionId?: string): Promise<SubdivisionProductRange[]>;
+  createSubdivisionProductRange(data: InsertSubdivisionProductRange): Promise<SubdivisionProductRange>;
+  updateSubdivisionProductRange(id: string, data: Partial<InsertSubdivisionProductRange>): Promise<SubdivisionProductRange | null>;
+  deleteSubdivisionProductRange(id: string): Promise<boolean>;
 
   // Change Log
   getChangeLog(limit?: number): Promise<ChangeLog[]>;
@@ -516,6 +534,64 @@ export class DatabaseStorage implements IStorage {
       return true;
     }
     return false;
+  }
+
+  // Product types
+  async getProductTypes(): Promise<ProductType[]> {
+    return await db.select().from(productTypes);
+  }
+
+  async createProductType(data: InsertProductType): Promise<ProductType> {
+    const [productType] = await db.insert(productTypes).values({
+      ...data,
+      id: randomUUID(),
+    }).returning();
+    return productType;
+  }
+
+  async updateProductType(id: string, data: Partial<InsertProductType>): Promise<ProductType | null> {
+    const [productType] = await db
+      .update(productTypes)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(productTypes.id, id))
+      .returning();
+    return productType || null;
+  }
+
+  async deleteProductType(id: string): Promise<boolean> {
+    const result = await db.delete(productTypes).where(eq(productTypes.id, id));
+    return result.rowCount > 0;
+  }
+
+  // Subdivision product ranges
+  async getSubdivisionProductRanges(subdivisionId?: string): Promise<SubdivisionProductRange[]> {
+    const query = db.select().from(subdivisionProductRanges);
+    if (subdivisionId) {
+      return await query.where(eq(subdivisionProductRanges.subdivisionId, subdivisionId));
+    }
+    return await query;
+  }
+
+  async createSubdivisionProductRange(data: InsertSubdivisionProductRange): Promise<SubdivisionProductRange> {
+    const [range] = await db.insert(subdivisionProductRanges).values({
+      ...data,
+      id: randomUUID(),
+    }).returning();
+    return range;
+  }
+
+  async updateSubdivisionProductRange(id: string, data: Partial<InsertSubdivisionProductRange>): Promise<SubdivisionProductRange | null> {
+    const [range] = await db
+      .update(subdivisionProductRanges)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(subdivisionProductRanges.id, id))
+      .returning();
+    return range || null;
+  }
+
+  async deleteSubdivisionProductRange(id: string): Promise<boolean> {
+    const result = await db.delete(subdivisionProductRanges).where(eq(subdivisionProductRanges.id, id));
+    return result.rowCount > 0;
   }
 
   // Change Log

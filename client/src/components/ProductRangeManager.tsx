@@ -1,0 +1,385 @@
+import { useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { Plus, Edit, Trash2, Home } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/queryClient";
+import type { ProductType, Contact, SubdivisionProductRange } from "@shared/schema";
+
+interface ProductRangeManagerProps {
+  subdivisionId: string;
+  subdivisionName: string;
+  contacts: Contact[];
+}
+
+const productRangeSchema = z.object({
+  productTypeId: z.string().min(1, "Product type is required"),
+  startLot: z.number().min(1, "Start lot must be at least 1"),
+  endLot: z.number().min(1, "End lot must be at least 1"),
+  constructionManagerId: z.string().optional(),
+}).refine((data) => data.endLot >= data.startLot, {
+  message: "End lot must be greater than or equal to start lot",
+  path: ["endLot"],
+});
+
+type ProductRangeFormData = z.infer<typeof productRangeSchema>;
+
+export default function ProductRangeManager({
+  subdivisionId,
+  subdivisionName,
+  contacts,
+}: ProductRangeManagerProps) {
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [editingRange, setEditingRange] = useState<SubdivisionProductRange | null>(null);
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  const form = useForm<ProductRangeFormData>({
+    resolver: zodResolver(productRangeSchema),
+    defaultValues: {
+      productTypeId: "",
+      startLot: 1,
+      endLot: 1,
+      constructionManagerId: "",
+    },
+  });
+
+  // Fetch product types
+  const { data: productTypes = [] } = useQuery({
+    queryKey: ["/api/product-types"],
+  });
+
+  // Fetch subdivision product ranges
+  const { data: ranges = [], isLoading } = useQuery({
+    queryKey: ["/api/subdivisions", subdivisionId, "product-ranges"],
+    queryFn: () => apiRequest(`/api/subdivisions/${subdivisionId}/product-ranges`),
+  });
+
+  // Create range mutation
+  const createRangeMutation = useMutation({
+    mutationFn: (data: ProductRangeFormData) =>
+      apiRequest(`/api/subdivisions/${subdivisionId}/product-ranges`, "POST", data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/subdivisions", subdivisionId, "product-ranges"] });
+      setIsDialogOpen(false);
+      setEditingRange(null);
+      form.reset();
+      toast({ title: "Product range created successfully" });
+    },
+    onError: () => {
+      toast({ title: "Failed to create product range", variant: "destructive" });
+    },
+  });
+
+  // Update range mutation
+  const updateRangeMutation = useMutation({
+    mutationFn: ({ id, ...data }: ProductRangeFormData & { id: string }) =>
+      apiRequest(`/api/subdivision-product-ranges/${id}`, "PUT", data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/subdivisions", subdivisionId, "product-ranges"] });
+      setIsDialogOpen(false);
+      setEditingRange(null);
+      form.reset();
+      toast({ title: "Product range updated successfully" });
+    },
+    onError: () => {
+      toast({ title: "Failed to update product range", variant: "destructive" });
+    },
+  });
+
+  // Delete range mutation
+  const deleteRangeMutation = useMutation({
+    mutationFn: (id: string) => apiRequest(`/api/subdivision-product-ranges/${id}`, "DELETE"),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/subdivisions", subdivisionId, "product-ranges"] });
+      toast({ title: "Product range deleted successfully" });
+    },
+    onError: () => {
+      toast({ title: "Failed to delete product range", variant: "destructive" });
+    },
+  });
+
+  const onSubmit = (data: ProductRangeFormData) => {
+    if (editingRange) {
+      updateRangeMutation.mutate({ ...data, id: editingRange.range.id });
+    } else {
+      createRangeMutation.mutate(data);
+    }
+  };
+
+  const openEditDialog = (range: any) => {
+    setEditingRange(range);
+    form.reset({
+      productTypeId: range.range.productTypeId,
+      startLot: range.range.startLot,
+      endLot: range.range.endLot,
+      constructionManagerId: range.range.constructionManagerId || "",
+    });
+    setIsDialogOpen(true);
+  };
+
+  const openCreateDialog = () => {
+    setEditingRange(null);
+    form.reset();
+    setIsDialogOpen(true);
+  };
+
+  const getProductTypeName = (productTypeId: string) => {
+    const productType = productTypes.find((pt: ProductType) => pt.id === productTypeId);
+    return productType?.name || "Unknown";
+  };
+
+  const getContactName = (contactId: string | null) => {
+    if (!contactId) return "None";
+    const contact = contacts.find((c) => c.id === contactId);
+    return contact?.name || "Unknown";
+  };
+
+  if (isLoading) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Home className="h-5 w-5" />
+            Product Types & Lot Ranges
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="text-center py-8">Loading product ranges...</div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <Home className="h-5 w-5" />
+          Product Types & Lot Ranges for {subdivisionName}
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        <div className="space-y-4">
+          <div className="flex justify-between items-center">
+            <div className="text-sm text-muted-foreground">
+              Define lot number ranges for different home product types (Horizon, Traditional, Andare, etc.)
+            </div>
+            <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+              <DialogTrigger asChild>
+                <Button onClick={openCreateDialog} size="sm">
+                  <Plus className="h-4 w-4 mr-2" />
+                  Add Product Range
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="max-w-md">
+                <DialogHeader>
+                  <DialogTitle>
+                    {editingRange ? "Edit Product Range" : "Add Product Range"}
+                  </DialogTitle>
+                </DialogHeader>
+                <Form {...form}>
+                  <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                    <FormField
+                      control={form.control}
+                      name="productTypeId"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Product Type</FormLabel>
+                          <FormControl>
+                            <Select onValueChange={field.onChange} value={field.value}>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Select product type" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {productTypes.map((pt: ProductType) => (
+                                  <SelectItem key={pt.id} value={pt.id}>
+                                    {pt.name}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <div className="grid grid-cols-2 gap-4">
+                      <FormField
+                        control={form.control}
+                        name="startLot"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Start Lot</FormLabel>
+                            <FormControl>
+                              <Input
+                                type="number"
+                                min="1"
+                                {...field}
+                                onChange={(e) => field.onChange(parseInt(e.target.value) || 1)}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={form.control}
+                        name="endLot"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>End Lot</FormLabel>
+                            <FormControl>
+                              <Input
+                                type="number"
+                                min="1"
+                                {...field}
+                                onChange={(e) => field.onChange(parseInt(e.target.value) || 1)}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+
+                    <FormField
+                      control={form.control}
+                      name="constructionManagerId"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Construction Manager (Optional)</FormLabel>
+                          <FormControl>
+                            <Select onValueChange={field.onChange} value={field.value || ""}>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Select construction manager" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="">None</SelectItem>
+                                {contacts.map((contact) => (
+                                  <SelectItem key={contact.id} value={contact.id}>
+                                    {contact.name}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <div className="flex justify-end gap-2 pt-4">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => setIsDialogOpen(false)}
+                      >
+                        Cancel
+                      </Button>
+                      <Button
+                        type="submit"
+                        disabled={createRangeMutation.isPending || updateRangeMutation.isPending}
+                      >
+                        {editingRange ? "Update" : "Create"}
+                      </Button>
+                    </div>
+                  </form>
+                </Form>
+              </DialogContent>
+            </Dialog>
+          </div>
+
+          {ranges.length === 0 ? (
+            <div className="text-center py-8 text-muted-foreground">
+              No product ranges defined. Add ranges to specify which lots contain different home types.
+            </div>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Product Type</TableHead>
+                  <TableHead>Lot Range</TableHead>
+                  <TableHead>Construction Manager</TableHead>
+                  <TableHead className="w-[100px]">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {ranges.map((range: any) => (
+                  <TableRow key={range.range.id}>
+                    <TableCell className="font-medium">
+                      {getProductTypeName(range.range.productTypeId)}
+                    </TableCell>
+                    <TableCell>
+                      {range.range.startLot} - {range.range.endLot}
+                    </TableCell>
+                    <TableCell>
+                      {getContactName(range.range.constructionManagerId)}
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex gap-2">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => openEditDialog(range)}
+                        >
+                          <Edit className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => deleteRangeMutation.mutate(range.range.id)}
+                          disabled={deleteRangeMutation.isPending}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}

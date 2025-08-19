@@ -8,11 +8,13 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { insertSubdivisionSchema, type Subdivision, type Company, type Contact } from "@shared/schema";
+import ProductRangeManager from "@/components/ProductRangeManager";
 import { z } from "zod";
-import { Pencil, Trash2, Plus, MapPin, Building } from "lucide-react";
+import { Pencil, Trash2, Plus, MapPin, Building, ChevronDown, ChevronRight, Home } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 
@@ -25,8 +27,19 @@ type SubdivisionFormData = z.infer<typeof subdivisionFormSchema>;
 export default function SubdivisionsPage() {
   const [editingSubdivision, setEditingSubdivision] = useState<Subdivision | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [expandedSubdivisions, setExpandedSubdivisions] = useState<Set<string>>(new Set());
   const { toast } = useToast();
   const queryClient = useQueryClient();
+
+  const toggleExpanded = (subdivisionId: string) => {
+    const newExpanded = new Set(expandedSubdivisions);
+    if (newExpanded.has(subdivisionId)) {
+      newExpanded.delete(subdivisionId);
+    } else {
+      newExpanded.add(subdivisionId);
+    }
+    setExpandedSubdivisions(newExpanded);
+  };
 
   const form = useForm<SubdivisionFormData>({
     resolver: zodResolver(subdivisionFormSchema),
@@ -419,6 +432,7 @@ export default function SubdivisionsPage() {
           <Table>
             <TableHeader>
               <TableRow>
+                <TableHead className="w-[30px]"></TableHead>
                 <TableHead>Name</TableHead>
                 <TableHead>Code</TableHead>
                 <TableHead>Company</TableHead>
@@ -430,82 +444,112 @@ export default function SubdivisionsPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {subdivisions.map((subdivision: Subdivision) => (
-                <TableRow key={subdivision.id}>
-                  <TableCell className="font-medium">{subdivision.name}</TableCell>
-                  <TableCell>
-                    <Badge variant="outline">{subdivision.code}</Badge>
-                  </TableCell>
-                  <TableCell>{getCompanyName(subdivision.companyId)}</TableCell>
-                  <TableCell>
-                    {subdivision.town && (
-                      <div className="flex items-center gap-1">
-                        <MapPin className="h-3 w-3" />
-                        {subdivision.town}
-                      </div>
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    <div className="text-sm space-y-1">
-                      {[
-                        { id: subdivision.currentCm1Id, label: "CM1" },
-                        { id: subdivision.currentCm2Id, label: "CM2" },
-                        { id: subdivision.currentCm3Id, label: "CM3" },
-                        { id: subdivision.prewalkTechnicianId, label: "Prewalk" }
-                      ].map(({ id, label }) => {
-                        const name = getContactName(id);
-                        return name ? (
-                          <div key={label} className="flex items-center gap-1">
-                            <Badge variant="secondary" className="text-xs">
-                              {label}
-                            </Badge>
-                            <span className="text-xs">{name}</span>
+              {subdivisions.map((subdivision: Subdivision) => {
+                const isExpanded = expandedSubdivisions.has(subdivision.id);
+                return (
+                  <>
+                    <TableRow key={subdivision.id}>
+                      <TableCell>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => toggleExpanded(subdivision.id)}
+                          className="p-0 h-6 w-6"
+                        >
+                          {isExpanded ? (
+                            <ChevronDown className="h-4 w-4" />
+                          ) : (
+                            <ChevronRight className="h-4 w-4" />
+                          )}
+                        </Button>
+                      </TableCell>
+                      <TableCell className="font-medium">{subdivision.name}</TableCell>
+                      <TableCell>
+                        <Badge variant="outline">{subdivision.code}</Badge>
+                      </TableCell>
+                      <TableCell>{getCompanyName(subdivision.companyId)}</TableCell>
+                      <TableCell>
+                        {subdivision.town && (
+                          <div className="flex items-center gap-1">
+                            <MapPin className="h-3 w-3" />
+                            {subdivision.town}
                           </div>
-                        ) : null;
-                      }).filter(Boolean)}
-                      {![subdivision.currentCm1Id, subdivision.currentCm2Id, subdivision.currentCm3Id, subdivision.prewalkTechnicianId].some(Boolean) && (
-                        <span className="text-muted-foreground text-xs">No assignments</span>
-                      )}
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    {subdivision.asanaProjectName ? (
-                      <div className="text-sm">
-                        <div className="font-medium">{subdivision.asanaProjectName}</div>
-                        <div className="text-muted-foreground text-xs">
-                          {subdivision.asanaProjectId}
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        <div className="text-sm space-y-1">
+                          {[
+                            { id: subdivision.currentCm1Id, label: "CM1" },
+                            { id: subdivision.currentCm2Id, label: "CM2" },
+                            { id: subdivision.currentCm3Id, label: "CM3" },
+                            { id: subdivision.prewalkTechnicianId, label: "Prewalk" }
+                          ].map(({ id, label }) => {
+                            const name = getContactName(id);
+                            return name ? (
+                              <div key={label} className="flex items-center gap-1">
+                                <Badge variant="secondary" className="text-xs">
+                                  {label}
+                                </Badge>
+                                <span className="text-xs">{name}</span>
+                              </div>
+                            ) : null;
+                          }).filter(Boolean)}
+                          {![subdivision.currentCm1Id, subdivision.currentCm2Id, subdivision.currentCm3Id, subdivision.prewalkTechnicianId].some(Boolean) && (
+                            <span className="text-muted-foreground text-xs">No assignments</span>
+                          )}
                         </div>
-                      </div>
-                    ) : (
-                      <span className="text-muted-foreground">Not configured</span>
+                      </TableCell>
+                      <TableCell>
+                        {subdivision.asanaProjectName ? (
+                          <div className="text-sm">
+                            <div className="font-medium">{subdivision.asanaProjectName}</div>
+                            <div className="text-muted-foreground text-xs">
+                              {subdivision.asanaProjectId}
+                            </div>
+                          </div>
+                        ) : (
+                          <span className="text-muted-foreground">Not configured</span>
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant={subdivision.isActive ? "default" : "secondary"}>
+                          {subdivision.isActive ? "Active" : "Inactive"}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex space-x-2">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => openEditDialog(subdivision)}
+                          >
+                            <Pencil className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => deleteSubdivisionMutation.mutate(subdivision.id)}
+                            disabled={deleteSubdivisionMutation.isPending}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                    {isExpanded && (
+                      <TableRow>
+                        <TableCell colSpan={9} className="bg-muted/50 p-4">
+                          <ProductRangeManager
+                            subdivisionId={subdivision.id}
+                            subdivisionName={subdivision.name}
+                            contacts={contacts}
+                          />
+                        </TableCell>
+                      </TableRow>
                     )}
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant={subdivision.isActive ? "default" : "secondary"}>
-                      {subdivision.isActive ? "Active" : "Inactive"}
-                    </Badge>
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex space-x-2">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => openEditDialog(subdivision)}
-                      >
-                        <Pencil className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => deleteSubdivisionMutation.mutate(subdivision.id)}
-                        disabled={deleteSubdivisionMutation.isPending}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
+                  </>
+                );
+              })}
             </TableBody>
           </Table>
         </CardContent>

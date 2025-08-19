@@ -12,7 +12,9 @@ import {
   insertSubdivisionSchema,
   insertContactSchema,
   insertContactSubdivisionAssignmentSchema,
-  insertJobTypeSchema
+  insertJobTypeSchema,
+  insertProductTypeSchema,
+  insertSubdivisionProductRangeSchema
 } from "@shared/schema";
 import { z } from "zod";
 
@@ -473,6 +475,80 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Product Types API
+  app.get("/api/product-types", async (req, res) => {
+    try {
+      const productTypes = await storage.getProductTypes();
+      res.json(productTypes);
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to fetch product types' });
+    }
+  });
+
+  // Subdivision Product Ranges API
+  app.get("/api/subdivisions/:id/product-ranges", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const ranges = await productTypeService.getSubdivisionProductRanges(id);
+      res.json(ranges);
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to fetch subdivision product ranges' });
+    }
+  });
+
+  app.post("/api/subdivisions/:id/product-ranges", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const data = {
+        subdivisionId: id,
+        productTypeId: req.body.productTypeId,
+        startLot: req.body.startLot,
+        endLot: req.body.endLot,
+        constructionManagerId: req.body.constructionManagerId || null,
+      };
+      const range = await storage.createSubdivisionProductRange(data);
+      res.status(201).json(range);
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to create product range' });
+    }
+  });
+
+  app.put("/api/subdivision-product-ranges/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const data = {
+        productTypeId: req.body.productTypeId,
+        startLot: req.body.startLot,
+        endLot: req.body.endLot,
+        constructionManagerId: req.body.constructionManagerId || null,
+      };
+      const range = await storage.updateSubdivisionProductRange(id, data);
+      
+      if (!range) {
+        return res.status(404).json({ error: 'Product range not found' });
+      }
+      
+      res.json(range);
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to update product range' });
+    }
+  });
+
+  app.delete("/api/subdivision-product-ranges/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const deleted = await storage.deleteSubdivisionProductRange(id);
+      
+      if (!deleted) {
+        return res.status(404).json({ error: 'Product range not found' });
+      }
+      
+      res.status(204).send();
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to delete product range' });
+    }
+  });
+
   // Contacts API
   app.get("/api/contacts", async (req, res) => {
     try {
@@ -736,6 +812,109 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(stats);
     } catch (error: any) {
       res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Product types endpoints
+  app.get("/api/product-types", async (req, res) => {
+    try {
+      const productTypes = await storage.getProductTypes();
+      res.json(productTypes);
+    } catch (error) {
+      console.error("Error fetching product types:", error);
+      res.status(500).json({ error: "Failed to fetch product types" });
+    }
+  });
+
+  app.post("/api/product-types", async (req, res) => {
+    try {
+      const validatedData = insertProductTypeSchema.parse(req.body);
+      const productType = await storage.createProductType(validatedData);
+      res.status(201).json(productType);
+    } catch (error) {
+      console.error("Error creating product type:", error);
+      res.status(500).json({ error: "Failed to create product type" });
+    }
+  });
+
+  app.patch("/api/product-types/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const validatedData = insertProductTypeSchema.partial().parse(req.body);
+      const productType = await storage.updateProductType(id, validatedData);
+      if (!productType) {
+        return res.status(404).json({ error: "Product type not found" });
+      }
+      res.json(productType);
+    } catch (error) {
+      console.error("Error updating product type:", error);
+      res.status(500).json({ error: "Failed to update product type" });
+    }
+  });
+
+  app.delete("/api/product-types/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const success = await storage.deleteProductType(id);
+      if (!success) {
+        return res.status(404).json({ error: "Product type not found" });
+      }
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting product type:", error);
+      res.status(500).json({ error: "Failed to delete product type" });
+    }
+  });
+
+  // Subdivision product ranges endpoints
+  app.get("/api/subdivision-product-ranges", async (req, res) => {
+    try {
+      const subdivisionId = req.query.subdivisionId as string | undefined;
+      const ranges = await storage.getSubdivisionProductRanges(subdivisionId);
+      res.json(ranges);
+    } catch (error) {
+      console.error("Error fetching subdivision product ranges:", error);
+      res.status(500).json({ error: "Failed to fetch subdivision product ranges" });
+    }
+  });
+
+  app.post("/api/subdivision-product-ranges", async (req, res) => {
+    try {
+      const validatedData = insertSubdivisionProductRangeSchema.parse(req.body);
+      const range = await storage.createSubdivisionProductRange(validatedData);
+      res.status(201).json(range);
+    } catch (error) {
+      console.error("Error creating subdivision product range:", error);
+      res.status(500).json({ error: "Failed to create subdivision product range" });
+    }
+  });
+
+  app.patch("/api/subdivision-product-ranges/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const validatedData = insertSubdivisionProductRangeSchema.partial().parse(req.body);
+      const range = await storage.updateSubdivisionProductRange(id, validatedData);
+      if (!range) {
+        return res.status(404).json({ error: "Subdivision product range not found" });
+      }
+      res.json(range);
+    } catch (error) {
+      console.error("Error updating subdivision product range:", error);
+      res.status(500).json({ error: "Failed to update subdivision product range" });
+    }
+  });
+
+  app.delete("/api/subdivision-product-ranges/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const success = await storage.deleteSubdivisionProductRange(id);
+      if (!success) {
+        return res.status(404).json({ error: "Subdivision product range not found" });
+      }
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting subdivision product range:", error);
+      res.status(500).json({ error: "Failed to delete subdivision product range" });
     }
   });
 
