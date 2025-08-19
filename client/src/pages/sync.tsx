@@ -116,11 +116,11 @@ export default function Sync() {
   };
 
   return (
-    <div className="container mx-auto p-6">
+    <div className="container mx-auto p-4 sm:p-6 bg-gray-900 text-white min-h-screen">
       <div className="flex justify-between items-center mb-6">
         <div>
-          <h1 className="text-3xl font-bold">Sync Automation</h1>
-          <p className="text-muted-foreground">
+          <h1 className="text-3xl font-bold text-white">Sync Automation</h1>
+          <p className="text-gray-300">
             Automated RFMS to Asana pre-walk task synchronization
           </p>
         </div>

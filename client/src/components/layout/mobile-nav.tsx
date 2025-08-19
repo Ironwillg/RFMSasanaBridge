@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { Link, useLocation } from "wouter";
-import { Menu, X, FolderSync, Database, Settings, FileText, Users, Building, Cog, RefreshCw, Target } from "lucide-react";
+import { Menu, X, FolderSync, Database, Settings, FileText, Users, Building, Cog, RefreshCw, Target, LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 
 interface NavItem {
   path: string;
   label: string;
-  icon: React.ComponentType<{ size?: number }>;
+  icon: LucideIcon;
 }
 
 const navItems: NavItem[] = [
@@ -32,7 +32,7 @@ export function MobileNav() {
           <Menu size={20} />
         </Button>
       </SheetTrigger>
-      <SheetContent side="left" className="w-80 bg-gray-900 dark:bg-gray-900 border-gray-800">
+      <SheetContent side="left" className="w-80 bg-gray-900 border-gray-800">
         <SheetHeader>
           <SheetTitle className="flex items-center text-white">
             <div className="w-8 h-8 bg-cyan-500 rounded-lg flex items-center justify-center mr-3">
