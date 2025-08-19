@@ -14,6 +14,10 @@ export default function Configuration() {
   const { toast } = useToast();
   const [rfmsCredentials, setRfmsCredentials] = useState({ apiKey: "" });
   const [asanaCredentials, setAsanaCredentials] = useState({ accessToken: "" });
+  const [testResults, setTestResults] = useState<{
+    connection?: { success: boolean; message: string };
+    jobs?: { success: boolean; jobCount?: number; jobs?: any[]; message: string };
+  }>({});
 
   const { data: configurations } = useQuery({
     queryKey: ['/api/configurations'],
@@ -33,6 +37,55 @@ export default function Configuration() {
       toast({
         title: "Error",
         description: "Failed to save configuration",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const testConnectionMutation = useMutation({
+    mutationFn: api.testRfmsConnection,
+    onSuccess: (data) => {
+      setTestResults(prev => ({ ...prev, connection: { success: data.connected, message: data.message } }));
+      toast({
+        title: data.connected ? "Success" : "Error",
+        description: data.message,
+        variant: data.connected ? "default" : "destructive",
+      });
+    },
+    onError: (error: any) => {
+      const message = error.message || "Connection test failed";
+      setTestResults(prev => ({ ...prev, connection: { success: false, message } }));
+      toast({
+        title: "Error",
+        description: message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const testJobsMutation = useMutation({
+    mutationFn: api.testRfmsJobs,
+    onSuccess: (data) => {
+      setTestResults(prev => ({ 
+        ...prev, 
+        jobs: { 
+          success: true, 
+          jobCount: data.jobCount, 
+          jobs: data.jobs,
+          message: data.message 
+        } 
+      }));
+      toast({
+        title: "Success",
+        description: data.message,
+      });
+    },
+    onError: (error: any) => {
+      const message = error.message || "Failed to fetch jobs";
+      setTestResults(prev => ({ ...prev, jobs: { success: false, message } }));
+      toast({
+        title: "Error",
+        description: message,
         variant: "destructive",
       });
     },
@@ -66,6 +119,19 @@ export default function Configuration() {
       </div>
 
       <div className="space-y-8">
+        {/* API Testing Information */}
+        <Card>
+          <CardHeader>
+            <CardTitle>API Testing - Production Readiness</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-sm text-gray-600">
+              Test your Schedule Pro API connection and data pull functionality step by step before going live. 
+              This ensures your credentials work and you can successfully retrieve job data from RFMS.
+            </p>
+          </CardContent>
+        </Card>
+
         {/* RFMS Configuration */}
         <Card>
           <CardHeader>
@@ -95,9 +161,59 @@ export default function Configuration() {
                 disabled
               />
             </div>
-            <Button onClick={saveRfmsConfig} disabled={!rfmsCredentials.apiKey}>
-              Save RFMS Configuration
-            </Button>
+            <div className="flex gap-2">
+              <Button onClick={saveRfmsConfig} disabled={!rfmsCredentials.apiKey}>
+                Save RFMS Configuration
+              </Button>
+              <Button 
+                variant="outline" 
+                onClick={() => testConnectionMutation.mutate({ apiKey: rfmsCredentials.apiKey })}
+                disabled={!rfmsCredentials.apiKey || testConnectionMutation.isPending}
+              >
+                {testConnectionMutation.isPending ? "Testing..." : "Test Connection"}
+              </Button>
+              <Button 
+                variant="outline" 
+                onClick={() => testJobsMutation.mutate({ 
+                  apiKey: rfmsCredentials.apiKey,
+                  startDate: new Date().toISOString().split('T')[0],
+                  endDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
+                })}
+                disabled={!rfmsCredentials.apiKey || testJobsMutation.isPending}
+              >
+                {testJobsMutation.isPending ? "Testing..." : "Test Pull Jobs"}
+              </Button>
+            </div>
+
+            {/* Test Results */}
+            {testResults.connection && (
+              <div className={`p-3 rounded-md ${testResults.connection.success ? 'bg-green-50 border border-green-200' : 'bg-red-50 border border-red-200'}`}>
+                <div className="text-sm font-medium">Connection Test Result:</div>
+                <div className="text-sm">{testResults.connection.message}</div>
+              </div>
+            )}
+
+            {testResults.jobs && (
+              <div className={`p-3 rounded-md ${testResults.jobs.success ? 'bg-green-50 border border-green-200' : 'bg-red-50 border border-red-200'}`}>
+                <div className="text-sm font-medium">Jobs Test Result:</div>
+                <div className="text-sm">{testResults.jobs.message}</div>
+                {testResults.jobs.success && testResults.jobs.jobs && testResults.jobs.jobs.length > 0 && (
+                  <div className="mt-2">
+                    <div className="text-sm font-medium">Sample Jobs ({testResults.jobs.jobCount} total):</div>
+                    <div className="mt-1 max-h-40 overflow-y-auto">
+                      {testResults.jobs.jobs.map((job, index) => (
+                        <div key={index} className="text-xs bg-white p-2 border rounded mt-1">
+                          <div><strong>ID:</strong> {job.id}</div>
+                          <div><strong>Type:</strong> {job.jobType}</div>
+                          <div><strong>Date:</strong> {job.scheduledDate}</div>
+                          <div><strong>Customer:</strong> {job.customerName}</div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
           </CardContent>
         </Card>
 

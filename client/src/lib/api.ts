@@ -28,4 +28,11 @@ export const api = {
   
   // Initialize
   initialize: () => fetch('/api/init').then(res => res.json()),
+
+  // RFMS API Testing
+  testRfmsConnection: (data: { apiKey: string; baseUrl?: string }) =>
+    apiRequest('POST', '/api/rfms/test-connection', data),
+  
+  testRfmsJobs: (data: { apiKey: string; baseUrl?: string; startDate?: string; endDate?: string }) =>
+    apiRequest('POST', '/api/rfms/test-jobs', data),
 };

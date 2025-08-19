@@ -57,6 +57,60 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // RFMS API Testing endpoints  
+  app.post("/api/rfms/test-connection", async (req, res) => {
+    try {
+      const { apiKey, baseUrl } = req.body;
+      
+      if (!apiKey) {
+        return res.status(400).json({ error: "API key is required" });
+      }
+
+      const { RFMSApiService } = await import("./services/rfmsApi");
+      const rfmsApi = new RFMSApiService(apiKey, baseUrl || "https://api2docs.rfms.online");
+      
+      const isConnected = await rfmsApi.testConnection();
+      
+      res.json({ 
+        connected: isConnected,
+        message: isConnected ? "Connection successful" : "Connection failed" 
+      });
+    } catch (error) {
+      console.error("RFMS connection test error:", error);
+      res.status(500).json({ 
+        error: error instanceof Error ? error.message : "Connection test failed" 
+      });
+    }
+  });
+
+  app.post("/api/rfms/test-jobs", async (req, res) => {
+    try {
+      const { apiKey, baseUrl, startDate, endDate } = req.body;
+      
+      if (!apiKey) {
+        return res.status(400).json({ error: "API key is required" });
+      }
+
+      const { RFMSApiService } = await import("./services/rfmsApi");
+      const rfmsApi = new RFMSApiService(apiKey, baseUrl || "https://api2docs.rfms.online");
+      
+      // Test getting jobs
+      const jobs = await rfmsApi.getScheduledJobs(startDate, endDate);
+      
+      res.json({ 
+        success: true,
+        jobCount: jobs.length,
+        jobs: jobs.slice(0, 10), // Return first 10 jobs as sample
+        message: `Successfully retrieved ${jobs.length} jobs from RFMS`
+      });
+    } catch (error) {
+      console.error("RFMS jobs test error:", error);
+      res.status(500).json({ 
+        error: error instanceof Error ? error.message : "Failed to fetch jobs from RFMS" 
+      });
+    }
+  });
+
   // Sync Operations - New automation endpoints
   app.post("/api/sync/run", async (req, res) => {
     try {
