@@ -22,6 +22,7 @@ import { useEffect } from "react";
 const subdivisionFormSchema = insertSubdivisionSchema.extend({
   id: z.string().optional(),
   lotRanges: z.string().optional(),
+  productTypeName: z.string().optional(), // For editing product line labels
 });
 
 type SubdivisionFormData = z.infer<typeof subdivisionFormSchema>;
@@ -101,6 +102,7 @@ export default function SubdivisionsPage() {
       plumbingContactId: "",
       hvacContactId: "",
       trimCarpenterContactId: "",
+      productTypeName: "",
       isActive: true,
     },
   });
@@ -161,7 +163,32 @@ export default function SubdivisionsPage() {
     },
   });
 
-  const onSubmit = (data: SubdivisionFormData) => {
+  const onSubmit = async (data: SubdivisionFormData) => {
+    // If editing a product line and productTypeName is provided, update the product type first
+    if (data.productTypeName && editingSubdivision) {
+      try {
+        // Find the product type being edited from the current row data
+        const currentRow = filteredAndSortedRows.find(row => row.id === editingSubdivision.id && row.isProductLine);
+        if (currentRow) {
+          // Find the product type ID from product types array
+          const productType = productTypes.find((pt: any) => pt.name === currentRow.productType);
+          if (productType && productType.name !== data.productTypeName) {
+            // Update the product type name
+            await apiRequest("PATCH", `/api/product-types/${productType.id}`, {
+              name: data.productTypeName,
+              description: productType.description
+            });
+            // Invalidate product types cache
+            queryClient.invalidateQueries({ queryKey: ["/api/product-types"] });
+            queryClient.invalidateQueries({ queryKey: ["/api/subdivision-product-ranges"] });
+          }
+        }
+      } catch (error) {
+        toast({ title: "Failed to update product type", variant: "destructive" });
+        return;
+      }
+    }
+
     // Convert empty strings to null for contact fields
     const cleanedData = {
       ...data,
@@ -170,6 +197,8 @@ export default function SubdivisionsPage() {
       currentCm3Id: data.currentCm3Id || null,
       prewalkTechnicianId: data.prewalkTechnicianId || null,
       companyId: data.companyId || null,
+      // Remove productTypeName from subdivision data as it's handled separately
+      productTypeName: undefined,
     };
 
     if (editingSubdivision) {
@@ -179,7 +208,7 @@ export default function SubdivisionsPage() {
     }
   };
 
-  const openEditDialog = (subdivisionId: string) => {
+  const openEditDialog = (subdivisionId: string, isProductLine?: boolean, productTypeName?: string) => {
     // Find the most up-to-date subdivision data from the current subdivisions array
     const subdivision = subdivisions.find(s => s.id === subdivisionId);
     if (!subdivision) {
@@ -188,20 +217,40 @@ export default function SubdivisionsPage() {
     }
 
     setEditingSubdivision(subdivision);
-    form.reset({
-      name: subdivision.name,
-      code: subdivision.code,
-      town: subdivision.town || "",
-      lotRanges: subdivision.lotRanges || "",
-      companyId: subdivision.companyId || undefined,
-      asanaProjectId: subdivision.asanaProjectId || "",
-      asanaProjectName: subdivision.asanaProjectName || "",
-      currentCm1Id: subdivision.currentCm1Id || "",
-      currentCm2Id: subdivision.currentCm2Id || "",
-      currentCm3Id: subdivision.currentCm3Id || "",
-      prewalkTechnicianId: subdivision.prewalkTechnicianId || "",
-      isActive: subdivision.isActive ?? true,
-    });
+    
+    // If editing a product line, we'll focus on the product type name field
+    if (isProductLine && productTypeName) {
+      form.reset({
+        name: subdivision.name,
+        code: subdivision.code,
+        town: subdivision.town || "",
+        lotRanges: subdivision.lotRanges || "",
+        companyId: subdivision.companyId || undefined,
+        asanaProjectId: subdivision.asanaProjectId || "",
+        asanaProjectName: subdivision.asanaProjectName || "",
+        currentCm1Id: subdivision.currentCm1Id || "",
+        currentCm2Id: subdivision.currentCm2Id || "",
+        currentCm3Id: subdivision.currentCm3Id || "",
+        prewalkTechnicianId: subdivision.prewalkTechnicianId || "",
+        isActive: subdivision.isActive ?? true,
+        productTypeName: productTypeName, // Add this field for editing product line
+      });
+    } else {
+      form.reset({
+        name: subdivision.name,
+        code: subdivision.code,
+        town: subdivision.town || "",
+        lotRanges: subdivision.lotRanges || "",
+        companyId: subdivision.companyId || undefined,
+        asanaProjectId: subdivision.asanaProjectId || "",
+        asanaProjectName: subdivision.asanaProjectName || "",
+        currentCm1Id: subdivision.currentCm1Id || "",
+        currentCm2Id: subdivision.currentCm2Id || "",
+        currentCm3Id: subdivision.currentCm3Id || "",
+        prewalkTechnicianId: subdivision.prewalkTechnicianId || "",
+        isActive: subdivision.isActive ?? true,
+      });
+    }
     setIsDialogOpen(true);
   };
 
@@ -396,7 +445,10 @@ export default function SubdivisionsPage() {
           <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>
-                {editingSubdivision ? "Edit Subdivision" : "Create New Subdivision"}
+                {editingSubdivision ? 
+                  (form.getValues("productTypeName") ? "Edit Product Line" : "Edit Subdivision") : 
+                  "Create New Subdivision"
+                }
               </DialogTitle>
             </DialogHeader>
             <Form {...form}>
@@ -610,6 +662,27 @@ export default function SubdivisionsPage() {
                     )}
                   />
                 </div>
+
+                {/* Product Type Name - Only show when editing product line */}
+                {editingSubdivision && form.getValues("productTypeName") && (
+                  <FormField
+                    control={form.control}
+                    name="productTypeName"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Product Type Name</FormLabel>
+                        <FormControl>
+                          <Input 
+                            placeholder="e.g., Horizon, Traditional, Andare" 
+                            {...field} 
+                            value={field.value || ""} 
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                )}
 
                 {/* Lot Ranges - Simple text field */}
                 <FormField
@@ -925,7 +998,7 @@ export default function SubdivisionsPage() {
                           <Button
                             variant="outline"
                             size="sm"
-                            onClick={() => openEditDialog(row.id)}
+                            onClick={() => openEditDialog(row.id, row.isProductLine, row.productType)}
                           >
                             <Pencil className="h-4 w-4" />
                           </Button>
