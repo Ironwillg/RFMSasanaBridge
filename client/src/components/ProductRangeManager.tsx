@@ -52,6 +52,12 @@ const productRangeSchema = z.object({
   startLot: z.number().min(1, "Start lot must be at least 1"),
   endLot: z.number().min(1, "End lot must be at least 1"),
   constructionManagerId: z.string().optional(),
+  concreteContactId: z.string().optional(),
+  framingContactId: z.string().optional(),
+  drywallContactId: z.string().optional(),
+  plumbingContactId: z.string().optional(),
+  hvacContactId: z.string().optional(),
+  trimCarpenterContactId: z.string().optional(),
 }).refine((data) => data.endLot >= data.startLot, {
   message: "End lot must be greater than or equal to start lot",
   path: ["endLot"],
@@ -76,6 +82,12 @@ export default function ProductRangeManager({
       startLot: 1,
       endLot: 1,
       constructionManagerId: undefined,
+      concreteContactId: undefined,
+      framingContactId: undefined,
+      drywallContactId: undefined,
+      plumbingContactId: undefined,
+      hvacContactId: undefined,
+      trimCarpenterContactId: undefined,
     },
   });
 
@@ -158,6 +170,12 @@ export default function ProductRangeManager({
       startLot: range.startLot,
       endLot: range.endLot,
       constructionManagerId: range.constructionManagerId || undefined,
+      concreteContactId: range.concreteContactId || undefined,
+      framingContactId: range.framingContactId || undefined,
+      drywallContactId: range.drywallContactId || undefined,
+      plumbingContactId: range.plumbingContactId || undefined,
+      hvacContactId: range.hvacContactId || undefined,
+      trimCarpenterContactId: range.trimCarpenterContactId || undefined,
     });
     setIsDialogOpen(true);
   };
@@ -168,7 +186,13 @@ export default function ProductRangeManager({
       productTypeId: "",
       startLot: 1,
       endLot: 1,
-      constructionManagerId: "",
+      constructionManagerId: undefined,
+      concreteContactId: undefined,
+      framingContactId: undefined,
+      drywallContactId: undefined,
+      plumbingContactId: undefined,
+      hvacContactId: undefined,
+      trimCarpenterContactId: undefined,
     });
     setIsDialogOpen(true);
   };
@@ -221,7 +245,7 @@ export default function ProductRangeManager({
                   Add Product Range
                 </Button>
               </DialogTrigger>
-              <DialogContent className="max-w-md">
+              <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
                   <DialogTitle>
                     {editingRange ? "Edit Product Range" : "Add Product Range"}
@@ -299,7 +323,7 @@ export default function ProductRangeManager({
                       name="constructionManagerId"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Construction Manager (Optional)</FormLabel>
+                          <FormLabel>Construction Manager</FormLabel>
                           <FormControl>
                             <Select onValueChange={(value) => field.onChange(value === "none" ? undefined : value)} value={field.value || "none"}>
                               <SelectTrigger>
@@ -319,6 +343,169 @@ export default function ProductRangeManager({
                         </FormItem>
                       )}
                     />
+
+                    {/* Trade Assignments */}
+                    <div className="space-y-4">
+                      <h4 className="text-sm font-medium text-muted-foreground">Trade Assignments</h4>
+                      
+                      <div className="grid grid-cols-2 gap-4">
+                        <FormField
+                          control={form.control}
+                          name="concreteContactId"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>🏗️ Concrete</FormLabel>
+                              <FormControl>
+                                <Select onValueChange={(value) => field.onChange(value === "none" ? undefined : value)} value={field.value || "none"}>
+                                  <SelectTrigger>
+                                    <SelectValue placeholder="Select contact" />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    <SelectItem value="none">None</SelectItem>
+                                    {contacts.map((contact) => (
+                                      <SelectItem key={contact.id} value={contact.id}>
+                                        {contact.name}
+                                      </SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+
+                        <FormField
+                          control={form.control}
+                          name="framingContactId"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>🔨 Framing</FormLabel>
+                              <FormControl>
+                                <Select onValueChange={(value) => field.onChange(value === "none" ? undefined : value)} value={field.value || "none"}>
+                                  <SelectTrigger>
+                                    <SelectValue placeholder="Select contact" />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    <SelectItem value="none">None</SelectItem>
+                                    {contacts.map((contact) => (
+                                      <SelectItem key={contact.id} value={contact.id}>
+                                        {contact.name}
+                                      </SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+
+                        <FormField
+                          control={form.control}
+                          name="drywallContactId"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>🧱 Drywall</FormLabel>
+                              <FormControl>
+                                <Select onValueChange={(value) => field.onChange(value === "none" ? undefined : value)} value={field.value || "none"}>
+                                  <SelectTrigger>
+                                    <SelectValue placeholder="Select contact" />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    <SelectItem value="none">None</SelectItem>
+                                    {contacts.map((contact) => (
+                                      <SelectItem key={contact.id} value={contact.id}>
+                                        {contact.name}
+                                      </SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+
+                        <FormField
+                          control={form.control}
+                          name="plumbingContactId"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>🚰 Plumbing</FormLabel>
+                              <FormControl>
+                                <Select onValueChange={(value) => field.onChange(value === "none" ? undefined : value)} value={field.value || "none"}>
+                                  <SelectTrigger>
+                                    <SelectValue placeholder="Select contact" />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    <SelectItem value="none">None</SelectItem>
+                                    {contacts.map((contact) => (
+                                      <SelectItem key={contact.id} value={contact.id}>
+                                        {contact.name}
+                                      </SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+
+                        <FormField
+                          control={form.control}
+                          name="hvacContactId"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>❄️ HVAC</FormLabel>
+                              <FormControl>
+                                <Select onValueChange={(value) => field.onChange(value === "none" ? undefined : value)} value={field.value || "none"}>
+                                  <SelectTrigger>
+                                    <SelectValue placeholder="Select contact" />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    <SelectItem value="none">None</SelectItem>
+                                    {contacts.map((contact) => (
+                                      <SelectItem key={contact.id} value={contact.id}>
+                                        {contact.name}
+                                      </SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+
+                        <FormField
+                          control={form.control}
+                          name="trimCarpenterContactId"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>🪚 Trim Carpenter</FormLabel>
+                              <FormControl>
+                                <Select onValueChange={(value) => field.onChange(value === "none" ? undefined : value)} value={field.value || "none"}>
+                                  <SelectTrigger>
+                                    <SelectValue placeholder="Select contact" />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    <SelectItem value="none">None</SelectItem>
+                                    {contacts.map((contact) => (
+                                      <SelectItem key={contact.id} value={contact.id}>
+                                        {contact.name}
+                                      </SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+                    </div>
 
                     <div className="flex justify-end gap-2 pt-4">
                       <Button
@@ -351,7 +538,7 @@ export default function ProductRangeManager({
                 <TableRow>
                   <TableHead>Product Type</TableHead>
                   <TableHead>Lot Range</TableHead>
-                  <TableHead>Construction Manager</TableHead>
+                  <TableHead>CM & Trades</TableHead>
                   <TableHead className="w-[100px]">Actions</TableHead>
                 </TableRow>
               </TableHeader>
@@ -365,7 +552,38 @@ export default function ProductRangeManager({
                       {range.startLot} - {range.endLot}
                     </TableCell>
                     <TableCell>
-                      {getContactName(range.constructionManagerId)}
+                      <div className="text-xs space-y-1">
+                        {/* Construction Manager */}
+                        {range.constructionManagerId && (
+                          <span className="inline-flex items-center gap-0.5 bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded text-xs font-medium">
+                            CM: {getContactName(range.constructionManagerId)?.split(' ')[0] || 'Unknown'}
+                          </span>
+                        )}
+                        
+                        {/* Trade assignments in compact format */}
+                        <div className="flex flex-wrap gap-1">
+                          {[
+                            { id: range.concreteContactId, emoji: "🏗️", label: "CON" },
+                            { id: range.framingContactId, emoji: "🔨", label: "FRM" },
+                            { id: range.drywallContactId, emoji: "🧱", label: "DRY" },
+                            { id: range.plumbingContactId, emoji: "🚰", label: "PLM" },
+                            { id: range.hvacContactId, emoji: "❄️", label: "HVC" },
+                            { id: range.trimCarpenterContactId, emoji: "🪚", label: "TRM" }
+                          ].map(({ id, emoji, label }) => {
+                            const name = getContactName(id);
+                            return name !== "None" ? (
+                              <span key={label} className="inline-flex items-center gap-0.5 bg-green-100 text-green-800 px-1.5 py-0.5 rounded text-xs">
+                                {emoji} {label}
+                              </span>
+                            ) : null;
+                          }).filter(Boolean)}
+                        </div>
+                        
+                        {/* Show message if no assignments */}
+                        {!range.constructionManagerId && ![range.concreteContactId, range.framingContactId, range.drywallContactId, range.plumbingContactId, range.hvacContactId, range.trimCarpenterContactId].some(Boolean) && (
+                          <span className="text-muted-foreground text-xs">No assignments</span>
+                        )}
+                      </div>
                     </TableCell>
                     <TableCell>
                       <div className="flex gap-2">
