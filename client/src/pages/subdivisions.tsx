@@ -22,7 +22,8 @@ import { useEffect } from "react";
 const subdivisionFormSchema = insertSubdivisionSchema.extend({
   id: z.string().optional(),
   lotRanges: z.string().optional(),
-  productTypeName: z.string().optional(), // For editing product line labels
+  productTypeName: z.string().optional(),
+  isAddingProductType: z.boolean().optional(), // For editing product line labels
 });
 
 type SubdivisionFormData = z.infer<typeof subdivisionFormSchema>;
@@ -103,6 +104,7 @@ export default function SubdivisionsPage() {
       hvacContactId: "",
       trimCarpenterContactId: "",
       productTypeName: "",
+      isAddingProductType: false,
       isActive: true,
     },
   });
@@ -164,8 +166,50 @@ export default function SubdivisionsPage() {
   });
 
   const onSubmit = async (data: SubdivisionFormData) => {
+    // If adding a new product type (when isAddingProductType is true)
+    if (data.isAddingProductType && data.productTypeName && editingSubdivision) {
+      try {
+        // Create the new product type first
+        const newProductType = await apiRequest("POST", "/api/product-types", {
+          name: data.productTypeName,
+          description: `Product type for ${editingSubdivision.name}`
+        });
+
+        // Create a product range for this subdivision with the new product type
+        await apiRequest("POST", "/api/subdivision-product-ranges", {
+          subdivisionId: editingSubdivision.id,
+          productTypeId: newProductType.id,
+          startLot: 1,
+          endLot: 999, // Default range, user can edit later
+          currentCm1Id: data.currentCm1Id || null,
+          currentCm2Id: data.currentCm2Id || null,
+          currentCm3Id: data.currentCm3Id || null,
+          prewalkTechnicianId: data.prewalkTechnicianId || null,
+          concreteContactId: data.concreteContactId || null,
+          framingContactId: data.framingContactId || null,
+          drywallContactId: data.drywallContactId || null,
+          plumbingContactId: data.plumbingContactId || null,
+          hvacContactId: data.hvacContactId || null,
+        });
+
+        // Invalidate caches to refresh the UI
+        queryClient.invalidateQueries({ queryKey: ["/api/product-types"] });
+        queryClient.invalidateQueries({ queryKey: ["/api/subdivision-product-ranges"] });
+        queryClient.invalidateQueries({ queryKey: ["/api/subdivisions"] });
+        
+        setIsDialogOpen(false);
+        setEditingSubdivision(null);
+        form.reset();
+        toast({ title: "Product line added successfully" });
+        return;
+      } catch (error) {
+        toast({ title: "Failed to add product line", variant: "destructive" });
+        return;
+      }
+    }
+
     // If editing a product line and productTypeName is provided, update the product type first
-    if (data.productTypeName && editingSubdivision) {
+    if (data.productTypeName && editingSubdivision && !data.isAddingProductType) {
       try {
         // Find the product type being edited from the current row data
         const currentRow = filteredAndSortedRows.find(row => row.id === editingSubdivision.id && row.isProductLine);
@@ -197,8 +241,9 @@ export default function SubdivisionsPage() {
       currentCm3Id: data.currentCm3Id || null,
       prewalkTechnicianId: data.prewalkTechnicianId || null,
       companyId: data.companyId || null,
-      // Remove productTypeName from subdivision data as it's handled separately
+      // Remove productTypeName and isAddingProductType from subdivision data as they're handled separately
       productTypeName: undefined,
+      isAddingProductType: undefined,
     };
 
     if (editingSubdivision) {
@@ -208,7 +253,7 @@ export default function SubdivisionsPage() {
     }
   };
 
-  const openEditDialog = (subdivisionId: string, isProductLine?: boolean, productTypeName?: string) => {
+  const openEditDialog = (subdivisionId: string, isProductLine?: boolean, productTypeName?: string, isAddingProductType?: boolean) => {
     // Find the most up-to-date subdivision data from the current subdivisions array
     const subdivision = subdivisions.find(s => s.id === subdivisionId);
     if (!subdivision) {
@@ -232,8 +277,14 @@ export default function SubdivisionsPage() {
         currentCm2Id: subdivision.currentCm2Id || "",
         currentCm3Id: subdivision.currentCm3Id || "",
         prewalkTechnicianId: subdivision.prewalkTechnicianId || "",
+        concreteContactId: subdivision.concreteContactId || "",
+        framingContactId: subdivision.framingContactId || "",
+        drywallContactId: subdivision.drywallContactId || "",
+        plumbingContactId: subdivision.plumbingContactId || "",
+        hvacContactId: subdivision.hvacContactId || "",
         isActive: subdivision.isActive ?? true,
         productTypeName: productTypeName, // Add this field for editing product line
+        isAddingProductType: isAddingProductType || false
       });
     } else {
       form.reset({
@@ -248,7 +299,13 @@ export default function SubdivisionsPage() {
         currentCm2Id: subdivision.currentCm2Id || "",
         currentCm3Id: subdivision.currentCm3Id || "",
         prewalkTechnicianId: subdivision.prewalkTechnicianId || "",
+        concreteContactId: subdivision.concreteContactId || "",
+        framingContactId: subdivision.framingContactId || "",
+        drywallContactId: subdivision.drywallContactId || "",
+        plumbingContactId: subdivision.plumbingContactId || "",
+        hvacContactId: subdivision.hvacContactId || "",
         isActive: subdivision.isActive ?? true,
+        isAddingProductType: isAddingProductType || false
       });
     }
     setIsDialogOpen(true);
@@ -443,16 +500,19 @@ export default function SubdivisionsPage() {
             </Button>
           </DialogTrigger>
           <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-            <DialogHeader>
-              <DialogTitle>
+            <DialogHeader className="sticky top-0 bg-white z-10 pb-4 border-b">
+              <DialogTitle className="text-lg">
                 {editingSubdivision ? 
-                  (form.getValues("productTypeName") ? "Edit Product Line" : "Edit Subdivision") : 
+                  (form.getValues("productTypeName") ? 
+                    `Edit Product Line: ${form.getValues("name")} - ${form.getValues("productTypeName")}` : 
+                    `Edit Subdivision: ${form.getValues("name")}`
+                  ) : 
                   "Create New Subdivision"
                 }
               </DialogTitle>
             </DialogHeader>
             <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 pt-4">
                 <FormField
                   control={form.control}
                   name="name"
@@ -799,25 +859,48 @@ export default function SubdivisionsPage() {
                   </div>
                 </div>
 
-                {/* Product Type Name - Only show when editing product line */}
-                {editingSubdivision && form.getValues("productTypeName") && (
-                  <FormField
-                    control={form.control}
-                    name="productTypeName"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Product Type Name</FormLabel>
-                        <FormControl>
-                          <Input 
-                            placeholder="e.g., Horizon, Traditional, Andare" 
-                            {...field} 
-                            value={field.value || ""} 
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
+                {/* Product Type Management */}
+                {editingSubdivision && (
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-lg font-medium text-gray-900">Product Lines</h3>
+                      {!form.getValues("productTypeName") && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            // Enable product type editing mode
+                            form.setValue("productTypeName", "");
+                            form.setValue("isAddingProductType", true);
+                          }}
+                        >
+                          <Plus className="h-4 w-4 mr-1" />
+                          Add Product Line
+                        </Button>
+                      )}
+                    </div>
+                    
+                    {(form.getValues("productTypeName") || form.getValues("isAddingProductType")) && (
+                      <FormField
+                        control={form.control}
+                        name="productTypeName"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Product Type Name</FormLabel>
+                            <FormControl>
+                              <Input 
+                                placeholder="e.g., Horizon, Traditional, Andare" 
+                                {...field} 
+                                value={field.value || ""} 
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
                     )}
-                  />
+                  </div>
                 )}
 
                 {/* Lot Ranges - Simple text field */}
@@ -1100,6 +1183,19 @@ export default function SubdivisionsPage() {
                           >
                             <Pencil className="h-3 w-3" />
                           </Button>
+                          {!row.isProductLine && !row.hasProductLines && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => {
+                                openEditDialog(row.id, false, null, true); // Add isAddingProductType flag
+                              }}
+                              className="h-7 w-7 p-0 text-blue-600 hover:text-blue-700"
+                              title="Add Product Line"
+                            >
+                              <Plus className="h-3 w-3" />
+                            </Button>
+                          )}
                           <Button
                             variant="outline"
                             size="sm"
