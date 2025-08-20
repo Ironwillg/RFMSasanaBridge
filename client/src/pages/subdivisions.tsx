@@ -233,35 +233,82 @@ export default function SubdivisionsPage() {
     }
   };
 
-  // Filter and sort subdivisions
-  const filteredAndSortedSubdivisions = React.useMemo(() => {
-    let filtered = subdivisions.filter((subdivision: Subdivision) => {
-      // Text filter (name, code, town)
+  // Get product ranges and types data
+  const { data: allProductRanges = [] } = useQuery({
+    queryKey: ["/api/subdivision-product-ranges"],
+  });
+  
+  const { data: productTypes = [] } = useQuery({
+    queryKey: ["/api/product-types"],
+  });
+
+  // Create expanded rows with product line details
+  const subdivisionProductLines = React.useMemo(() => {
+    const rows: any[] = [];
+    
+    subdivisions.forEach((subdivision: Subdivision) => {
+      const subdivisionRanges = allProductRanges.filter((range: any) => range.subdivisionId === subdivision.id);
+      
+      if (subdivisionRanges.length === 0) {
+        // Show subdivision without product lines
+        rows.push({
+          ...subdivision,
+          isProductLine: false,
+          displayName: subdivision.name,
+          productType: null,
+          lotRange: null,
+          constructionManagerId: null
+        });
+      } else {
+        // Show one row per product line
+        subdivisionRanges.forEach((range: any) => {
+          const productType = productTypes.find((pt: any) => pt.id === range.productTypeId);
+          rows.push({
+            ...subdivision,
+            isProductLine: true,
+            displayName: `${subdivision.name} - ${productType?.name || 'Unknown'}`,
+            productType: productType?.name || 'Unknown',
+            lotRange: `${range.startLot}-${range.endLot}`,
+            constructionManagerId: range.constructionManagerId,
+            rangeId: range.id
+          });
+        });
+      }
+    });
+    
+    return rows;
+  }, [subdivisions, allProductRanges, productTypes]);
+
+  // Filter and sort subdivision product lines
+  const filteredAndSortedRows = React.useMemo(() => {
+    let filtered = subdivisionProductLines.filter((row: any) => {
+      // Text filter (name, code, town, product type)
       const matchesText = filterText === '' || 
-        subdivision.name.toLowerCase().includes(filterText.toLowerCase()) ||
-        subdivision.code.toLowerCase().includes(filterText.toLowerCase()) ||
-        (subdivision.town || '').toLowerCase().includes(filterText.toLowerCase());
+        row.name.toLowerCase().includes(filterText.toLowerCase()) ||
+        row.code.toLowerCase().includes(filterText.toLowerCase()) ||
+        (row.town || '').toLowerCase().includes(filterText.toLowerCase()) ||
+        (row.productType || '').toLowerCase().includes(filterText.toLowerCase());
       
       // Status filter
       const matchesStatus = statusFilter === 'all' || 
-        (statusFilter === 'active' && subdivision.isActive) ||
-        (statusFilter === 'inactive' && !subdivision.isActive);
+        (statusFilter === 'active' && row.isActive) ||
+        (statusFilter === 'inactive' && !row.isActive);
       
       // Company filter
-      const matchesCompany = companyFilter === 'all' || subdivision.companyId === companyFilter;
+      const matchesCompany = companyFilter === 'all' || row.companyId === companyFilter;
       
       return matchesText && matchesStatus && matchesCompany;
     });
 
     // Sort if needed
     if (sortOrder !== 'none') {
-      filtered.sort((a: Subdivision, b: Subdivision) => {
+      filtered.sort((a: any, b: any) => {
         let aValue, bValue;
         
         switch (sortField) {
           case 'name':
-            aValue = a.name.toLowerCase();
-            bValue = b.name.toLowerCase();
+            aValue = a.displayName.toLowerCase();
+            bValue = b.displayName.toLowerCase();
             break;
           case 'code':
             aValue = a.code.toLowerCase();
@@ -290,7 +337,7 @@ export default function SubdivisionsPage() {
     }
 
     return filtered;
-  }, [subdivisions, filterText, statusFilter, companyFilter, sortField, sortOrder, companies, getCompanyName]);
+  }, [subdivisionProductLines, filterText, statusFilter, companyFilter, sortField, sortOrder, getCompanyName]);
 
   // Get sort icon for column headers
   const getSortIcon = (field: SortField) => {
@@ -633,7 +680,7 @@ export default function SubdivisionsPage() {
       <Card>
         <CardHeader>
           <CardTitle>
-            Subdivisions ({filteredAndSortedSubdivisions.length} of {subdivisions.length})
+            Product Lines ({filteredAndSortedRows.length} of {subdivisionProductLines.length})
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -689,8 +736,8 @@ export default function SubdivisionsPage() {
                     </div>
                   </Button>
                 </TableHead>
-                <TableHead>CMs & Trades</TableHead>
-                <TableHead>Product Lines</TableHead>
+                <TableHead>CM & Trades</TableHead>
+                <TableHead>Lot Range</TableHead>
                 <TableHead>Asana Project</TableHead>
                 <TableHead>
                   <Button 
@@ -708,53 +755,66 @@ export default function SubdivisionsPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {filteredAndSortedSubdivisions.map((subdivision: Subdivision) => {
+              {filteredAndSortedRows.map((row: any, index: number) => {
                 return (
-                  <TableRow key={subdivision.id}>
+                  <TableRow key={`${row.id}-${row.rangeId || 'base'}-${index}`}>
                       <TableCell className="w-[30px]">
-                        <Home className="h-4 w-4 text-muted-foreground" />
+                        {row.isProductLine ? (
+                          <div className="h-4 w-4 bg-purple-200 rounded-sm flex items-center justify-center text-xs font-bold text-purple-800">
+                            P
+                          </div>
+                        ) : (
+                          <Home className="h-4 w-4 text-muted-foreground" />
+                        )}
                       </TableCell>
-                      <TableCell className="font-medium">{subdivision.name}</TableCell>
+                      <TableCell className="font-medium">{row.displayName}</TableCell>
                       <TableCell>
-                        <Badge variant="outline">{subdivision.code}</Badge>
+                        <Badge variant="outline">{row.code}</Badge>
                       </TableCell>
-                      <TableCell>{getCompanyName(subdivision.companyId)}</TableCell>
+                      <TableCell>{getCompanyName(row.companyId)}</TableCell>
                       <TableCell>
-                        {subdivision.town && (
+                        {row.town && (
                           <div className="flex items-center gap-1">
                             <MapPin className="h-3 w-3" />
-                            {subdivision.town}
+                            {row.town}
                           </div>
                         )}
                       </TableCell>
                       <TableCell>
                         <div className="text-xs space-y-1">
-                          {/* CMs in compact format */}
+                          {/* Show CM for this product line */}
                           <div className="flex flex-wrap gap-1">
-                            {[
-                              { id: subdivision.currentCm1Id, label: "CM1" },
-                              { id: subdivision.currentCm2Id, label: "CM2" },
-                              { id: subdivision.currentCm3Id, label: "CM3" },
-                              { id: subdivision.prewalkTechnicianId, label: "PW" }
-                            ].map(({ id, label }) => {
-                              const name = getContactName(id);
-                              return name ? (
-                                <span key={label} className="inline-flex items-center gap-0.5 bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded text-xs">
-                                  {label}: {name.split(' ')[0]}
-                                </span>
-                              ) : null;
-                            }).filter(Boolean)}
+                            {row.isProductLine && row.constructionManagerId ? (
+                              <span className="inline-flex items-center gap-0.5 bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded text-xs font-medium">
+                                CM: {getContactName(row.constructionManagerId)?.split(' ')[0] || 'Unknown'}
+                              </span>
+                            ) : (
+                              // Show subdivision-level CMs for non-product lines
+                              [
+                                { id: row.currentCm1Id, label: "CM1" },
+                                { id: row.currentCm2Id, label: "CM2" },
+                                { id: row.currentCm3Id, label: "CM3" },
+                                { id: row.prewalkTechnicianId, label: "PW" }
+                              ].map(({ id, label }) => {
+                                const name = getContactName(id);
+                                return name ? (
+                                  <span key={label} className="inline-flex items-center gap-0.5 bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded text-xs">
+                                    {label}: {name.split(' ')[0]}
+                                  </span>
+                                ) : null;
+                              }).filter(Boolean)
+                            )}
                           </div>
                           
                           {/* Trade assignments in compact format */}
                           <div className="flex flex-wrap gap-1 pt-1">
                             {[
-                              { id: subdivision.concreteContactId, label: "Concrete", icon: "🏗️" },
-                              { id: subdivision.framingContactId, label: "Frame", icon: "🔨" },
-                              { id: subdivision.drywallContactId, label: "Drywall", icon: "🧱" },
-                              { id: subdivision.plumbingContactId, label: "Plumb", icon: "🔧" },
-                              { id: subdivision.hvacContactId, label: "HVAC", icon: "🌡️" },
-                              { id: subdivision.trimCarpenterContactId, label: "Trim", icon: "✂️" }
+                              { id: row.concreteContactId, label: "Concrete", icon: "🏗️" },
+                              { id: row.framingContactId, label: "Frame", icon: "🔨" },
+                              { id: row.drywallContactId, label: "Drywall", icon: "🧱" },
+                              { id: row.plumbingContactId, label: "Plumb", icon: "🔧" },
+                              { id: row.hvacContactId, label: "HVAC", icon: "🌡️" },
+                              { id: row.trimCarpenterContactId, label: "Trim", icon: "✂️" }
                             ].map(({ id, label, icon }) => {
                               const name = getContactName(id);
                               return name ? (
@@ -765,20 +825,27 @@ export default function SubdivisionsPage() {
                             }).filter(Boolean)}
                           </div>
                           
-                          {![subdivision.currentCm1Id, subdivision.currentCm2Id, subdivision.currentCm3Id, subdivision.prewalkTechnicianId, subdivision.concreteContactId, subdivision.framingContactId, subdivision.drywallContactId, subdivision.plumbingContactId, subdivision.hvacContactId, subdivision.trimCarpenterContactId].some(Boolean) && (
+                          {/* Show message if no assignments */}
+                          {!row.constructionManagerId && ![row.currentCm1Id, row.currentCm2Id, row.currentCm3Id, row.prewalkTechnicianId, row.concreteContactId, row.framingContactId, row.drywallContactId, row.plumbingContactId, row.hvacContactId, row.trimCarpenterContactId].some(Boolean) && (
                             <span className="text-muted-foreground text-xs">No assignments</span>
                           )}
                         </div>
                       </TableCell>
                       <TableCell>
-                        <ProductLinesDisplay subdivisionId={subdivision.id} />
+                        {row.isProductLine ? (
+                          <span className="inline-flex items-center bg-purple-100 text-purple-800 px-2 py-1 rounded text-sm font-medium">
+                            {row.lotRange}
+                          </span>
+                        ) : (
+                          <span className="text-muted-foreground text-xs">No product lines</span>
+                        )}
                       </TableCell>
                       <TableCell>
-                        {subdivision.asanaProjectName ? (
+                        {row.asanaProjectName ? (
                           <div className="text-sm">
-                            <div className="font-medium">{subdivision.asanaProjectName}</div>
+                            <div className="font-medium">{row.asanaProjectName}</div>
                             <div className="text-muted-foreground text-xs">
-                              {subdivision.asanaProjectId}
+                              {row.asanaProjectId}
                             </div>
                           </div>
                         ) : (
@@ -786,8 +853,8 @@ export default function SubdivisionsPage() {
                         )}
                       </TableCell>
                       <TableCell>
-                        <Badge variant={subdivision.isActive ? "default" : "secondary"}>
-                          {subdivision.isActive ? "Active" : "Inactive"}
+                        <Badge variant={row.isActive ? "default" : "secondary"}>
+                          {row.isActive ? "Active" : "Inactive"}
                         </Badge>
                       </TableCell>
                       <TableCell>
@@ -795,14 +862,14 @@ export default function SubdivisionsPage() {
                           <Button
                             variant="outline"
                             size="sm"
-                            onClick={() => openEditDialog(subdivision.id)}
+                            onClick={() => openEditDialog(row.id)}
                           >
                             <Pencil className="h-4 w-4" />
                           </Button>
                           <Button
                             variant="outline"
                             size="sm"
-                            onClick={() => deleteSubdivisionMutation.mutate(subdivision.id)}
+                            onClick={() => deleteSubdivisionMutation.mutate(row.id)}
                             disabled={deleteSubdivisionMutation.isPending}
                           >
                             <Trash2 className="h-4 w-4" />
