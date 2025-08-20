@@ -799,7 +799,6 @@ export default function SubdivisionsPage() {
           <Table>
             <TableHeader>
               <TableRow className="text-xs">
-                <TableHead className="w-[40px] p-2">Type</TableHead>
                 <TableHead className="w-[140px] p-2">
                   <Button 
                     variant="ghost" 
@@ -849,7 +848,8 @@ export default function SubdivisionsPage() {
                     </div>
                   </Button>
                 </TableHead>
-                <TableHead className="w-[140px] p-2">CM & Ranges</TableHead>
+                <TableHead className="w-[100px] p-2">Construction Mgr</TableHead>
+                <TableHead className="w-[120px] p-2">Lot Ranges</TableHead>
                 <TableHead className="w-[100px] p-2">Asana</TableHead>
                 <TableHead className="w-[70px] p-2">
                   <Button 
@@ -870,15 +870,6 @@ export default function SubdivisionsPage() {
               {filteredAndSortedRows.map((row: any, index: number) => {
                 return (
                   <TableRow key={`${row.id}-${row.productType || 'base'}-${index}`} className="h-12">
-                      <TableCell className="w-[40px] p-2">
-                        {row.isProductLine ? (
-                          <div className="h-3 w-3 bg-purple-200 rounded-sm flex items-center justify-center text-xs font-bold text-purple-800">
-                            P
-                          </div>
-                        ) : (
-                          <Home className="h-3 w-3 text-muted-foreground" />
-                        )}
-                      </TableCell>
                       <TableCell className="w-[140px] p-2 font-medium text-sm">{row.name}</TableCell>
                       <TableCell className="w-[100px] p-2">
                         {row.isProductLine ? (
@@ -886,7 +877,7 @@ export default function SubdivisionsPage() {
                             {row.productType}
                           </Badge>
                         ) : (
-                          <span className="text-muted-foreground text-xs">—</span>
+                          <span className="text-muted-foreground text-xs">All Products</span>
                         )}
                       </TableCell>
                       <TableCell className="w-[60px] p-2">
@@ -901,49 +892,48 @@ export default function SubdivisionsPage() {
                           </div>
                         )}
                       </TableCell>
-                      <TableCell className="w-[140px] p-2">
-                        <div className="text-xs space-y-1">
-                          {/* CMs and Ranges in single line */}
+                      <TableCell className="w-[100px] p-2">
+                        <div className="flex flex-wrap gap-1 text-xs">
                           {row.isProductLine ? (
-                            <div className="space-y-1">
-                              <div className="flex flex-wrap gap-1">
-                                {row.constructionManagerId ? (
-                                  <span className="inline-flex items-center bg-blue-100 text-blue-800 px-1 py-0.5 rounded text-xs">
-                                    CM: {getContactName(row.constructionManagerId)?.split(' ')[0] || 'Unknown'}
-                                  </span>
-                                ) : (
-                                  Array.from(new Set(row.constructionManagerIds.filter(Boolean))).map((cmId: string, index: number) => (
-                                    <span key={`${cmId}-${index}`} className="inline-flex items-center bg-blue-100 text-blue-800 px-1 py-0.5 rounded text-xs">
-                                      {getContactName(cmId)?.split(' ')[0] || 'Unknown'}
-                                    </span>
-                                  ))
-                                )}
-                              </div>
-                              <div className="flex flex-wrap gap-1">
-                                {row.lotRanges.map((range: string, index: number) => (
-                                  <span key={`${range}-${index}`} className="inline-flex items-center bg-purple-100 text-purple-800 px-1 py-0.5 rounded text-xs">
-                                    {range}
-                                  </span>
-                                ))}
-                              </div>
-                            </div>
+                            row.constructionManagerId ? (
+                              <span className="inline-flex items-center bg-blue-100 text-blue-800 px-1 py-0.5 rounded text-xs">
+                                {getContactName(row.constructionManagerId)?.split(' ')[0] || 'Unknown'}
+                              </span>
+                            ) : (
+                              Array.from(new Set(row.constructionManagerIds.filter(Boolean))).map((cmId: string, index: number) => (
+                                <span key={`${cmId}-${index}`} className="inline-flex items-center bg-blue-100 text-blue-800 px-1 py-0.5 rounded text-xs">
+                                  {getContactName(cmId)?.split(' ')[0] || 'Unknown'}
+                                </span>
+                              ))
+                            )
                           ) : (
-                            <div className="flex flex-wrap gap-1">
-                              {[
-                                { id: row.currentCm1Id, label: "CM1" },
-                                { id: row.currentCm2Id, label: "CM2" },
-                                { id: row.currentCm3Id, label: "CM3" }
-                              ].map(({ id, label }) => {
-                                const name = getContactName(id);
-                                return name ? (
-                                  <span key={label} className="inline-flex items-center bg-blue-100 text-blue-800 px-1 py-0.5 rounded text-xs">
-                                    {label}: {name.split(' ')[0]}
-                                  </span>
-                                ) : null;
-                              }).filter(Boolean)}
-                            </div>
+                            [
+                              { id: row.currentCm1Id, label: "CM1" },
+                              { id: row.currentCm2Id, label: "CM2" },
+                              { id: row.currentCm3Id, label: "CM3" }
+                            ].map(({ id, label }) => {
+                              const name = getContactName(id);
+                              return name ? (
+                                <span key={label} className="inline-flex items-center bg-blue-100 text-blue-800 px-1 py-0.5 rounded text-xs">
+                                  {label}: {name.split(' ')[0]}
+                                </span>
+                              ) : null;
+                            }).filter(Boolean)
                           )}
                         </div>
+                      </TableCell>
+                      <TableCell className="w-[120px] p-2">
+                        {row.isProductLine ? (
+                          <div className="flex flex-wrap gap-1">
+                            {row.lotRanges.map((range: string, index: number) => (
+                              <span key={`${range}-${index}`} className="inline-flex items-center bg-purple-100 text-purple-800 px-1 py-0.5 rounded text-xs">
+                                {range}
+                              </span>
+                            ))}
+                          </div>
+                        ) : (
+                          <span className="text-muted-foreground text-xs">See product lines</span>
+                        )}
                       </TableCell>
                       <TableCell className="w-[100px] p-2">
                         {row.asanaProjectName ? (
