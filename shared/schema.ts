@@ -73,6 +73,7 @@ export const subdivisions = pgTable("subdivisions", {
   name: text("name").notNull(),
   code: text("code").notNull(), // AB, AS, GT, etc.
   town: text("town"),
+  lotRanges: text("lot_ranges"), // Simple text field for lot ranges like "1-68, 69-105, 142-176"
   asanaProjectId: text("asana_project_id"),
   asanaProjectName: text("asana_project_name"),
   // Current Construction Managers and Prewalk Technician

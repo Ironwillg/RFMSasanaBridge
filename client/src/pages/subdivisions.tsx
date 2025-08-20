@@ -13,7 +13,6 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { insertSubdivisionSchema, type Subdivision, type Company, type Contact } from "@shared/schema";
 import SubdivisionRowExpanded from "@/components/SubdivisionRowExpanded";
-import ProductRangeManager from "@/components/ProductRangeManager";
 import { z } from "zod";
 import { Pencil, Trash2, Plus, MapPin, Building, Home, Search, ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
@@ -22,6 +21,7 @@ import { useEffect } from "react";
 
 const subdivisionFormSchema = insertSubdivisionSchema.extend({
   id: z.string().optional(),
+  lotRanges: z.string().optional(),
 });
 
 type SubdivisionFormData = z.infer<typeof subdivisionFormSchema>;
@@ -87,6 +87,7 @@ export default function SubdivisionsPage() {
       name: "",
       code: "",
       town: "",
+      lotRanges: "",
       companyId: "",
       asanaProjectId: "",
       asanaProjectName: "",
@@ -191,6 +192,7 @@ export default function SubdivisionsPage() {
       name: subdivision.name,
       code: subdivision.code,
       town: subdivision.town || "",
+      lotRanges: subdivision.lotRanges || "",
       companyId: subdivision.companyId || undefined,
       asanaProjectId: subdivision.asanaProjectId || "",
       asanaProjectName: subdivision.asanaProjectName || "",
@@ -609,17 +611,24 @@ export default function SubdivisionsPage() {
                   />
                 </div>
 
-                {/* Product Range Management - Only show when editing existing subdivision */}
-                {editingSubdivision && (
-                  <div className="border-t pt-6 mt-6">
-                    <h3 className="text-lg font-semibold mb-4">Product Lines & Lot Ranges</h3>
-                    <ProductRangeManager 
-                      subdivisionId={editingSubdivision.id}
-                      subdivisionName={editingSubdivision.name}
-                      contacts={contacts}
-                    />
-                  </div>
-                )}
+                {/* Lot Ranges - Simple text field */}
+                <FormField
+                  control={form.control}
+                  name="lotRanges"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Lot Ranges</FormLabel>
+                      <FormControl>
+                        <Input 
+                          placeholder="e.g., 1-68, 69-105, 142-176" 
+                          {...field} 
+                          value={field.value || ""} 
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
 
                 <div className="flex justify-end space-x-2">
                   <Button
