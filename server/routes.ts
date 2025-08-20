@@ -467,7 +467,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.put("/api/subdivisions/:id", async (req, res) => {
     try {
       const { id } = req.params;
+      console.log("Updating subdivision:", id, "with data:", req.body);
       const data = insertSubdivisionSchema.partial().parse(req.body);
+      console.log("Parsed data:", data);
       const subdivision = await storage.updateSubdivision(id, data);
       
       if (!subdivision) {
@@ -476,10 +478,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       res.json(subdivision);
     } catch (error) {
+      console.error("Subdivision update error:", error);
       if (error instanceof z.ZodError) {
+        console.error("Validation errors:", error.errors);
         res.status(400).json({ error: 'Invalid input', details: error.errors });
       } else {
-        res.status(500).json({ error: 'Failed to update subdivision' });
+        res.status(500).json({ error: 'Failed to update subdivision', details: error.message });
       }
     }
   });
