@@ -182,6 +182,13 @@ export default function SubdivisionsPage() {
       prewalkTechnicianId: subdivision.prewalkTechnicianId || "",
       isActive: subdivision.isActive ?? true,
     });
+    
+    // Log the subdivision data to debug
+    console.log('Opening edit dialog for subdivision:', subdivision.name, {
+      currentCm1Id: subdivision.currentCm1Id,
+      currentCm2Id: subdivision.currentCm2Id,
+      currentCm3Id: subdivision.currentCm3Id,
+    });
     setIsDialogOpen(true);
   };
 
