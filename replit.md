@@ -30,7 +30,16 @@ Design preferences: Responsive navigation that works well on mobile devices
 - **Enhanced crew context**: Added crew names to summary rows for constant visual context when scrolling
 - **Code cleanup**: Removed redundant RFMS testing endpoints (/api/rfms/test-*) now that dashboard uses live data
 
-**2025-01-20**: Subdivision Table Redesign - Product Line Grouping
+**2025-01-20**: Contact Deletion System Fixed + Subdivision Table Redesign
+- **CRITICAL FIX: Contact deletion now working**: Implemented comprehensive cascade deletion handling for contacts
+  - Automatically removes contact references from all subdivision CM and trade fields (CM1-3, prewalk technician, concrete, framing, drywall, plumbing, HVAC, trim carpenter)
+  - Cleans up subdivision product range construction manager assignments
+  - Removes contact subdivision assignments
+  - Prevents foreign key constraint violations that were blocking deletions
+  - Added detailed logging for troubleshooting contact deletion issues
+- **Contact Management Enhanced**: Full CRUD operations now working properly with proper cleanup on deletion
+
+**Previous Work - Subdivision Table Redesign - Product Line Grouping**
 - **Consolidated lot ranges**: Multiple lot ranges for same subdivision-product type now display in single row
 - **Efficient CM display**: Shows single CM when consistent across ranges, multiple CMs when different
 - **Visual improvements**: Color-coded lot range badges, clear product line identification

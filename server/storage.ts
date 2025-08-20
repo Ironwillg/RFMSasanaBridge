@@ -41,7 +41,7 @@ import {
   changeLog
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, and, desc, or } from "drizzle-orm";
+import { eq, and, desc, or, sql } from "drizzle-orm";
 import { randomUUID } from "crypto";
 
 export interface IStorage {
@@ -430,22 +430,89 @@ export class DatabaseStorage implements IStorage {
   }
 
   async deleteContact(id: string): Promise<boolean> {
+    console.log(`Starting deletion process for contact: ${id}`);
+    
+    // Use a simpler approach - update all subdivisions to clear any references to this contact
     try {
-      // First, remove any references to this contact in subdivision product ranges
-      await db.update(subdivisionProductRanges)
-        .set({
-          constructionManagerId: null
-        })
-        .where(eq(subdivisionProductRanges.constructionManagerId, id));
+      // Find all subdivisions that reference this contact
+      const referencingSubdivisions = await db.select({ id: subdivisions.id })
+        .from(subdivisions)
+        .where(or(
+          eq(subdivisions.currentCm1Id, id),
+          eq(subdivisions.currentCm2Id, id),
+          eq(subdivisions.currentCm3Id, id),
+          eq(subdivisions.prewalkTechnicianId, id),
+          eq(subdivisions.concreteContactId, id),
+          eq(subdivisions.framingContactId, id),
+          eq(subdivisions.drywallContactId, id),
+          eq(subdivisions.plumbingContactId, id),
+          eq(subdivisions.hvacContactId, id),
+          eq(subdivisions.trimCarpenterContactId, id)
+        ));
+      
+      console.log(`Found ${referencingSubdivisions.length} subdivisions referencing contact ${id}`);
+      
+      if (referencingSubdivisions.length > 0) {
+        // Update each field separately to avoid issues
+        await db.update(subdivisions)
+          .set({ currentCm1Id: null })
+          .where(eq(subdivisions.currentCm1Id, id));
+        
+        await db.update(subdivisions)
+          .set({ currentCm2Id: null })
+          .where(eq(subdivisions.currentCm2Id, id));
+        
+        await db.update(subdivisions)
+          .set({ currentCm3Id: null })
+          .where(eq(subdivisions.currentCm3Id, id));
+        
+        await db.update(subdivisions)
+          .set({ prewalkTechnicianId: null })
+          .where(eq(subdivisions.prewalkTechnicianId, id));
+        
+        await db.update(subdivisions)
+          .set({ concreteContactId: null })
+          .where(eq(subdivisions.concreteContactId, id));
+        
+        await db.update(subdivisions)
+          .set({ framingContactId: null })
+          .where(eq(subdivisions.framingContactId, id));
+        
+        await db.update(subdivisions)
+          .set({ drywallContactId: null })
+          .where(eq(subdivisions.drywallContactId, id));
+        
+        await db.update(subdivisions)
+          .set({ plumbingContactId: null })
+          .where(eq(subdivisions.plumbingContactId, id));
+        
+        await db.update(subdivisions)
+          .set({ hvacContactId: null })
+          .where(eq(subdivisions.hvacContactId, id));
+        
+        await db.update(subdivisions)
+          .set({ trimCarpenterContactId: null })
+          .where(eq(subdivisions.trimCarpenterContactId, id));
+      }
+      
+      console.log(`Updated subdivisions to remove references to contact ${id}`);
 
-      // Remove references in contact subdivision assignments
-      await db.delete(contactSubdivisionAssignments).where(eq(contactSubdivisionAssignments.contactId, id));
+      // Update subdivision product ranges
+      await db.update(subdivisionProductRanges)
+        .set({ constructionManagerId: null })
+        .where(eq(subdivisionProductRanges.constructionManagerId, id));
+      console.log(`Updated subdivision product ranges to remove references to contact ${id}`);
+
+      // Delete contact assignments
+      await db.delete(contactSubdivisionAssignments)
+        .where(eq(contactSubdivisionAssignments.contactId, id));
+      console.log(`Deleted contact assignments for contact ${id}`);
 
       // Now delete the contact
       const result = await db.delete(contacts).where(eq(contacts.id, id));
       if (result.rowCount && result.rowCount > 0) {
         await this.trackChange('contacts', id, 'deleted');
-        console.log(`Successfully deleted contact ${id} and cleaned up references`);
+        console.log(`Successfully deleted contact ${id} and cleaned up all references`);
         return true;
       }
       console.log(`Contact ${id} not found for deletion`);
