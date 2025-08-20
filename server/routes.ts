@@ -653,15 +653,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.delete("/api/contacts/:id", async (req, res) => {
     try {
       const { id } = req.params;
-      const deleted = await storage.deleteContact(id);
+      console.log(`Attempting to delete contact: ${id}`);
       
-      if (!deleted) {
+      // Check if contact exists first
+      const existingContact = await storage.getContact(id);
+      if (!existingContact) {
+        console.log(`Contact not found: ${id}`);
         return res.status(404).json({ error: 'Contact not found' });
       }
       
+      const deleted = await storage.deleteContact(id);
+      
+      if (!deleted) {
+        console.log(`Failed to delete contact: ${id}`);
+        return res.status(500).json({ error: 'Failed to delete contact from database' });
+      }
+      
+      console.log(`Successfully deleted contact: ${id}`);
       res.status(204).send();
     } catch (error) {
-      res.status(500).json({ error: 'Failed to delete contact' });
+      console.error(`Error deleting contact ${req.params.id}:`, error);
+      res.status(500).json({ 
+        error: 'Failed to delete contact',
+        details: error instanceof Error ? error.message : String(error)
+      });
     }
   });
 

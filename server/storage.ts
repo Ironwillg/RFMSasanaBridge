@@ -34,13 +34,14 @@ import {
   subdivisions,
   contacts,
   contactSubdivisionAssignments,
+
   jobTypes,
   productTypes,
   subdivisionProductRanges,
   changeLog
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, and, desc } from "drizzle-orm";
+import { eq, and, desc, or } from "drizzle-orm";
 import { randomUUID } from "crypto";
 
 export interface IStorage {
@@ -429,12 +430,30 @@ export class DatabaseStorage implements IStorage {
   }
 
   async deleteContact(id: string): Promise<boolean> {
-    const result = await db.delete(contacts).where(eq(contacts.id, id));
-    if (result.rowCount && result.rowCount > 0) {
-      await this.trackChange('contacts', id, 'deleted');
-      return true;
+    try {
+      // First, remove any references to this contact in subdivision product ranges
+      await db.update(subdivisionProductRanges)
+        .set({
+          constructionManagerId: null
+        })
+        .where(eq(subdivisionProductRanges.constructionManagerId, id));
+
+      // Remove references in contact subdivision assignments
+      await db.delete(contactSubdivisionAssignments).where(eq(contactSubdivisionAssignments.contactId, id));
+
+      // Now delete the contact
+      const result = await db.delete(contacts).where(eq(contacts.id, id));
+      if (result.rowCount && result.rowCount > 0) {
+        await this.trackChange('contacts', id, 'deleted');
+        console.log(`Successfully deleted contact ${id} and cleaned up references`);
+        return true;
+      }
+      console.log(`Contact ${id} not found for deletion`);
+      return false;
+    } catch (error) {
+      console.error(`Error deleting contact ${id}:`, error);
+      throw error;
     }
-    return false;
   }
 
   // Contact Subdivision Assignments
