@@ -877,7 +877,7 @@ export default function SubdivisionsPage() {
                               </div>
                             </>
                           ) : (
-                            <span className="text-muted-foreground text-xs">All Products - See product lines</span>
+                            <span className="text-muted-foreground text-xs">All Products</span>
                           )}
                         </div>
                       </TableCell>
