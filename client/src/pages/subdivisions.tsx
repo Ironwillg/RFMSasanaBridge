@@ -143,10 +143,20 @@ export default function SubdivisionsPage() {
   });
 
   const onSubmit = (data: SubdivisionFormData) => {
+    // Convert empty strings to null for contact fields
+    const cleanedData = {
+      ...data,
+      currentCm1Id: data.currentCm1Id || null,
+      currentCm2Id: data.currentCm2Id || null,
+      currentCm3Id: data.currentCm3Id || null,
+      prewalkTechnicianId: data.prewalkTechnicianId || null,
+      companyId: data.companyId || null,
+    };
+
     if (editingSubdivision) {
-      updateSubdivisionMutation.mutate({ ...data, id: editingSubdivision.id });
+      updateSubdivisionMutation.mutate({ ...cleanedData, id: editingSubdivision.id });
     } else {
-      createSubdivisionMutation.mutate(data);
+      createSubdivisionMutation.mutate(cleanedData);
     }
   };
 
