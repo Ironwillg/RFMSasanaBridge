@@ -50,6 +50,7 @@ Design preferences: Responsive navigation that works well on mobile devices
 - **Updated CM categories**: Renamed CM1 to "Finish CM", CM2 to "Framing CM", CM3 remains "CM3" for clearer role identification
 - **Added trade contact fields**: Implemented concrete, framing, drywall, plumber, and HVAC contact assignments using same dropdown interface as CMs
 - **Enhanced contact display**: Trade contacts show as green badges alongside blue CM badges in the Contacts column for comprehensive project team visibility
+- **Updated lot range maximum**: Default lot ranges now extend to 9999 to match system capabilities for maximum lot numbers
 
 ## System Architecture
 

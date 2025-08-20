@@ -180,7 +180,7 @@ export default function SubdivisionsPage() {
           subdivisionId: editingSubdivision.id,
           productTypeId: newProductType.id,
           startLot: 1,
-          endLot: 999, // Default range, user can edit later
+          endLot: 9999, // Default range, user can edit later
           currentCm1Id: data.currentCm1Id || null,
           currentCm2Id: data.currentCm2Id || null,
           currentCm3Id: data.currentCm3Id || null,
