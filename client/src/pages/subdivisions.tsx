@@ -848,28 +848,19 @@ export default function SubdivisionsPage() {
                     </div>
                   </Button>
                 </TableHead>
-                <TableHead className="w-[100px] p-2">Construction Mgr</TableHead>
-                <TableHead className="w-[120px] p-2">Lot Ranges</TableHead>
-                <TableHead className="w-[100px] p-2">Asana</TableHead>
-                <TableHead className="w-[70px] p-2">
-                  <Button 
-                    variant="ghost" 
-                    onClick={() => handleSort('isActive')}
-                    className="h-auto p-0 font-medium hover:bg-transparent text-xs"
-                  >
-                    <div className="flex items-center gap-1">
-                      Status
-                      {getSortIcon('isActive')}
-                    </div>
-                  </Button>
-                </TableHead>
+                <TableHead className="w-[120px] p-2">Construction Mgr</TableHead>
+                <TableHead className="w-[140px] p-2">Lot Ranges</TableHead>
+                <TableHead className="w-[120px] p-2">Asana</TableHead>
                 <TableHead className="w-[80px] p-2">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {filteredAndSortedRows.map((row: any, index: number) => {
                 return (
-                  <TableRow key={`${row.id}-${row.productType || 'base'}-${index}`} className="h-12">
+                  <TableRow 
+                    key={`${row.id}-${row.productType || 'base'}-${index}`} 
+                    className={`h-12 ${!row.isActive ? 'bg-gray-50 opacity-60' : ''}`}
+                  >
                       <TableCell className="w-[140px] p-2 font-medium text-sm">{row.name}</TableCell>
                       <TableCell className="w-[100px] p-2">
                         {row.isProductLine ? (
@@ -892,7 +883,7 @@ export default function SubdivisionsPage() {
                           </div>
                         )}
                       </TableCell>
-                      <TableCell className="w-[100px] p-2">
+                      <TableCell className="w-[120px] p-2">
                         <div className="flex flex-wrap gap-1 text-xs">
                           {row.isProductLine ? (
                             row.constructionManagerId ? (
@@ -922,11 +913,11 @@ export default function SubdivisionsPage() {
                           )}
                         </div>
                       </TableCell>
-                      <TableCell className="w-[120px] p-2">
+                      <TableCell className="w-[140px] p-2">
                         {row.isProductLine ? (
-                          <div className="flex flex-wrap gap-1">
+                          <div className="flex flex-wrap gap-0.5">
                             {row.lotRanges.map((range: string, index: number) => (
-                              <span key={`${range}-${index}`} className="inline-flex items-center bg-purple-100 text-purple-800 px-1 py-0.5 rounded text-xs">
+                              <span key={`${range}-${index}`} className="inline-flex items-center bg-purple-100 text-purple-800 px-1 py-0.5 rounded text-xs font-mono">
                                 {range}
                               </span>
                             ))}
@@ -935,7 +926,7 @@ export default function SubdivisionsPage() {
                           <span className="text-muted-foreground text-xs">See product lines</span>
                         )}
                       </TableCell>
-                      <TableCell className="w-[100px] p-2">
+                      <TableCell className="w-[120px] p-2">
                         {row.asanaProjectName ? (
                           <div className="text-xs">
                             <div className="font-medium truncate">{row.asanaProjectName}</div>
@@ -946,11 +937,6 @@ export default function SubdivisionsPage() {
                         ) : (
                           <span className="text-muted-foreground text-xs">Not set</span>
                         )}
-                      </TableCell>
-                      <TableCell className="w-[70px] p-2">
-                        <Badge variant={row.isActive ? "default" : "secondary"} className="text-xs px-1.5 py-0.5">
-                          {row.isActive ? "Active" : "Inactive"}
-                        </Badge>
                       </TableCell>
                       <TableCell className="w-[80px] p-2">
                         <div className="flex space-x-1">

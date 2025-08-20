@@ -43,6 +43,9 @@ Design preferences: Responsive navigation that works well on mobile devices
 - **Product line editing**: Implemented ability to edit product type labels when clicking edit on product line rows
 - **Compressed table layout**: Optimized column widths, reduced padding, and consolidated information for better readability
 - **Simplified lot range management**: Single text field per subdivision for lot ranges like "1-68, 69-105, 142-176"
+- **Visual status indication**: Removed status column, inactive rows now show with grayed background for space efficiency
+- **Separated CM and ranges**: Construction managers and lot ranges in dedicated columns with smaller font for lot ranges
+- **Improved density**: Optimized column widths and visual spacing for maximum information display
 
 ## System Architecture
 
