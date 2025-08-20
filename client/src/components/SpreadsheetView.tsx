@@ -134,7 +134,7 @@ export default function SpreadsheetView() {
 
   const startEdit = (subdivisionId: string, field: string, currentValue: string, rangeId?: string, productTypeId?: string) => {
     setEditingCell({ subdivisionId, field, rangeId, productTypeId });
-    setEditValue(currentValue);
+    setEditValue(currentValue || (field.includes('Id') ? 'none' : ''));
   };
 
   const saveEdit = () => {
@@ -146,13 +146,13 @@ export default function SpreadsheetView() {
       // Update product range
       updateRangeMutation.mutate({
         id: rangeId,
-        [field]: editValue || null,
+        [field]: editValue === 'none' ? null : editValue,
       });
     } else {
       // Update subdivision
       updateSubdivisionMutation.mutate({
         id: subdivisionId,
-        [field]: editValue,
+        [field]: editValue === 'none' ? null : editValue,
       });
     }
   };
@@ -182,7 +182,7 @@ export default function SpreadsheetView() {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">None</SelectItem>
+                <SelectItem value="none">None</SelectItem>
                 {options?.map(option => (
                   <SelectItem key={option.value} value={option.value}>
                     {option.label}
@@ -247,6 +247,7 @@ export default function SpreadsheetView() {
                   <TableHead className="w-32">Subdivision</TableHead>
                   <TableHead className="w-16">Sub Abbr</TableHead>
                   <TableHead className="w-20">Type</TableHead>
+                  <TableHead className="w-20">Lot Range</TableHead>
                   <TableHead className="w-24">Town</TableHead>
                   <TableHead className="w-20">CM1</TableHead>
                   <TableHead className="w-20">CM2</TableHead>
@@ -278,11 +279,20 @@ export default function SpreadsheetView() {
                       )}
                     </TableCell>
                     <TableCell>
+                      {row.lotRange ? (
+                        <span className="bg-gray-100 text-gray-800 px-2 py-1 rounded text-xs">
+                          {row.lotRange}
+                        </span>
+                      ) : (
+                        <span className="text-muted-foreground">-</span>
+                      )}
+                    </TableCell>
+                    <TableCell>
                       {renderEditableCell(row.town || '', row.id, 'town')}
                     </TableCell>
                     <TableCell>
                       {renderEditableCell(
-                        getContactName(row.constructionManagerId), 
+                        getContactName(row.constructionManagerId) || '', 
                         row.id, 
                         'constructionManagerId', 
                         row.rangeId,
@@ -293,7 +303,7 @@ export default function SpreadsheetView() {
                     </TableCell>
                     <TableCell>
                       {renderEditableCell(
-                        getContactName(row.currentCm2Id), 
+                        getContactName(row.currentCm2Id) || '', 
                         row.id, 
                         'currentCm2Id',
                         undefined,
@@ -304,7 +314,7 @@ export default function SpreadsheetView() {
                     </TableCell>
                     <TableCell>
                       {renderEditableCell(
-                        getContactName(row.currentCm3Id), 
+                        getContactName(row.currentCm3Id) || '', 
                         row.id, 
                         'currentCm3Id',
                         undefined,
@@ -315,7 +325,7 @@ export default function SpreadsheetView() {
                     </TableCell>
                     <TableCell>
                       {renderEditableCell(
-                        getContactName(row.framingContactId), 
+                        getContactName(row.framingContactId) || '', 
                         row.id, 
                         'framingContactId', 
                         row.rangeId,
@@ -326,7 +336,7 @@ export default function SpreadsheetView() {
                     </TableCell>
                     <TableCell>
                       {renderEditableCell(
-                        getContactName(row.concreteContactId), 
+                        getContactName(row.concreteContactId) || '', 
                         row.id, 
                         'concreteContactId', 
                         row.rangeId,
@@ -337,7 +347,7 @@ export default function SpreadsheetView() {
                     </TableCell>
                     <TableCell>
                       {renderEditableCell(
-                        getContactName(row.drywallContactId), 
+                        getContactName(row.drywallContactId) || '', 
                         row.id, 
                         'drywallContactId', 
                         row.rangeId,
@@ -348,7 +358,7 @@ export default function SpreadsheetView() {
                     </TableCell>
                     <TableCell>
                       {renderEditableCell(
-                        getContactName(row.trimCarpenterContactId), 
+                        getContactName(row.trimCarpenterContactId) || '', 
                         row.id, 
                         'trimCarpenterContactId', 
                         row.rangeId,
