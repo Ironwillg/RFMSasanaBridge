@@ -36,11 +36,11 @@ export default function SpreadsheetView() {
     queryKey: ["/api/contacts"],
   });
 
-  const { data: productTypes = [] } = useQuery({
+  const { data: productTypes = [] } = useQuery<any[]>({
     queryKey: ["/api/product-types"],
   });
 
-  const { data: allProductRanges = [] } = useQuery({
+  const { data: allProductRanges = [] } = useQuery<any[]>({
     queryKey: ["/api/subdivision-product-ranges"],
   });
 
@@ -142,11 +142,15 @@ export default function SpreadsheetView() {
 
     const { subdivisionId, field, rangeId } = editingCell;
 
-    if (rangeId && ['constructionManagerId', 'concreteContactId', 'framingContactId', 'drywallContactId', 'plumbingContactId', 'hvacContactId', 'trimCarpenterContactId'].includes(field)) {
+    if (rangeId && ['constructionManagerId', 'concreteContactId', 'framingContactId', 'drywallContactId', 'plumbingContactId', 'hvacContactId', 'trimCarpenterContactId', 'startLot', 'endLot', 'productTypeId'].includes(field)) {
       // Update product range
+      let updateValue = editValue === 'none' ? null : editValue;
+      if (field === 'startLot' || field === 'endLot') {
+        updateValue = parseInt(editValue) || 1;
+      }
       updateRangeMutation.mutate({
         id: rangeId,
-        [field]: editValue === 'none' ? null : editValue,
+        [field]: updateValue,
       });
     } else {
       // Update subdivision
@@ -171,7 +175,9 @@ export default function SpreadsheetView() {
     type: 'text' | 'select' = 'text',
     options?: { value: string; label: string }[]
   ) => {
-    const isEditing = editingCell?.subdivisionId === subdivisionId && editingCell?.field === field && editingCell?.rangeId === rangeId;
+    const isEditing = editingCell?.subdivisionId === subdivisionId && 
+                     editingCell?.field === field && 
+                     editingCell?.rangeId === rangeId;
 
     if (isEditing) {
       return (
@@ -207,6 +213,26 @@ export default function SpreadsheetView() {
           <Button size="sm" variant="ghost" onClick={cancelEdit} className="h-6 w-6 p-0">
             <X className="h-3 w-3" />
           </Button>
+        </div>
+      );
+    }
+
+    if (type === 'select' && value) {
+      // For select fields, show a badge when there's a value
+      const displayValue = field === 'productTypeId' && value ? 
+        (productTypes.find((pt: any) => pt.id === value)?.name || value) : value;
+      
+      return (
+        <div 
+          className="flex items-center justify-between group cursor-pointer hover:bg-muted/50 p-1 rounded"
+          onClick={() => startEdit(subdivisionId, field, value, rangeId, productTypeId)}
+        >
+          <span className={`text-xs px-2 py-1 rounded ${
+            field === 'productTypeId' ? 'bg-purple-100 text-purple-800' : 'text-foreground'
+          }`}>
+            {displayValue || '-'}
+          </span>
+          <Pencil className="h-3 w-3 opacity-0 group-hover:opacity-50" />
         </div>
       );
     }
@@ -270,19 +296,39 @@ export default function SpreadsheetView() {
                       {renderEditableCell(row.code, row.id, 'code')}
                     </TableCell>
                     <TableCell>
-                      {row.productType ? (
-                        <span className="bg-purple-100 text-purple-800 px-2 py-1 rounded text-xs">
-                          {row.productType}
-                        </span>
+                      {row.rangeId ? renderEditableCell(
+                        row.productTypeId || '',
+                        row.id,
+                        'productTypeId',
+                        row.rangeId,
+                        row.productTypeId,
+                        'select',
+                        productTypes.map((pt: any) => ({ value: pt.id, label: pt.name }))
                       ) : (
                         <span className="text-muted-foreground">-</span>
                       )}
                     </TableCell>
                     <TableCell>
-                      {row.lotRange ? (
-                        <span className="bg-gray-100 text-gray-800 px-2 py-1 rounded text-xs">
-                          {row.lotRange}
-                        </span>
+                      {row.rangeId ? (
+                        <div className="flex items-center gap-1">
+                          {renderEditableCell(
+                            row.lotRange?.split('-')[0] || '1',
+                            row.id,
+                            'startLot',
+                            row.rangeId,
+                            row.productTypeId,
+                            'text'
+                          )}
+                          <span className="text-xs text-muted-foreground">-</span>
+                          {renderEditableCell(
+                            row.lotRange?.split('-')[1] || '1',
+                            row.id,
+                            'endLot',
+                            row.rangeId,
+                            row.productTypeId,
+                            'text'
+                          )}
+                        </div>
                       ) : (
                         <span className="text-muted-foreground">-</span>
                       )}
