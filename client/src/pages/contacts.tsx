@@ -68,7 +68,8 @@ export default function ContactsPage() {
   const updateContactMutation = useMutation({
     mutationFn: ({ id, ...data }: ContactFormData & { id: string }) =>
       apiRequest(`/api/contacts/${id}`, "PUT", data),
-    onSuccess: (data) => {
+    onSuccess: async (response) => {
+      const data = await response.json();
       console.log("Contact update successful:", data);
       queryClient.invalidateQueries({ queryKey: ["/api/contacts"] });
       setIsDialogOpen(false);
@@ -111,7 +112,7 @@ export default function ContactsPage() {
       title: contact.title,
       phone: contact.phone || "",
       email: contact.email || "",
-      companyId: contact.companyId || undefined,
+      companyId: contact.companyId || "",
       isActive: contact.isActive ?? true,
     });
     setIsDialogOpen(true);

@@ -125,43 +125,49 @@ export default function SubdivisionsPage() {
 
   // Create subdivision mutation
   const createSubdivisionMutation = useMutation({
-    mutationFn: (data: SubdivisionFormData) => apiRequest("POST", "/api/subdivisions", data),
+    mutationFn: (data: SubdivisionFormData) => apiRequest("/api/subdivisions", "POST", data),
     onSuccess: () => {
+      console.log("Subdivision creation successful");
       queryClient.invalidateQueries({ queryKey: ["/api/subdivisions"] });
       setIsDialogOpen(false);
       form.reset();
-      toast({ title: "Subdivision created successfully" });
+      toast({ title: "Subdivision created successfully", description: "New subdivision has been added to the system" });
     },
-    onError: () => {
-      toast({ title: "Failed to create subdivision", variant: "destructive" });
+    onError: (error) => {
+      console.error("Subdivision creation failed:", error);
+      toast({ title: "Failed to create subdivision", variant: "destructive", description: String(error) });
     },
   });
 
   // Update subdivision mutation
   const updateSubdivisionMutation = useMutation({
     mutationFn: ({ id, ...data }: SubdivisionFormData & { id: string }) =>
-      apiRequest("PUT", `/api/subdivisions/${id}`, data),
+      apiRequest(`/api/subdivisions/${id}`, "PUT", data),
     onSuccess: async () => {
+      console.log("Subdivision update successful");
       await queryClient.invalidateQueries({ queryKey: ["/api/subdivisions"] });
       setIsDialogOpen(false);
       setEditingSubdivision(null);
       form.reset();
-      toast({ title: "Subdivision updated successfully" });
+      toast({ title: "Subdivision updated successfully", description: "Changes have been saved to the subdivision" });
     },
-    onError: () => {
-      toast({ title: "Failed to update subdivision", variant: "destructive" });
+    onError: (error) => {
+      console.error("Subdivision update failed:", error);
+      toast({ title: "Failed to update subdivision", variant: "destructive", description: String(error) });
     },
   });
 
   // Delete subdivision mutation
   const deleteSubdivisionMutation = useMutation({
-    mutationFn: (id: string) => apiRequest("DELETE", `/api/subdivisions/${id}`),
+    mutationFn: (id: string) => apiRequest(`/api/subdivisions/${id}`, "DELETE"),
     onSuccess: () => {
+      console.log("Subdivision deletion successful");
       queryClient.invalidateQueries({ queryKey: ["/api/subdivisions"] });
-      toast({ title: "Subdivision deleted successfully" });
+      toast({ title: "Subdivision deleted successfully", description: "Subdivision has been removed from the system" });
     },
-    onError: () => {
-      toast({ title: "Failed to delete subdivision", variant: "destructive" });
+    onError: (error) => {
+      console.error("Subdivision deletion failed:", error);
+      toast({ title: "Failed to delete subdivision", variant: "destructive", description: String(error) });
     },
   });
 
@@ -170,13 +176,14 @@ export default function SubdivisionsPage() {
     if (data.isAddingProductType && data.productTypeName && editingSubdivision) {
       try {
         // Create the new product type first
-        const newProductType: any = await apiRequest("POST", "/api/product-types", {
+        const response = await apiRequest("/api/product-types", "POST", {
           name: data.productTypeName,
           description: `Product type for ${editingSubdivision.name}`
         });
+        const newProductType = await response.json();
 
         // Create a product range for this subdivision with the new product type
-        await apiRequest("POST", "/api/subdivision-product-ranges", {
+        await apiRequest("/api/subdivision-product-ranges", "POST", {
           subdivisionId: editingSubdivision.id,
           productTypeId: newProductType.id,
           startLot: 1,
@@ -218,7 +225,7 @@ export default function SubdivisionsPage() {
           const productType = productTypes.find((pt: any) => pt.name === currentRow.productType);
           if (productType && productType.name !== data.productTypeName) {
             // Update the product type name
-            await apiRequest("PATCH", `/api/product-types/${productType.id}`, {
+            await apiRequest(`/api/product-types/${productType.id}`, "PATCH", {
               name: data.productTypeName,
               description: productType.description
             });
