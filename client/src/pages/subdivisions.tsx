@@ -14,7 +14,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { insertSubdivisionSchema, type Subdivision, type Company, type Contact } from "@shared/schema";
 import SubdivisionRowExpanded from "@/components/SubdivisionRowExpanded";
 import { z } from "zod";
-import { Pencil, Trash2, Plus, MapPin, Building, ChevronDown, ChevronRight, Home } from "lucide-react";
+import { Pencil, Trash2, Plus, MapPin, Building, ChevronDown, ChevronRight, Home, Search, ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { useEffect } from "react";
@@ -25,10 +25,20 @@ const subdivisionFormSchema = insertSubdivisionSchema.extend({
 
 type SubdivisionFormData = z.infer<typeof subdivisionFormSchema>;
 
+type SortField = 'name' | 'code' | 'town' | 'company' | 'isActive';
+type SortOrder = 'asc' | 'desc' | 'none';
+
 export default function SubdivisionsPage() {
   const [editingSubdivision, setEditingSubdivision] = useState<Subdivision | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [expandedSubdivisions, setExpandedSubdivisions] = useState<Set<string>>(new Set());
+  
+  // Sorting and filtering state
+  const [sortField, setSortField] = useState<SortField>('name');
+  const [sortOrder, setSortOrder] = useState<SortOrder>('asc');
+  const [filterText, setFilterText] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
+  const [companyFilter, setCompanyFilter] = useState<string>('all');
 
   // Fetch product ranges for all subdivisions to auto-expand those with ranges
   const { data: allProductRanges = [] } = useQuery({
@@ -182,13 +192,6 @@ export default function SubdivisionsPage() {
       prewalkTechnicianId: subdivision.prewalkTechnicianId || "",
       isActive: subdivision.isActive ?? true,
     });
-    
-    // Log the subdivision data to debug
-    console.log('Opening edit dialog for subdivision:', subdivision.name, {
-      currentCm1Id: subdivision.currentCm1Id,
-      currentCm2Id: subdivision.currentCm2Id,
-      currentCm3Id: subdivision.currentCm3Id,
-    });
     setIsDialogOpen(true);
   };
 
@@ -208,6 +211,88 @@ export default function SubdivisionsPage() {
     if (!contactId) return null;
     const contact = contacts.find((c: Contact) => c.id === contactId);
     return contact?.name || null;
+  };
+
+  // Sorting function
+  const handleSort = (field: SortField) => {
+    if (sortField === field) {
+      // Cycle through: asc -> desc -> none -> asc
+      if (sortOrder === 'asc') setSortOrder('desc');
+      else if (sortOrder === 'desc') setSortOrder('none');
+      else setSortOrder('asc');
+    } else {
+      setSortField(field);
+      setSortOrder('asc');
+    }
+  };
+
+  // Filter and sort subdivisions
+  const filteredAndSortedSubdivisions = React.useMemo(() => {
+    let filtered = subdivisions.filter((subdivision: Subdivision) => {
+      // Text filter (name, code, town)
+      const matchesText = filterText === '' || 
+        subdivision.name.toLowerCase().includes(filterText.toLowerCase()) ||
+        subdivision.code.toLowerCase().includes(filterText.toLowerCase()) ||
+        (subdivision.town || '').toLowerCase().includes(filterText.toLowerCase());
+      
+      // Status filter
+      const matchesStatus = statusFilter === 'all' || 
+        (statusFilter === 'active' && subdivision.isActive) ||
+        (statusFilter === 'inactive' && !subdivision.isActive);
+      
+      // Company filter
+      const matchesCompany = companyFilter === 'all' || subdivision.companyId === companyFilter;
+      
+      return matchesText && matchesStatus && matchesCompany;
+    });
+
+    // Sort if needed
+    if (sortOrder !== 'none') {
+      filtered.sort((a: Subdivision, b: Subdivision) => {
+        let aValue, bValue;
+        
+        switch (sortField) {
+          case 'name':
+            aValue = a.name.toLowerCase();
+            bValue = b.name.toLowerCase();
+            break;
+          case 'code':
+            aValue = a.code.toLowerCase();
+            bValue = b.code.toLowerCase();
+            break;
+          case 'town':
+            aValue = (a.town || '').toLowerCase();
+            bValue = (b.town || '').toLowerCase();
+            break;
+          case 'company':
+            aValue = getCompanyName(a.companyId).toLowerCase();
+            bValue = getCompanyName(b.companyId).toLowerCase();
+            break;
+          case 'isActive':
+            aValue = a.isActive ? 1 : 0;
+            bValue = b.isActive ? 1 : 0;
+            break;
+          default:
+            return 0;
+        }
+        
+        if (aValue < bValue) return sortOrder === 'asc' ? -1 : 1;
+        if (aValue > bValue) return sortOrder === 'asc' ? 1 : -1;
+        return 0;
+      });
+    }
+
+    return filtered;
+  }, [subdivisions, filterText, statusFilter, companyFilter, sortField, sortOrder, companies, getCompanyName]);
+
+  // Get sort icon for column headers
+  const getSortIcon = (field: SortField) => {
+    if (sortField !== field || sortOrder === 'none') {
+      return <ArrowUpDown className="h-4 w-4 text-muted-foreground" />;
+    }
+    return sortOrder === 'asc' ? 
+      <ArrowUp className="h-4 w-4 text-blue-600" /> : 
+      <ArrowDown className="h-4 w-4 text-blue-600" />;
   };
 
   if (subdivisionsLoading) {
@@ -475,27 +560,147 @@ export default function SubdivisionsPage() {
         </Dialog>
       </div>
 
+      {/* Filter Controls */}
       <Card>
         <CardHeader>
-          <CardTitle>All Subdivisions ({subdivisions.length})</CardTitle>
+          <CardTitle>Filters & Search</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            {/* Search Input */}
+            <div className="relative">
+              <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="Search by name, code, or town..."
+                value={filterText}
+                onChange={(e) => setFilterText(e.target.value)}
+                className="pl-10"
+              />
+            </div>
+
+            {/* Status Filter */}
+            <Select value={statusFilter} onValueChange={(value: 'all' | 'active' | 'inactive') => setStatusFilter(value)}>
+              <SelectTrigger>
+                <SelectValue placeholder="Filter by status" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Status</SelectItem>
+                <SelectItem value="active">Active Only</SelectItem>
+                <SelectItem value="inactive">Inactive Only</SelectItem>
+              </SelectContent>
+            </Select>
+
+            {/* Company Filter */}
+            <Select value={companyFilter} onValueChange={setCompanyFilter}>
+              <SelectTrigger>
+                <SelectValue placeholder="Filter by company" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Companies</SelectItem>
+                {companies.map((company: Company) => (
+                  <SelectItem key={company.id} value={company.id}>
+                    {company.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            {/* Clear Filters */}
+            <Button 
+              variant="outline" 
+              onClick={() => {
+                setFilterText('');
+                setStatusFilter('all');
+                setCompanyFilter('all');
+                setSortField('name');
+                setSortOrder('asc');
+              }}
+              className="w-full"
+            >
+              Clear Filters
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>
+            Subdivisions ({filteredAndSortedSubdivisions.length} of {subdivisions.length})
+          </CardTitle>
         </CardHeader>
         <CardContent>
           <Table>
             <TableHeader>
               <TableRow>
                 <TableHead className="w-[30px]"></TableHead>
-                <TableHead>Name</TableHead>
-                <TableHead>Code</TableHead>
-                <TableHead>Company</TableHead>
-                <TableHead>Town</TableHead>
+                <TableHead>
+                  <Button 
+                    variant="ghost" 
+                    onClick={() => handleSort('name')}
+                    className="h-auto p-0 font-medium hover:bg-transparent"
+                  >
+                    <div className="flex items-center gap-1">
+                      Name
+                      {getSortIcon('name')}
+                    </div>
+                  </Button>
+                </TableHead>
+                <TableHead>
+                  <Button 
+                    variant="ghost" 
+                    onClick={() => handleSort('code')}
+                    className="h-auto p-0 font-medium hover:bg-transparent"
+                  >
+                    <div className="flex items-center gap-1">
+                      Code
+                      {getSortIcon('code')}
+                    </div>
+                  </Button>
+                </TableHead>
+                <TableHead>
+                  <Button 
+                    variant="ghost" 
+                    onClick={() => handleSort('company')}
+                    className="h-auto p-0 font-medium hover:bg-transparent"
+                  >
+                    <div className="flex items-center gap-1">
+                      Company
+                      {getSortIcon('company')}
+                    </div>
+                  </Button>
+                </TableHead>
+                <TableHead>
+                  <Button 
+                    variant="ghost" 
+                    onClick={() => handleSort('town')}
+                    className="h-auto p-0 font-medium hover:bg-transparent"
+                  >
+                    <div className="flex items-center gap-1">
+                      Town
+                      {getSortIcon('town')}
+                    </div>
+                  </Button>
+                </TableHead>
                 <TableHead>Current CMs</TableHead>
                 <TableHead>Asana Project</TableHead>
-                <TableHead>Status</TableHead>
+                <TableHead>
+                  <Button 
+                    variant="ghost" 
+                    onClick={() => handleSort('isActive')}
+                    className="h-auto p-0 font-medium hover:bg-transparent"
+                  >
+                    <div className="flex items-center gap-1">
+                      Status
+                      {getSortIcon('isActive')}
+                    </div>
+                  </Button>
+                </TableHead>
                 <TableHead>Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {subdivisions.map((subdivision: Subdivision) => {
+              {filteredAndSortedSubdivisions.map((subdivision: Subdivision) => {
                 const isExpanded = expandedSubdivisions.has(subdivision.id);
                 return (
                   <React.Fragment key={subdivision.id}>
