@@ -187,13 +187,13 @@ export default function Dashboard() {
               {/* Header Row - Sticky with Shadow */}
               <thead className="sticky top-0 z-20 shadow-md">
                 <tr className="border-b border-gray-300">
-                  <th className="text-left p-2 sm:p-3 bg-white font-medium min-w-[150px] sm:min-w-[200px] sticky left-0 z-30 border-r border-gray-300 shadow-sm">
+                  <th className="text-left p-2 sm:p-3 bg-white font-medium min-w-[100px] sm:min-w-[130px] sticky left-0 z-30 border-r border-gray-300 shadow-sm">
                     <div className="text-xs sm:text-sm font-bold text-gray-900">Crew Name</div>
                   </th>
                   {dates.map((date: string) => {
                     const formatted = formatDate(date);
                     return (
-                      <th key={date} className="text-center p-2 sm:p-3 bg-white font-medium min-w-[120px] sm:min-w-[180px] border-r border-gray-200">
+                      <th key={date} className="text-center p-2 sm:p-3 bg-white font-medium min-w-[140px] sm:min-w-[200px] border-r border-gray-200">
                         <div className="text-xs sm:text-sm">
                           <div className="font-bold text-gray-900">{formatted.dayName}</div>
                           <div className="text-gray-600 text-xs font-medium">{formatted.dateNum}</div>
@@ -212,7 +212,7 @@ export default function Dashboard() {
                     <tr className="border-b hover:bg-gray-50">
                       {/* Crew Name Column */}
                       <td className="p-2 sm:p-3 font-medium text-xs bg-white sticky left-0 border-r border-gray-300 z-10 shadow-sm">
-                        <div className="max-w-[140px] sm:max-w-[180px] font-semibold text-gray-900 text-xs leading-tight" title={crew}>
+                        <div className="max-w-[90px] sm:max-w-[120px] font-semibold text-gray-900 text-xs leading-tight" title={crew}>
                           {crew.split(' ').map((word, i, arr) => (
                             <span key={i}>
                               {word}
@@ -305,7 +305,7 @@ export default function Dashboard() {
                     <tr key={`${crew}-summary`} className="border-b bg-blue-50 border-blue-100">
                       <td className="p-2 sm:p-3 text-xs font-bold text-blue-800 bg-blue-50 sticky left-0 border-r border-blue-200 z-10">
                         <div className="space-y-1">
-                          <div className="font-bold text-blue-900 text-xs leading-tight max-w-[140px] sm:max-w-[180px]" title={crew}>
+                          <div className="font-bold text-blue-900 text-xs leading-tight max-w-[90px] sm:max-w-[120px]" title={crew}>
                             {crew.split(' ').map((word, i, arr) => (
                               <span key={i}>
                                 {word}
@@ -323,7 +323,7 @@ export default function Dashboard() {
                           <td key={`${crew}-${date}-summary`} className="p-2 sm:p-3 bg-blue-50 border-blue-100">
                             {summary.length > 0 && (
                               <div className="text-xs font-semibold text-blue-800 space-y-1 border border-blue-200 rounded p-2 bg-white">
-                                <div className="text-xs text-blue-700 font-bold mb-1 border-b border-blue-100 pb-1 leading-tight" title={crew}>
+                                <div className="text-xs text-blue-700 font-bold mb-1 border-b border-blue-100 pb-1 leading-tight max-w-[90px] sm:max-w-[120px]" title={crew}>
                                   {crew.split(' ').map((word, i, arr) => (
                                     <span key={i}>
                                       {word}
