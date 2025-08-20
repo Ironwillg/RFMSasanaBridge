@@ -102,7 +102,7 @@ export default function SubdivisionsPage() {
 
   // Create subdivision mutation
   const createSubdivisionMutation = useMutation({
-    mutationFn: (data: SubdivisionFormData) => apiRequest("/api/subdivisions", "POST", data),
+    mutationFn: (data: SubdivisionFormData) => apiRequest("POST", "/api/subdivisions", data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/subdivisions"] });
       setIsDialogOpen(false);
@@ -117,7 +117,7 @@ export default function SubdivisionsPage() {
   // Update subdivision mutation
   const updateSubdivisionMutation = useMutation({
     mutationFn: ({ id, ...data }: SubdivisionFormData & { id: string }) =>
-      apiRequest(`/api/subdivisions/${id}`, "PUT", data),
+      apiRequest("PUT", `/api/subdivisions/${id}`, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/subdivisions"] });
       setIsDialogOpen(false);
@@ -132,7 +132,7 @@ export default function SubdivisionsPage() {
 
   // Delete subdivision mutation
   const deleteSubdivisionMutation = useMutation({
-    mutationFn: (id: string) => apiRequest(`/api/subdivisions/${id}`, "DELETE"),
+    mutationFn: (id: string) => apiRequest("DELETE", `/api/subdivisions/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/subdivisions"] });
       toast({ title: "Subdivision deleted successfully" });
