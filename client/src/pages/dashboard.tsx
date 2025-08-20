@@ -4,11 +4,19 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Calendar, RefreshCw, MapPin, Clock } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Calendar, RefreshCw, MapPin, Clock, Filter } from "lucide-react";
 
 export default function Dashboard() {
   const queryClient = useQueryClient();
   const [isForceRefreshing, setIsForceRefreshing] = useState(false);
+  const [filters, setFilters] = useState({
+    state: '',
+    city: '',
+    constructionManager: '',
+    customer: '',
+    subdivision: ''
+  });
   const [currentWeek, setCurrentWeek] = useState(() => {
     // Set to current actual date range - start from today and show next 7 days
     const today = new Date();
@@ -74,40 +82,7 @@ export default function Dashboard() {
     return `https://maps.google.com/maps?daddr=${encodeURIComponent(fullAddress)}`;
   };
 
-  const calculateCrewSummary = (jobs: any[]) => {
-    const summary = jobs.reduce((acc, job) => {
-      // Extract material type from job name or material field
-      let material = 'Other';
-      const jobName = (job.jobName || '').toLowerCase();
-      const jobMaterial = (job.material || '').toLowerCase();
-      
-      if (jobName.includes('cpt') || jobMaterial.includes('carpet')) {
-        material = 'Carpet';
-      } else if (jobName.includes('lvp') || jobName.includes('laminate') || 
-                 jobMaterial.includes('lvp') || jobMaterial.includes('laminate')) {
-        material = 'LVP/Laminate';
-      } else if (jobName.includes('tile') || jobMaterial.includes('tile')) {
-        material = 'Tile';
-      } else if (jobName.includes('service') || jobName.includes('delivery')) {
-        material = 'Service & Delivery';
-      }
-      
-      const quantity = job.quantity || 0;
-      
-      if (!acc[material]) {
-        acc[material] = { count: 0, totalSF: 0 };
-      }
-      acc[material].count++;
-      acc[material].totalSF += quantity;
-      return acc;
-    }, {} as Record<string, { count: number; totalSF: number }>);
 
-    return Object.entries(summary).map(([material, data]) => ({
-      material,
-      count: data.count,
-      totalSF: data.totalSF
-    }));
-  };
 
   const getJobColor = (job: any) => {
     const jobName = (job.jobName || '').toLowerCase();
@@ -161,8 +136,67 @@ export default function Dashboard() {
   }
 
   const dates = jobsGrid?.dates || [];
-  const crews = jobsGrid?.crews || [];
-  const grid = jobsGrid?.jobsGrid || {};
+  const allCrews = jobsGrid?.crews || [];
+  const allGrid = jobsGrid?.jobsGrid || {};
+  
+  // Apply filters to the jobs data
+  const filteredGrid = Object.entries(allGrid).reduce((filtered, [crewName, crewDates]) => {
+    const crewJobs = Object.entries(crewDates).reduce((dateFiltered, [date, jobs]) => {
+      const filteredJobs = jobs.filter((job: any) => {
+        const matchesState = !filters.state || filters.state === '__all__' || job.state?.toLowerCase().includes(filters.state.toLowerCase());
+        const matchesCity = !filters.city || filters.city === '__all__' || job.city?.toLowerCase().includes(filters.city.toLowerCase());
+        const matchesCM = !filters.constructionManager || filters.constructionManager === '__all__' || job.cm1Name?.toLowerCase().includes(filters.constructionManager.toLowerCase());
+        const matchesCustomer = !filters.customer || filters.customer === '__all__' || job.customerName?.toLowerCase().includes(filters.customer.toLowerCase());
+        const matchesSubdivision = !filters.subdivision || filters.subdivision === '__all__' || job.subdivisionName?.toLowerCase().includes(filters.subdivision.toLowerCase());
+        
+        return matchesState && matchesCity && matchesCM && matchesCustomer && matchesSubdivision;
+      });
+      
+      if (filteredJobs.length > 0) {
+        dateFiltered[date] = filteredJobs;
+      }
+      return dateFiltered;
+    }, {} as Record<string, any[]>);
+    
+    if (Object.keys(crewJobs).length > 0) {
+      filtered[crewName] = crewJobs;
+    }
+    return filtered;
+  }, {} as Record<string, Record<string, any[]>>);
+  
+  const crews = Object.keys(filteredGrid).sort();
+  const grid = filteredGrid;
+  
+  // Get unique filter options from all jobs
+  const getFilterOptions = () => {
+    const states = new Set<string>();
+    const cities = new Set<string>();
+    const cms = new Set<string>();
+    const customers = new Set<string>();
+    const subdivisions = new Set<string>();
+    
+    Object.values(allGrid).forEach(crewDates => {
+      Object.values(crewDates).forEach(jobs => {
+        jobs.forEach((job: any) => {
+          if (job.state) states.add(job.state.trim());
+          if (job.city) cities.add(job.city.trim());
+          if (job.cm1Name) cms.add(job.cm1Name.trim());
+          if (job.customerName) customers.add(job.customerName.trim());
+          if (job.subdivisionName) subdivisions.add(job.subdivisionName.trim());
+        });
+      });
+    });
+    
+    return {
+      states: Array.from(states).sort(),
+      cities: Array.from(cities).sort(),
+      cms: Array.from(cms).sort(),
+      customers: Array.from(customers).sort(),
+      subdivisions: Array.from(subdivisions).sort()
+    };
+  };
+  
+  const filterOptions = getFilterOptions();
 
   return (
     <div className="max-w-full mx-auto px-2 sm:px-4 py-4 sm:py-6">
@@ -191,10 +225,84 @@ export default function Dashboard() {
           </div>
         </div>
 
+        {/* Filters */}
+        <div className="mb-4">
+          <div className="flex items-center gap-2 mb-3">
+            <Filter className="h-4 w-4 text-gray-600" />
+            <span className="text-sm font-medium text-gray-700">Filters:</span>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 sm:gap-3">
+            <Select value={filters.state} onValueChange={(value) => setFilters(prev => ({ ...prev, state: value }))}>
+              <SelectTrigger className="text-xs">
+                <SelectValue placeholder="State" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="__all__">All States</SelectItem>
+                {filterOptions.states.map(state => (
+                  <SelectItem key={state} value={state}>{state}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            
+            <Select value={filters.city} onValueChange={(value) => setFilters(prev => ({ ...prev, city: value }))}>
+              <SelectTrigger className="text-xs">
+                <SelectValue placeholder="City" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="__all__">All Cities</SelectItem>
+                {filterOptions.cities.map(city => (
+                  <SelectItem key={city} value={city}>{city}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            
+            <Select value={filters.constructionManager} onValueChange={(value) => setFilters(prev => ({ ...prev, constructionManager: value }))}>
+              <SelectTrigger className="text-xs">
+                <SelectValue placeholder="CM" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="__all__">All CMs</SelectItem>
+                {filterOptions.cms.map(cm => (
+                  <SelectItem key={cm} value={cm}>{cm}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            
+            <Select value={filters.customer} onValueChange={(value) => setFilters(prev => ({ ...prev, customer: value }))}>
+              <SelectTrigger className="text-xs">
+                <SelectValue placeholder="Customer" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="__all__">All Customers</SelectItem>
+                {filterOptions.customers.map(customer => (
+                  <SelectItem key={customer} value={customer}>{customer}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            
+            <Select value={filters.subdivision} onValueChange={(value) => setFilters(prev => ({ ...prev, subdivision: value }))}>
+              <SelectTrigger className="text-xs">
+                <SelectValue placeholder="Subdivision" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="__all__">All Subdivisions</SelectItem>
+                {filterOptions.subdivisions.map(subdivision => (
+                  <SelectItem key={subdivision} value={subdivision}>{subdivision}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+
         {/* Stats */}
         <div className="flex flex-wrap gap-2 sm:gap-4 mb-4">
           <Badge variant="outline" className="text-xs sm:text-sm">
-            {jobsGrid?.totalJobs || 0} Jobs Scheduled
+            {Object.values(grid).reduce((total, crewDates) => 
+              total + Object.values(crewDates).reduce((crewTotal, jobs) => crewTotal + jobs.length, 0), 0
+            )} Jobs Visible
+          </Badge>
+          <Badge variant="secondary" className="text-xs sm:text-sm">
+            {jobsGrid?.totalJobs || 0} Total Scheduled
           </Badge>
           {jobsGrid?.filteredOut > 0 && (
             <Badge variant="secondary" className="text-xs sm:text-sm">
@@ -220,8 +328,10 @@ export default function Dashboard() {
               {/* Header Row - Sticky with Shadow */}
               <thead className="sticky top-0 z-20 shadow-md">
                 <tr className="border-b border-gray-300">
-                  <th className="text-left p-2 sm:p-3 bg-white font-medium min-w-[100px] sm:min-w-[130px] sticky left-0 z-30 border-r border-gray-300 shadow-sm">
-                    <div className="text-xs sm:text-sm font-bold text-gray-900">Crew Name</div>
+                  <th className="text-left p-1 bg-white font-medium w-8 sticky left-0 z-30 border-r border-gray-300 shadow-sm">
+                    <div className="text-xs font-bold text-gray-900 writing-mode-vertical-rl text-orientation-mixed transform rotate-180 h-16 flex items-center justify-center">
+                      Crew
+                    </div>
                   </th>
                   {dates.map((date: string) => {
                     const formatted = formatDate(date);
@@ -243,15 +353,15 @@ export default function Dashboard() {
                   <React.Fragment key={crew}>
                     {/* Job Rows */}
                     <tr className="border-b hover:bg-gray-50">
-                      {/* Crew Name Column */}
-                      <td className="p-2 sm:p-3 font-medium text-xs bg-white sticky left-0 border-r border-gray-300 z-10 shadow-sm">
-                        <div className="max-w-[90px] sm:max-w-[120px] font-semibold text-gray-900 text-xs leading-tight" title={crew}>
-                          {crew.split(' ').map((word, i, arr) => (
-                            <span key={i}>
-                              {word}
-                              {i < arr.length - 1 && <br />}
-                            </span>
-                          ))}
+                      {/* Crew Name Column - Vertical Text */}
+                      <td className="p-1 bg-white crew-name-sticky border-r border-gray-300 shadow-sm w-8">
+                        <div 
+                          className="text-xs font-semibold text-gray-900 crew-name-vertical h-full flex items-center justify-center min-h-[120px]" 
+                          title={crew}
+                        >
+                          <div className="line-clamp-2 overflow-hidden max-h-24">
+                            {crew.split(' ').slice(0, 2).join(' ')}
+                          </div>
                         </div>
                       </td>
 
@@ -332,49 +442,6 @@ export default function Dashboard() {
                           </div>
                         </td>
                       ))}
-                    </tr>
-                    
-                    {/* Summary Row for this crew */}
-                    <tr key={`${crew}-summary`} className="border-b bg-blue-50 border-blue-100">
-                      <td className="p-2 sm:p-3 text-xs font-bold text-blue-800 bg-blue-50 sticky left-0 border-r border-blue-200 z-10">
-                        <div className="space-y-1">
-                          <div className="font-bold text-blue-900 text-xs leading-tight max-w-[90px] sm:max-w-[120px]" title={crew}>
-                            {crew.split(' ').map((word, i, arr) => (
-                              <span key={i}>
-                                {word}
-                                {i < arr.length - 1 && <br />}
-                              </span>
-                            ))}
-                          </div>
-                          <div className="text-right font-bold text-blue-800 text-xs mt-1">SUMMARY:</div>
-                        </div>
-                      </td>
-                      {dates.map((date: string) => {
-                        const jobs = grid[crew]?.[date] || [];
-                        const summary = calculateCrewSummary(jobs);
-                        return (
-                          <td key={`${crew}-${date}-summary`} className="p-2 sm:p-3 bg-blue-50 border-blue-100">
-                            {summary.length > 0 && (
-                              <div className="text-xs font-semibold text-blue-800 space-y-1 border border-blue-200 rounded p-2 bg-white">
-                                <div className="text-xs text-blue-700 font-bold mb-1 border-b border-blue-100 pb-1 leading-tight max-w-[90px] sm:max-w-[120px]" title={crew}>
-                                  {crew.split(' ').map((word, i, arr) => (
-                                    <span key={i}>
-                                      {word}
-                                      {i < arr.length - 1 && <br />}
-                                    </span>
-                                  ))}
-                                </div>
-                                {summary.map(item => (
-                                  <div key={item.material} className="flex justify-between items-center">
-                                    <span className="capitalize font-medium">{item.count} {item.material.toUpperCase()}</span>
-                                    {item.totalSF > 0 && <span className="font-bold text-blue-900">{item.totalSF.toLocaleString()} SF</span>}
-                                  </div>
-                                ))}
-                              </div>
-                            )}
-                          </td>
-                        );
-                      })}
                     </tr>
                   </React.Fragment>
                 ))}
