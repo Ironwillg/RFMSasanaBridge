@@ -1,12 +1,14 @@
 import { useState } from "react";
 import React from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Calendar, RefreshCw, MapPin, Clock } from "lucide-react";
 
 export default function Dashboard() {
+  const queryClient = useQueryClient();
+  const [isForceRefreshing, setIsForceRefreshing] = useState(false);
   const [currentWeek, setCurrentWeek] = useState(() => {
     // Set to current actual date range - start from today and show next 7 days
     const today = new Date();
@@ -33,12 +35,26 @@ export default function Dashboard() {
   // Function to force refresh with cache clearing
   const forceRefresh = async () => {
     try {
-      const response = await fetch(`/api/dashboard/jobs-grid?startDate=${currentWeek.start}&endDate=${currentWeek.end}&forceRefresh=true`);
-      const data = await response.json();
-      // Manually update the query cache with fresh data
-      refetchJobs();
+      setIsForceRefreshing(true);
+      
+      // Invalidate and refetch with force refresh parameter
+      await queryClient.invalidateQueries({
+        queryKey: ['/api/dashboard/jobs-grid', currentWeek.start, currentWeek.end]
+      });
+      
+      // Then fetch with force refresh
+      await queryClient.fetchQuery({
+        queryKey: ['/api/dashboard/jobs-grid', currentWeek.start, currentWeek.end],
+        queryFn: () => 
+          fetch(`/api/dashboard/jobs-grid?startDate=${currentWeek.start}&endDate=${currentWeek.end}&forceRefresh=true`)
+            .then(res => res.json()),
+      });
+      
+      console.log('Force refresh completed successfully');
     } catch (error) {
       console.error('Failed to force refresh:', error);
+    } finally {
+      setIsForceRefreshing(false);
     }
   };
 
@@ -160,9 +176,9 @@ export default function Dashboard() {
             </p>
           </div>
           <div className="flex items-center gap-2 sm:gap-3">
-            <Button variant="outline" size="sm" onClick={forceRefresh}>
-              <RefreshCw className="h-4 w-4 sm:mr-2" />
-              <span className="hidden sm:inline">Force Refresh</span>
+            <Button variant="outline" size="sm" onClick={forceRefresh} disabled={isForceRefreshing}>
+              <RefreshCw className={`h-4 w-4 sm:mr-2 ${isForceRefreshing ? 'animate-spin' : ''}`} />
+              <span className="hidden sm:inline">{isForceRefreshing ? 'Refreshing...' : 'Force Refresh'}</span>
             </Button>
             <div className="flex items-center gap-1">
               <Button variant="outline" size="sm" onClick={() => navigateWeek('prev')}>
