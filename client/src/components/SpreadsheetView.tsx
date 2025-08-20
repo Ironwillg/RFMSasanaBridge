@@ -36,11 +36,11 @@ export default function SpreadsheetView() {
     queryKey: ["/api/contacts"],
   });
 
-  const { data: productTypes = [] } = useQuery<any[]>({
+  const { data: productTypes = [] } = useQuery({
     queryKey: ["/api/product-types"],
   });
 
-  const { data: allProductRanges = [] } = useQuery<any[]>({
+  const { data: allProductRanges = [] } = useQuery({
     queryKey: ["/api/subdivision-product-ranges"],
   });
 
@@ -134,7 +134,7 @@ export default function SpreadsheetView() {
 
   const startEdit = (subdivisionId: string, field: string, currentValue: string, rangeId?: string, productTypeId?: string) => {
     setEditingCell({ subdivisionId, field, rangeId, productTypeId });
-    setEditValue(currentValue || (field.includes('Id') ? 'none' : ''));
+    setEditValue(currentValue);
   };
 
   const saveEdit = () => {
@@ -142,21 +142,17 @@ export default function SpreadsheetView() {
 
     const { subdivisionId, field, rangeId } = editingCell;
 
-    if (rangeId && ['constructionManagerId', 'concreteContactId', 'framingContactId', 'drywallContactId', 'plumbingContactId', 'hvacContactId', 'trimCarpenterContactId', 'startLot', 'endLot', 'productTypeId'].includes(field)) {
+    if (rangeId && ['constructionManagerId', 'concreteContactId', 'framingContactId', 'drywallContactId', 'plumbingContactId', 'hvacContactId', 'trimCarpenterContactId'].includes(field)) {
       // Update product range
-      let updateValue = editValue === 'none' ? null : editValue;
-      if (field === 'startLot' || field === 'endLot') {
-        updateValue = parseInt(editValue) || 1;
-      }
       updateRangeMutation.mutate({
         id: rangeId,
-        [field]: updateValue,
+        [field]: editValue || null,
       });
     } else {
       // Update subdivision
       updateSubdivisionMutation.mutate({
         id: subdivisionId,
-        [field]: editValue === 'none' ? null : editValue,
+        [field]: editValue,
       });
     }
   };
@@ -175,9 +171,7 @@ export default function SpreadsheetView() {
     type: 'text' | 'select' = 'text',
     options?: { value: string; label: string }[]
   ) => {
-    const isEditing = editingCell?.subdivisionId === subdivisionId && 
-                     editingCell?.field === field && 
-                     editingCell?.rangeId === rangeId;
+    const isEditing = editingCell?.subdivisionId === subdivisionId && editingCell?.field === field && editingCell?.rangeId === rangeId;
 
     if (isEditing) {
       return (
@@ -188,7 +182,7 @@ export default function SpreadsheetView() {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="none">None</SelectItem>
+                <SelectItem value="">None</SelectItem>
                 {options?.map(option => (
                   <SelectItem key={option.value} value={option.value}>
                     {option.label}
@@ -213,26 +207,6 @@ export default function SpreadsheetView() {
           <Button size="sm" variant="ghost" onClick={cancelEdit} className="h-6 w-6 p-0">
             <X className="h-3 w-3" />
           </Button>
-        </div>
-      );
-    }
-
-    if (type === 'select' && value) {
-      // For select fields, show a badge when there's a value
-      const displayValue = field === 'productTypeId' && value ? 
-        (productTypes.find((pt: any) => pt.id === value)?.name || value) : value;
-      
-      return (
-        <div 
-          className="flex items-center justify-between group cursor-pointer hover:bg-muted/50 p-1 rounded"
-          onClick={() => startEdit(subdivisionId, field, value, rangeId, productTypeId)}
-        >
-          <span className={`text-xs px-2 py-1 rounded ${
-            field === 'productTypeId' ? 'bg-purple-100 text-purple-800' : 'text-foreground'
-          }`}>
-            {displayValue || '-'}
-          </span>
-          <Pencil className="h-3 w-3 opacity-0 group-hover:opacity-50" />
         </div>
       );
     }
@@ -273,7 +247,6 @@ export default function SpreadsheetView() {
                   <TableHead className="w-32">Subdivision</TableHead>
                   <TableHead className="w-16">Sub Abbr</TableHead>
                   <TableHead className="w-20">Type</TableHead>
-                  <TableHead className="w-20">Lot Range</TableHead>
                   <TableHead className="w-24">Town</TableHead>
                   <TableHead className="w-20">CM1</TableHead>
                   <TableHead className="w-20">CM2</TableHead>
@@ -296,39 +269,10 @@ export default function SpreadsheetView() {
                       {renderEditableCell(row.code, row.id, 'code')}
                     </TableCell>
                     <TableCell>
-                      {row.rangeId ? renderEditableCell(
-                        row.productTypeId || '',
-                        row.id,
-                        'productTypeId',
-                        row.rangeId,
-                        row.productTypeId,
-                        'select',
-                        productTypes.map((pt: any) => ({ value: pt.id, label: pt.name }))
-                      ) : (
-                        <span className="text-muted-foreground">-</span>
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      {row.rangeId ? (
-                        <div className="flex items-center gap-1">
-                          {renderEditableCell(
-                            row.lotRange?.split('-')[0] || '1',
-                            row.id,
-                            'startLot',
-                            row.rangeId,
-                            row.productTypeId,
-                            'text'
-                          )}
-                          <span className="text-xs text-muted-foreground">-</span>
-                          {renderEditableCell(
-                            row.lotRange?.split('-')[1] || '1',
-                            row.id,
-                            'endLot',
-                            row.rangeId,
-                            row.productTypeId,
-                            'text'
-                          )}
-                        </div>
+                      {row.productType ? (
+                        <span className="bg-purple-100 text-purple-800 px-2 py-1 rounded text-xs">
+                          {row.productType}
+                        </span>
                       ) : (
                         <span className="text-muted-foreground">-</span>
                       )}
@@ -338,7 +282,7 @@ export default function SpreadsheetView() {
                     </TableCell>
                     <TableCell>
                       {renderEditableCell(
-                        getContactName(row.constructionManagerId) || '', 
+                        getContactName(row.constructionManagerId), 
                         row.id, 
                         'constructionManagerId', 
                         row.rangeId,
@@ -349,7 +293,7 @@ export default function SpreadsheetView() {
                     </TableCell>
                     <TableCell>
                       {renderEditableCell(
-                        getContactName(row.currentCm2Id) || '', 
+                        getContactName(row.currentCm2Id), 
                         row.id, 
                         'currentCm2Id',
                         undefined,
@@ -360,7 +304,7 @@ export default function SpreadsheetView() {
                     </TableCell>
                     <TableCell>
                       {renderEditableCell(
-                        getContactName(row.currentCm3Id) || '', 
+                        getContactName(row.currentCm3Id), 
                         row.id, 
                         'currentCm3Id',
                         undefined,
@@ -371,7 +315,7 @@ export default function SpreadsheetView() {
                     </TableCell>
                     <TableCell>
                       {renderEditableCell(
-                        getContactName(row.framingContactId) || '', 
+                        getContactName(row.framingContactId), 
                         row.id, 
                         'framingContactId', 
                         row.rangeId,
@@ -382,7 +326,7 @@ export default function SpreadsheetView() {
                     </TableCell>
                     <TableCell>
                       {renderEditableCell(
-                        getContactName(row.concreteContactId) || '', 
+                        getContactName(row.concreteContactId), 
                         row.id, 
                         'concreteContactId', 
                         row.rangeId,
@@ -393,7 +337,7 @@ export default function SpreadsheetView() {
                     </TableCell>
                     <TableCell>
                       {renderEditableCell(
-                        getContactName(row.drywallContactId) || '', 
+                        getContactName(row.drywallContactId), 
                         row.id, 
                         'drywallContactId', 
                         row.rangeId,
@@ -404,7 +348,7 @@ export default function SpreadsheetView() {
                     </TableCell>
                     <TableCell>
                       {renderEditableCell(
-                        getContactName(row.trimCarpenterContactId) || '', 
+                        getContactName(row.trimCarpenterContactId), 
                         row.id, 
                         'trimCarpenterContactId', 
                         row.rangeId,
