@@ -27,8 +27,20 @@ export default function Dashboard() {
     queryFn: () => 
       fetch(`/api/dashboard/jobs-grid?startDate=${currentWeek.start}&endDate=${currentWeek.end}`)
         .then(res => res.json()),
-    refetchInterval: 300000, // Refresh every 5 minutes
+    refetchInterval: 1200000, // Refresh every 20 minutes (matches server cache)
   });
+
+  // Function to force refresh with cache clearing
+  const forceRefresh = async () => {
+    try {
+      const response = await fetch(`/api/dashboard/jobs-grid?startDate=${currentWeek.start}&endDate=${currentWeek.end}&forceRefresh=true`);
+      const data = await response.json();
+      // Manually update the query cache with fresh data
+      refetchJobs();
+    } catch (error) {
+      console.error('Failed to force refresh:', error);
+    }
+  };
 
   const formatDate = (dateStr: string) => {
     // Parse date string directly without timezone conversion to avoid offset issues
@@ -148,9 +160,9 @@ export default function Dashboard() {
             </p>
           </div>
           <div className="flex items-center gap-2 sm:gap-3">
-            <Button variant="outline" size="sm" onClick={() => refetchJobs()}>
+            <Button variant="outline" size="sm" onClick={forceRefresh}>
               <RefreshCw className="h-4 w-4 sm:mr-2" />
-              <span className="hidden sm:inline">Refresh</span>
+              <span className="hidden sm:inline">Force Refresh</span>
             </Button>
             <div className="flex items-center gap-1">
               <Button variant="outline" size="sm" onClick={() => navigateWeek('prev')}>
@@ -176,6 +188,11 @@ export default function Dashboard() {
           <Badge variant="outline" className="text-xs sm:text-sm">
             {crews.length} Active Crews
           </Badge>
+          {jobsGrid?.cacheStats && (
+            <Badge variant="secondary" className="text-xs sm:text-sm">
+              {jobsGrid.cacheStats.totalJobs} Jobs Cached
+            </Badge>
+          )}
         </div>
       </div>
 

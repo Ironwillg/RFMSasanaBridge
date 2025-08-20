@@ -67,10 +67,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
 
 
-  // Enhanced dashboard jobs grid with detailed job information
+  // Enhanced dashboard jobs grid with caching optimization
   app.get("/api/dashboard/jobs-grid", async (req, res) => {
     try {
-      const { startDate, endDate } = req.query;
+      const { startDate, endDate, forceRefresh } = req.query;
+      const shouldForceRefresh = forceRefresh === 'true';
       
       // Default to current week if no dates provided
       const today = new Date();
@@ -78,40 +79,85 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const defaultEnd = (typeof endDate === 'string' ? endDate : null) || new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
 
       const { RFMSApiService } = await import("./services/rfmsApi");
+      const { jobsCache } = await import("./jobsCache");
+      
       const rfmsApi = new RFMSApiService(
         '171a09030c784fd895ef43789e36d1b3', 
         'store-c11555eaecc94c08b486567f9c6f01ec',
         "https://api.rfms.online"
       );
       
+      // Always get basic job list to check for changes
       const jobs = await rfmsApi.getScheduledJobs(defaultStart, defaultEnd);
       
       // Filter out jobs starting with "CG" (Indy branch)
       const filteredJobs = jobs.filter(job => 
         !job.description?.startsWith('CG') && 
         !job.jobType?.startsWith('CG')
-      );
+      ).slice(0, 50); // Limit to 50 for performance
 
-      // Enhance jobs with detailed information from Get Job API
-      const enhancedJobs = await Promise.all(
-        filteredJobs.slice(0, 50).map(async (job) => { // Limit to 50 for performance
+      // Cleanup removed jobs from cache
+      const currentJobIds = filteredJobs.map(job => Number(job.id));
+      jobsCache.cleanupRemovedJobs(currentJobIds);
+
+      // Determine which jobs need detailed API calls
+      const jobsNeedingDetails: any[] = [];
+      const enhancedJobs: any[] = [];
+
+      for (const job of filteredJobs) {
+        const crewName = (job as any).crewName?.trim() || (job as any).installer?.trim() || 'Unassigned';
+        const scheduledStart = job.scheduledDate;
+        
+        // Check cache for this job
+        const cachedJobData = jobsCache.getCachedJob(Number(job.id), scheduledStart, crewName);
+        
+        if (cachedJobData && !shouldForceRefresh && !jobsCache.shouldFullRefresh()) {
+          // Use cached data
+          enhancedJobs.push(cachedJobData);
+        } else {
+          // Need to fetch detailed data
+          jobsNeedingDetails.push(job);
+        }
+      }
+
+      // Fetch detailed data for jobs that need it
+      console.log(`Cache optimization: Using ${enhancedJobs.length} cached jobs, fetching details for ${jobsNeedingDetails.length} jobs`);
+      
+      const newlyEnhancedJobs = await Promise.all(
+        jobsNeedingDetails.map(async (job) => {
           try {
             const detailedJob = await rfmsApi.getJob(job.id.toString());
-            return { ...job, enhanced: detailedJob };
+            const enhanced = { ...job, enhanced: detailedJob };
+            
+            // Cache this enhanced job
+            const crewName = (job as any).crewName?.trim() || (job as any).installer?.trim() || 'Unassigned';
+            jobsCache.setCachedJob(Number(job.id), job.scheduledDate, crewName, enhanced);
+            
+            return enhanced;
           } catch (error) {
             console.log(`Could not enhance job ${job.id}:`, error);
-            // Return job with raw RFMS data structure preserved
+            // Cache the basic job data to avoid retry on next request
+            const crewName = (job as any).crewName?.trim() || (job as any).installer?.trim() || 'Unassigned';
+            jobsCache.setCachedJob(Number(job.id), job.scheduledDate, crewName, job);
             return job;
           }
         })
       );
+
+      // Combine cached and newly fetched jobs
+      const allEnhancedJobs = [...enhancedJobs, ...newlyEnhancedJobs];
+      
+      // Mark cache refresh if this was a full refresh
+      if (shouldForceRefresh || jobsCache.shouldFullRefresh()) {
+        jobsCache.markFullRefresh();
+      }
       
       // Get subdivisions and contacts for CM lookup
       const subdivisions = await storage.getSubdivisions();
       const contacts = await storage.getContacts();
       
       // Group enhanced jobs by crew and date
-      const jobsGrid = enhancedJobs.reduce((grid, job) => {
+      const jobsGrid = allEnhancedJobs.reduce((grid, job) => {
         const crewName = (job as any).crewName?.trim() || job.installer?.trim() || 'Unassigned';
         const date = job.scheduledDate;
         
@@ -229,7 +275,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         dates,
         crews: Object.keys(jobsGrid).sort(),
         jobsGrid,
-        totalJobs: enhancedJobs.length,
+        totalJobs: allEnhancedJobs.length,
+        cacheStats: jobsCache.getCacheStats(),
         filteredOut: jobs.length - filteredJobs.length
       });
     } catch (error) {
@@ -237,6 +284,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({ 
         error: error instanceof Error ? error.message : "Failed to fetch jobs grid" 
       });
+    }
+  });
+
+  // Cache management endpoints
+  app.get("/api/dashboard/cache-status", async (req, res) => {
+    try {
+      const { jobsCache } = await import("./jobsCache");
+      res.json(jobsCache.getCacheStats());
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to get cache status' });
+    }
+  });
+
+  app.post("/api/dashboard/clear-cache", async (req, res) => {
+    try {
+      const { jobsCache } = await import("./jobsCache");
+      jobsCache.clearCache();
+      res.json({ success: true, message: 'Cache cleared successfully' });
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to clear cache' });
     }
   });
 
