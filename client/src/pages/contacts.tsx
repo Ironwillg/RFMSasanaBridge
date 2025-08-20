@@ -68,15 +68,17 @@ export default function ContactsPage() {
   const updateContactMutation = useMutation({
     mutationFn: ({ id, ...data }: ContactFormData & { id: string }) =>
       apiRequest(`/api/contacts/${id}`, "PUT", data),
-    onSuccess: () => {
+    onSuccess: (data) => {
+      console.log("Contact update successful:", data);
       queryClient.invalidateQueries({ queryKey: ["/api/contacts"] });
       setIsDialogOpen(false);
       setEditingContact(null);
       form.reset();
-      toast({ title: "Contact updated successfully" });
+      toast({ title: "Contact updated successfully", description: `Updated contact: ${data.name}` });
     },
-    onError: () => {
-      toast({ title: "Failed to update contact", variant: "destructive" });
+    onError: (error) => {
+      console.error("Contact update failed:", error);
+      toast({ title: "Failed to update contact", variant: "destructive", description: String(error) });
     },
   });
 
@@ -84,11 +86,13 @@ export default function ContactsPage() {
   const deleteContactMutation = useMutation({
     mutationFn: (id: string) => apiRequest(`/api/contacts/${id}`, "DELETE"),
     onSuccess: () => {
+      console.log("Contact deletion successful");
       queryClient.invalidateQueries({ queryKey: ["/api/contacts"] });
-      toast({ title: "Contact deleted successfully" });
+      toast({ title: "Contact deleted successfully", description: "Contact has been removed from the system" });
     },
-    onError: () => {
-      toast({ title: "Failed to delete contact", variant: "destructive" });
+    onError: (error) => {
+      console.error("Contact deletion failed:", error);
+      toast({ title: "Failed to delete contact", variant: "destructive", description: String(error) });
     },
   });
 
