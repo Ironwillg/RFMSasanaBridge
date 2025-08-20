@@ -170,7 +170,7 @@ export default function SubdivisionsPage() {
     if (data.isAddingProductType && data.productTypeName && editingSubdivision) {
       try {
         // Create the new product type first
-        const newProductType = await apiRequest("POST", "/api/product-types", {
+        const newProductType: any = await apiRequest("POST", "/api/product-types", {
           name: data.productTypeName,
           description: `Product type for ${editingSubdivision.name}`
         });
@@ -500,7 +500,7 @@ export default function SubdivisionsPage() {
             </Button>
           </DialogTrigger>
           <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-            <DialogHeader className="sticky top-0 bg-white z-10 pb-4 border-b">
+            <DialogHeader className="sticky top-0 bg-white z-50 pb-4 border-b shadow-sm">
               <DialogTitle className="text-lg">
                 {editingSubdivision ? 
                   (form.getValues("productTypeName") ? 
@@ -873,6 +873,8 @@ export default function SubdivisionsPage() {
                             // Enable product type editing mode
                             form.setValue("productTypeName", "");
                             form.setValue("isAddingProductType", true);
+                            // Force re-render to show the input field
+                            form.trigger();
                           }}
                         >
                           <Plus className="h-4 w-4 mr-1" />
@@ -1188,7 +1190,7 @@ export default function SubdivisionsPage() {
                               variant="outline"
                               size="sm"
                               onClick={() => {
-                                openEditDialog(row.id, false, null, true); // Add isAddingProductType flag
+                                openEditDialog(row.id, false, undefined, true); // Add isAddingProductType flag
                               }}
                               className="h-7 w-7 p-0 text-blue-600 hover:text-blue-700"
                               title="Add Product Line"

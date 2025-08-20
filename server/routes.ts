@@ -483,7 +483,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         console.error("Validation errors:", error.errors);
         res.status(400).json({ error: 'Invalid input', details: error.errors });
       } else {
-        res.status(500).json({ error: 'Failed to update subdivision', details: error.message });
+        res.status(500).json({ error: 'Failed to update subdivision', details: error instanceof Error ? error.message : String(error) });
       }
     }
   });
@@ -491,15 +491,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.delete("/api/subdivisions/:id", async (req, res) => {
     try {
       const { id } = req.params;
+      console.log(`Attempting to delete subdivision: ${id}`);
+      
+      // First, delete related product ranges
+      try {
+        await storage.deleteSubdivisionProductRangesBySubdivisionId(id);
+        console.log(`Deleted product ranges for subdivision: ${id}`);
+      } catch (rangeError) {
+        console.log(`No product ranges to delete for subdivision: ${id}`, rangeError);
+        // Continue with subdivision deletion even if there are no ranges
+      }
+      
       const deleted = await storage.deleteSubdivision(id);
       
       if (!deleted) {
         return res.status(404).json({ error: 'Subdivision not found' });
       }
       
+      console.log(`Successfully deleted subdivision: ${id}`);
       res.status(204).send();
     } catch (error) {
-      res.status(500).json({ error: 'Failed to delete subdivision' });
+      console.error(`Failed to delete subdivision ${req.params.id}:`, error);
+      res.status(500).json({ 
+        error: 'Failed to delete subdivision', 
+        details: error instanceof Error ? error.message : String(error) 
+      });
     }
   });
 
@@ -911,7 +927,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/subdivision-product-ranges", async (req, res) => {
     try {
       const subdivisionId = req.query.subdivisionId as string | undefined;
-      const ranges = await storage.getSubdivisionProductRanges(subdivisionId);
+      const ranges = subdivisionId ? 
+        await storage.getSubdivisionProductRanges(subdivisionId) : 
+        await storage.getAllSubdivisionProductRanges();
       res.json(ranges);
     } catch (error) {
       console.error("Error fetching subdivision product ranges:", error);

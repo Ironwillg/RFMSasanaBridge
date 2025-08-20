@@ -598,6 +598,13 @@ export class DatabaseStorage implements IStorage {
     return (result.rowCount || 0) > 0;
   }
 
+  async deleteSubdivisionProductRangesBySubdivisionId(subdivisionId: string): Promise<boolean> {
+    const result = await db.delete(subdivisionProductRanges)
+      .where(eq(subdivisionProductRanges.subdivisionId, subdivisionId));
+    console.log(`Deleted ${result.rowCount || 0} product ranges for subdivision ${subdivisionId}`);
+    return (result.rowCount || 0) > 0;
+  }
+
   // Change Log
   async getChangeLog(limit: number = 100): Promise<ChangeLog[]> {
     return await db.select()
