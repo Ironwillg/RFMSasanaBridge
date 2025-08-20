@@ -48,6 +48,8 @@ Design preferences: Responsive navigation that works well on mobile devices
 - **Improved density**: Optimized column widths and visual spacing for maximum information display
 - **Combined product type and ranges**: Merged product type and lot ranges into single column for better horizontal space utilization
 - **Updated CM categories**: Renamed CM1 to "Finish CM", CM2 to "Framing CM", CM3 remains "CM3" for clearer role identification
+- **Added trade contact fields**: Implemented concrete, framing, drywall, plumber, and HVAC contact assignments using same dropdown interface as CMs
+- **Enhanced contact display**: Trade contacts show as green badges alongside blue CM badges in the Contacts column for comprehensive project team visibility
 
 ## System Architecture
 
