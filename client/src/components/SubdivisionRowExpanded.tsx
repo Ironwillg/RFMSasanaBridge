@@ -199,7 +199,7 @@ export default function SubdivisionRowExpanded({ subdivision, contacts }: Subdiv
                 Add Range
               </Button>
             </DialogTrigger>
-            <DialogContent>
+            <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
               <DialogHeader>
                 <DialogTitle>
                   {editingRange ? "Edit Product Range" : "Add Product Range"}
@@ -382,7 +382,7 @@ export default function SubdivisionRowExpanded({ subdivision, contacts }: Subdiv
                 Manage Trades
               </Button>
             </DialogTrigger>
-            <DialogContent className="max-w-2xl">
+            <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
               <DialogHeader>
                 <DialogTitle>Trade Contact Assignments</DialogTitle>
               </DialogHeader>

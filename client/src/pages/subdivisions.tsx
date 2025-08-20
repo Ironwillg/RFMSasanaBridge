@@ -210,7 +210,7 @@ export default function SubdivisionsPage() {
               Add Subdivision
             </Button>
           </DialogTrigger>
-          <DialogContent className="max-w-md">
+          <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>
                 {editingSubdivision ? "Edit Subdivision" : "Create New Subdivision"}
