@@ -46,6 +46,8 @@ Design preferences: Responsive navigation that works well on mobile devices
 - **Visual status indication**: Removed status column, inactive rows now show with grayed background for space efficiency
 - **Separated CM and ranges**: Construction managers and lot ranges in dedicated columns with smaller font for lot ranges
 - **Improved density**: Optimized column widths and visual spacing for maximum information display
+- **Combined product type and ranges**: Merged product type and lot ranges into single column for better horizontal space utilization
+- **Updated CM categories**: Renamed CM1 to "Finish CM", CM2 to "Framing CM", CM3 remains "CM3" for clearer role identification
 
 ## System Architecture
 

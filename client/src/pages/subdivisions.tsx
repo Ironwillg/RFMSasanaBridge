@@ -561,11 +561,11 @@ export default function SubdivisionsPage() {
                     name="currentCm1Id"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Current CM 1</FormLabel>
+                        <FormLabel>Finish CM</FormLabel>
                         <FormControl>
                           <Select onValueChange={(value) => field.onChange(value === "none" ? "" : value)} value={field.value || "none"}>
                             <SelectTrigger>
-                              <SelectValue placeholder="Select CM 1" />
+                              <SelectValue placeholder="Select Finish CM" />
                             </SelectTrigger>
                             <SelectContent>
                               <SelectItem value="none">None</SelectItem>
@@ -587,11 +587,11 @@ export default function SubdivisionsPage() {
                     name="currentCm2Id"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Current CM 2</FormLabel>
+                        <FormLabel>Framing CM</FormLabel>
                         <FormControl>
                           <Select onValueChange={(value) => field.onChange(value === "none" ? "" : value)} value={field.value || "none"}>
                             <SelectTrigger>
-                              <SelectValue placeholder="Select CM 2" />
+                              <SelectValue placeholder="Select Framing CM" />
                             </SelectTrigger>
                             <SelectContent>
                               <SelectItem value="none">None</SelectItem>
@@ -615,11 +615,11 @@ export default function SubdivisionsPage() {
                     name="currentCm3Id"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Current CM 3</FormLabel>
+                        <FormLabel>CM3</FormLabel>
                         <FormControl>
                           <Select onValueChange={(value) => field.onChange(value === "none" ? "" : value)} value={field.value || "none"}>
                             <SelectTrigger>
-                              <SelectValue placeholder="Select CM 3" />
+                              <SelectValue placeholder="Select CM3" />
                             </SelectTrigger>
                             <SelectContent>
                               <SelectItem value="none">None</SelectItem>
@@ -909,8 +909,8 @@ export default function SubdivisionsPage() {
                             )
                           ) : (
                             [
-                              { id: row.currentCm1Id, label: "CM1" },
-                              { id: row.currentCm2Id, label: "CM2" },
+                              { id: row.currentCm1Id, label: "Finish CM" },
+                              { id: row.currentCm2Id, label: "Framing CM" },
                               { id: row.currentCm3Id, label: "CM3" }
                             ].map(({ id, label }) => {
                               const name = getContactName(id);
