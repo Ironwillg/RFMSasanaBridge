@@ -14,6 +14,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { insertSubdivisionSchema, type Subdivision, type Company, type Contact } from "@shared/schema";
 import SubdivisionRowExpanded from "@/components/SubdivisionRowExpanded";
 import ProductRangeManager from "@/components/ProductRangeManager";
+import SpreadsheetView from "@/components/SpreadsheetView";
 import { z } from "zod";
 import { Pencil, Trash2, Plus, MapPin, Building, Home, Search, ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
@@ -60,6 +61,7 @@ function ProductLinesDisplay({ subdivisionId }: { subdivisionId: string }) {
 export default function SubdivisionsPage() {
   const [editingSubdivision, setEditingSubdivision] = useState<Subdivision | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [viewMode, setViewMode] = useState<'cards' | 'spreadsheet'>('spreadsheet');
 
   
   // Sorting and filtering state
@@ -377,6 +379,10 @@ export default function SubdivisionsPage() {
     );
   }
 
+  if (viewMode === 'spreadsheet') {
+    return <SpreadsheetView />;
+  }
+
   return (
     <div className="container mx-auto py-6 space-y-6">
       <div className="flex items-center justify-between">
@@ -384,6 +390,25 @@ export default function SubdivisionsPage() {
           <Building className="h-6 w-6" />
           <h1 className="text-2xl font-bold">Subdivision Management</h1>
         </div>
+        <div className="flex items-center gap-2">
+          <div className="flex rounded-md border">
+            <Button
+              variant={viewMode === 'cards' ? 'default' : 'ghost'}
+              size="sm"
+              onClick={() => setViewMode('cards')}
+            >
+              Cards
+            </Button>
+            <Button
+              variant={viewMode === 'spreadsheet' ? 'default' : 'ghost'}
+              size="sm"
+              onClick={() => setViewMode('spreadsheet')}
+            >
+              Spreadsheet
+            </Button>
+          </div>
+        </div>
+
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogTrigger asChild>
             <Button onClick={openCreateDialog}>
