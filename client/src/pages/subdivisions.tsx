@@ -798,26 +798,26 @@ export default function SubdivisionsPage() {
         <CardContent>
           <Table>
             <TableHeader>
-              <TableRow>
-                <TableHead className="w-[30px]">Type</TableHead>
-                <TableHead>
+              <TableRow className="text-xs">
+                <TableHead className="w-[40px] p-2">Type</TableHead>
+                <TableHead className="w-[140px] p-2">
                   <Button 
                     variant="ghost" 
                     onClick={() => handleSort('name')}
-                    className="h-auto p-0 font-medium hover:bg-transparent"
+                    className="h-auto p-0 font-medium hover:bg-transparent text-xs"
                   >
                     <div className="flex items-center gap-1">
-                      Subdivision Name
+                      Subdivision
                       {getSortIcon('name')}
                     </div>
                   </Button>
                 </TableHead>
-                <TableHead>Product Type</TableHead>
-                <TableHead>
+                <TableHead className="w-[100px] p-2">Product Type</TableHead>
+                <TableHead className="w-[60px] p-2">
                   <Button 
                     variant="ghost" 
                     onClick={() => handleSort('code')}
-                    className="h-auto p-0 font-medium hover:bg-transparent"
+                    className="h-auto p-0 font-medium hover:bg-transparent text-xs"
                   >
                     <div className="flex items-center gap-1">
                       Code
@@ -825,11 +825,11 @@ export default function SubdivisionsPage() {
                     </div>
                   </Button>
                 </TableHead>
-                <TableHead>
+                <TableHead className="w-[120px] p-2">
                   <Button 
                     variant="ghost" 
                     onClick={() => handleSort('company')}
-                    className="h-auto p-0 font-medium hover:bg-transparent"
+                    className="h-auto p-0 font-medium hover:bg-transparent text-xs"
                   >
                     <div className="flex items-center gap-1">
                       Company
@@ -837,11 +837,11 @@ export default function SubdivisionsPage() {
                     </div>
                   </Button>
                 </TableHead>
-                <TableHead>
+                <TableHead className="w-[80px] p-2">
                   <Button 
                     variant="ghost" 
                     onClick={() => handleSort('town')}
-                    className="h-auto p-0 font-medium hover:bg-transparent"
+                    className="h-auto p-0 font-medium hover:bg-transparent text-xs"
                   >
                     <div className="flex items-center gap-1">
                       Town
@@ -849,14 +849,13 @@ export default function SubdivisionsPage() {
                     </div>
                   </Button>
                 </TableHead>
-                <TableHead>CM & Trades</TableHead>
-                <TableHead>Lot Range</TableHead>
-                <TableHead>Asana Project</TableHead>
-                <TableHead>
+                <TableHead className="w-[140px] p-2">CM & Ranges</TableHead>
+                <TableHead className="w-[100px] p-2">Asana</TableHead>
+                <TableHead className="w-[70px] p-2">
                   <Button 
                     variant="ghost" 
                     onClick={() => handleSort('isActive')}
-                    className="h-auto p-0 font-medium hover:bg-transparent"
+                    className="h-auto p-0 font-medium hover:bg-transparent text-xs"
                   >
                     <div className="flex items-center gap-1">
                       Status
@@ -864,151 +863,123 @@ export default function SubdivisionsPage() {
                     </div>
                   </Button>
                 </TableHead>
-                <TableHead>Actions</TableHead>
+                <TableHead className="w-[80px] p-2">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {filteredAndSortedRows.map((row: any, index: number) => {
                 return (
-                  <TableRow key={`${row.id}-${row.productType || 'base'}-${index}`}>
-                      <TableCell className="w-[30px]">
+                  <TableRow key={`${row.id}-${row.productType || 'base'}-${index}`} className="h-12">
+                      <TableCell className="w-[40px] p-2">
                         {row.isProductLine ? (
-                          <div className="h-4 w-4 bg-purple-200 rounded-sm flex items-center justify-center text-xs font-bold text-purple-800">
+                          <div className="h-3 w-3 bg-purple-200 rounded-sm flex items-center justify-center text-xs font-bold text-purple-800">
                             P
                           </div>
                         ) : (
-                          <Home className="h-4 w-4 text-muted-foreground" />
+                          <Home className="h-3 w-3 text-muted-foreground" />
                         )}
                       </TableCell>
-                      <TableCell className="font-medium">{row.name}</TableCell>
-                      <TableCell>
+                      <TableCell className="w-[140px] p-2 font-medium text-sm">{row.name}</TableCell>
+                      <TableCell className="w-[100px] p-2">
                         {row.isProductLine ? (
-                          <Badge variant="secondary" className="bg-purple-100 text-purple-800">
+                          <Badge variant="secondary" className="bg-purple-100 text-purple-800 text-xs px-1.5 py-0.5">
                             {row.productType}
                           </Badge>
                         ) : (
-                          <span className="text-muted-foreground text-sm">—</span>
+                          <span className="text-muted-foreground text-xs">—</span>
                         )}
                       </TableCell>
-                      <TableCell>
-                        <Badge variant="outline">{row.code}</Badge>
+                      <TableCell className="w-[60px] p-2">
+                        <Badge variant="outline" className="text-xs px-1.5 py-0.5">{row.code}</Badge>
                       </TableCell>
-                      <TableCell>{getCompanyName(row.companyId)}</TableCell>
-                      <TableCell>
+                      <TableCell className="w-[120px] p-2 text-sm truncate">{getCompanyName(row.companyId)}</TableCell>
+                      <TableCell className="w-[80px] p-2">
                         {row.town && (
-                          <div className="flex items-center gap-1">
-                            <MapPin className="h-3 w-3" />
-                            {row.town}
+                          <div className="flex items-center gap-1 text-xs">
+                            <MapPin className="h-2.5 w-2.5" />
+                            <span className="truncate">{row.town}</span>
                           </div>
                         )}
                       </TableCell>
-                      <TableCell>
+                      <TableCell className="w-[140px] p-2">
                         <div className="text-xs space-y-1">
-                          {/* Show CMs for this product line */}
-                          <div className="flex flex-wrap gap-1">
-                            {row.isProductLine ? (
-                              row.constructionManagerId ? (
-                                // Single CM for all ranges
-                                <span className="inline-flex items-center gap-0.5 bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded text-xs font-medium">
-                                  CM: {getContactName(row.constructionManagerId)?.split(' ')[0] || 'Unknown'}
-                                </span>
-                              ) : (
-                                // Multiple CMs for different ranges
-                                [...new Set(row.constructionManagerIds.filter(Boolean))].map((cmId: string, index: number) => (
-                                  <span key={`${cmId}-${index}`} className="inline-flex items-center gap-0.5 bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded text-xs font-medium">
-                                    CM: {getContactName(cmId)?.split(' ')[0] || 'Unknown'}
+                          {/* CMs and Ranges in single line */}
+                          {row.isProductLine ? (
+                            <div className="space-y-1">
+                              <div className="flex flex-wrap gap-1">
+                                {row.constructionManagerId ? (
+                                  <span className="inline-flex items-center bg-blue-100 text-blue-800 px-1 py-0.5 rounded text-xs">
+                                    CM: {getContactName(row.constructionManagerId)?.split(' ')[0] || 'Unknown'}
                                   </span>
-                                ))
-                              )
-                            ) : (
-                              // Show subdivision-level CMs for non-product lines
-                              [
+                                ) : (
+                                  Array.from(new Set(row.constructionManagerIds.filter(Boolean))).map((cmId: string, index: number) => (
+                                    <span key={`${cmId}-${index}`} className="inline-flex items-center bg-blue-100 text-blue-800 px-1 py-0.5 rounded text-xs">
+                                      {getContactName(cmId)?.split(' ')[0] || 'Unknown'}
+                                    </span>
+                                  ))
+                                )}
+                              </div>
+                              <div className="flex flex-wrap gap-1">
+                                {row.lotRanges.map((range: string, index: number) => (
+                                  <span key={`${range}-${index}`} className="inline-flex items-center bg-purple-100 text-purple-800 px-1 py-0.5 rounded text-xs">
+                                    {range}
+                                  </span>
+                                ))}
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="flex flex-wrap gap-1">
+                              {[
                                 { id: row.currentCm1Id, label: "CM1" },
                                 { id: row.currentCm2Id, label: "CM2" },
-                                { id: row.currentCm3Id, label: "CM3" },
-                                { id: row.prewalkTechnicianId, label: "PW" }
+                                { id: row.currentCm3Id, label: "CM3" }
                               ].map(({ id, label }) => {
                                 const name = getContactName(id);
                                 return name ? (
-                                  <span key={label} className="inline-flex items-center gap-0.5 bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded text-xs">
+                                  <span key={label} className="inline-flex items-center bg-blue-100 text-blue-800 px-1 py-0.5 rounded text-xs">
                                     {label}: {name.split(' ')[0]}
                                   </span>
                                 ) : null;
-                              }).filter(Boolean)
-                            )}
-                          </div>
-                          
-                          {/* Trade assignments in compact format */}
-                          <div className="flex flex-wrap gap-1 pt-1">
-                            {[
-                              { id: row.concreteContactId, label: "Concrete", icon: "🏗️" },
-                              { id: row.framingContactId, label: "Frame", icon: "🔨" },
-                              { id: row.drywallContactId, label: "Drywall", icon: "🧱" },
-                              { id: row.plumbingContactId, label: "Plumb", icon: "🔧" },
-                              { id: row.hvacContactId, label: "HVAC", icon: "🌡️" },
-                              { id: row.trimCarpenterContactId, label: "Trim", icon: "✂️" }
-                            ].map(({ id, label, icon }) => {
-                              const name = getContactName(id);
-                              return name ? (
-                                <span key={label} className="inline-flex items-center gap-0.5 bg-green-100 text-green-800 px-1.5 py-0.5 rounded text-xs">
-                                  {icon} {name.split(' ')[0]}
-                                </span>
-                              ) : null;
-                            }).filter(Boolean)}
-                          </div>
-                          
-                          {/* Show message if no assignments */}
-                          {!row.constructionManagerId && (!row.constructionManagerIds || row.constructionManagerIds.length === 0) && ![row.currentCm1Id, row.currentCm2Id, row.currentCm3Id, row.prewalkTechnicianId, row.concreteContactId, row.framingContactId, row.drywallContactId, row.plumbingContactId, row.hvacContactId, row.trimCarpenterContactId].some(Boolean) && (
-                            <span className="text-muted-foreground text-xs">No assignments</span>
+                              }).filter(Boolean)}
+                            </div>
                           )}
                         </div>
                       </TableCell>
-                      <TableCell>
-                        {row.isProductLine ? (
-                          <div className="flex flex-wrap gap-1">
-                            {row.lotRanges.map((range: string, index: number) => (
-                              <span key={`${range}-${index}`} className="inline-flex items-center bg-purple-100 text-purple-800 px-2 py-1 rounded text-sm font-medium">
-                                {range}
-                              </span>
-                            ))}
-                          </div>
-                        ) : (
-                          <span className="text-muted-foreground text-xs">No product lines</span>
-                        )}
-                      </TableCell>
-                      <TableCell>
+                      <TableCell className="w-[100px] p-2">
                         {row.asanaProjectName ? (
-                          <div className="text-sm">
-                            <div className="font-medium">{row.asanaProjectName}</div>
-                            <div className="text-muted-foreground text-xs">
+                          <div className="text-xs">
+                            <div className="font-medium truncate">{row.asanaProjectName}</div>
+                            <div className="text-muted-foreground text-xs truncate">
                               {row.asanaProjectId}
                             </div>
                           </div>
                         ) : (
-                          <span className="text-muted-foreground">Not configured</span>
+                          <span className="text-muted-foreground text-xs">Not set</span>
                         )}
                       </TableCell>
-                      <TableCell>
-                        <Badge variant={row.isActive ? "default" : "secondary"}>
+                      <TableCell className="w-[70px] p-2">
+                        <Badge variant={row.isActive ? "default" : "secondary"} className="text-xs px-1.5 py-0.5">
                           {row.isActive ? "Active" : "Inactive"}
                         </Badge>
                       </TableCell>
-                      <TableCell>
-                        <div className="flex space-x-2">
+                      <TableCell className="w-[80px] p-2">
+                        <div className="flex space-x-1">
                           <Button
                             variant="outline"
                             size="sm"
                             onClick={() => openEditDialog(row.id, row.isProductLine, row.productType)}
+                            className="h-7 w-7 p-0"
                           >
-                            <Pencil className="h-4 w-4" />
+                            <Pencil className="h-3 w-3" />
                           </Button>
                           <Button
                             variant="outline"
                             size="sm"
                             onClick={() => deleteSubdivisionMutation.mutate(row.id)}
                             disabled={deleteSubdivisionMutation.isPending}
+                            className="h-7 w-7 p-0"
                           >
-                            <Trash2 className="h-4 w-4" />
+                            <Trash2 className="h-3 w-3" />
                           </Button>
                         </div>
                       </TableCell>

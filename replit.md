@@ -40,6 +40,9 @@ Design preferences: Responsive navigation that works well on mobile devices
 - **Separated columns**: Subdivision name and product type now display in distinct columns for better clarity
 - **Complete trade assignments**: Added CM and all trade contacts (concrete, framing, drywall, plumbing, HVAC, trim) per product range
 - **Expanded dialog functionality**: Edit dialog now includes subdivision-specific lot range management with trade assignments
+- **Product line editing**: Implemented ability to edit product type labels when clicking edit on product line rows
+- **Compressed table layout**: Optimized column widths, reduced padding, and consolidated information for better readability
+- **Simplified lot range management**: Single text field per subdivision for lot ranges like "1-68, 69-105, 142-176"
 
 ## System Architecture
 
