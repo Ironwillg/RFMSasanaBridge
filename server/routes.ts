@@ -486,10 +486,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Subdivision Product Ranges API
+  // Get all subdivision product ranges (for auto-expansion logic)
+  app.get("/api/subdivision-product-ranges", async (req, res) => {
+    try {
+      const ranges = await storage.getAllSubdivisionProductRanges();
+      res.json(ranges);
+    } catch (error) {
+      res.status(500).json({ 
+        error: 'Failed to fetch all subdivision product ranges', 
+        details: error instanceof Error ? error.message : String(error) 
+      });
+    }
+  });
+
   app.get("/api/subdivisions/:id/product-ranges", async (req, res) => {
     try {
       const { id } = req.params;
-      const ranges = await productTypeService.getSubdivisionProductRanges(id);
+      const ranges = await storage.getSubdivisionProductRanges(id);
       res.json(ranges);
     } catch (error) {
       res.status(500).json({ error: 'Failed to fetch subdivision product ranges' });

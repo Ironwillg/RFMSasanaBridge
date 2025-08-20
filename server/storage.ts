@@ -120,7 +120,8 @@ export interface IStorage {
   deleteProductType(id: string): Promise<boolean>;
 
   // Subdivision product ranges
-  getSubdivisionProductRanges(subdivisionId?: string): Promise<SubdivisionProductRange[]>;
+  getAllSubdivisionProductRanges(): Promise<SubdivisionProductRange[]>;
+  getSubdivisionProductRanges(subdivisionId: string): Promise<SubdivisionProductRange[]>;
   createSubdivisionProductRange(data: InsertSubdivisionProductRange): Promise<SubdivisionProductRange>;
   updateSubdivisionProductRange(id: string, data: Partial<InsertSubdivisionProductRange>): Promise<SubdivisionProductRange | null>;
   deleteSubdivisionProductRange(id: string): Promise<boolean>;
@@ -560,16 +561,19 @@ export class DatabaseStorage implements IStorage {
 
   async deleteProductType(id: string): Promise<boolean> {
     const result = await db.delete(productTypes).where(eq(productTypes.id, id));
-    return result.rowCount > 0;
+    return (result.rowCount || 0) > 0;
   }
 
   // Subdivision product ranges
-  async getSubdivisionProductRanges(subdivisionId?: string): Promise<SubdivisionProductRange[]> {
-    const query = db.select().from(subdivisionProductRanges);
-    if (subdivisionId) {
-      return await query.where(eq(subdivisionProductRanges.subdivisionId, subdivisionId));
-    }
-    return await query;
+  async getAllSubdivisionProductRanges(): Promise<SubdivisionProductRange[]> {
+    return await db.select().from(subdivisionProductRanges);
+  }
+
+  async getSubdivisionProductRanges(subdivisionId: string): Promise<SubdivisionProductRange[]> {
+    return await db
+      .select()
+      .from(subdivisionProductRanges)
+      .where(eq(subdivisionProductRanges.subdivisionId, subdivisionId));
   }
 
   async createSubdivisionProductRange(data: InsertSubdivisionProductRange): Promise<SubdivisionProductRange> {
@@ -591,7 +595,7 @@ export class DatabaseStorage implements IStorage {
 
   async deleteSubdivisionProductRange(id: string): Promise<boolean> {
     const result = await db.delete(subdivisionProductRanges).where(eq(subdivisionProductRanges.id, id));
-    return result.rowCount > 0;
+    return (result.rowCount || 0) > 0;
   }
 
   // Change Log

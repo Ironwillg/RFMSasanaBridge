@@ -12,7 +12,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { insertSubdivisionSchema, type Subdivision, type Company, type Contact } from "@shared/schema";
-import ProductRangeManager from "@/components/ProductRangeManager";
+import SubdivisionRowExpanded from "@/components/SubdivisionRowExpanded";
 import { z } from "zod";
 import { Pencil, Trash2, Plus, MapPin, Building, ChevronDown, ChevronRight, Home } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
@@ -28,6 +28,11 @@ export default function SubdivisionsPage() {
   const [editingSubdivision, setEditingSubdivision] = useState<Subdivision | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [expandedSubdivisions, setExpandedSubdivisions] = useState<Set<string>>(new Set());
+
+  // Fetch product ranges for all subdivisions to auto-expand those with ranges
+  const { data: allProductRanges = [] } = useQuery({
+    queryKey: ["/api/subdivision-product-ranges"],
+  });
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -54,6 +59,12 @@ export default function SubdivisionsPage() {
       currentCm2Id: "",
       currentCm3Id: "",
       prewalkTechnicianId: "",
+      concreteContactId: "",
+      framingContactId: "",
+      drywallContactId: "",
+      plumbingContactId: "",
+      hvacContactId: "",
+      trimCarpenterContactId: "",
       isActive: true,
     },
   });
@@ -538,11 +549,10 @@ export default function SubdivisionsPage() {
                     </TableRow>
                     {isExpanded && (
                       <TableRow>
-                        <TableCell colSpan={9} className="bg-muted/50 p-4">
-                          <ProductRangeManager
-                            subdivisionId={subdivision.id}
-                            subdivisionName={subdivision.name}
-                            contacts={contacts}
+                        <TableCell colSpan={9} className="p-0">
+                          <SubdivisionRowExpanded 
+                            subdivision={subdivision} 
+                            contacts={contacts} 
                           />
                         </TableCell>
                       </TableRow>

@@ -80,6 +80,13 @@ export const subdivisions = pgTable("subdivisions", {
   currentCm2Id: varchar("current_cm2_id").references(() => contacts.id),
   currentCm3Id: varchar("current_cm3_id").references(() => contacts.id),
   prewalkTechnicianId: varchar("prewalk_technician_id").references(() => contacts.id),
+  // Trade contact assignments - expanded to include all trades
+  concreteContactId: varchar("concrete_contact_id").references(() => contacts.id),
+  framingContactId: varchar("framing_contact_id").references(() => contacts.id),
+  drywallContactId: varchar("drywall_contact_id").references(() => contacts.id),
+  plumbingContactId: varchar("plumbing_contact_id").references(() => contacts.id),
+  hvacContactId: varchar("hvac_contact_id").references(() => contacts.id),
+  trimCarpenterContactId: varchar("trim_carpenter_contact_id").references(() => contacts.id),
   isActive: boolean("is_active").default(true),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
