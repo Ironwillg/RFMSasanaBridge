@@ -375,8 +375,29 @@ export class DatabaseStorage implements IStorage {
     const existing = await this.getSubdivision(id);
     if (!existing) return undefined;
 
+    console.log(`Updating subdivision: ${id} with data:`, updateData);
+    
+    // Convert empty strings to null for foreign key fields to prevent constraint violations
+    const cleanedData = {
+      ...updateData,
+      currentCm1Id: updateData.currentCm1Id === "" ? null : updateData.currentCm1Id,
+      currentCm2Id: updateData.currentCm2Id === "" ? null : updateData.currentCm2Id,
+      currentCm3Id: updateData.currentCm3Id === "" ? null : updateData.currentCm3Id,
+      prewalkTechnicianId: updateData.prewalkTechnicianId === "" ? null : updateData.prewalkTechnicianId,
+      concreteContactId: updateData.concreteContactId === "" ? null : updateData.concreteContactId,
+      framingContactId: updateData.framingContactId === "" ? null : updateData.framingContactId,
+      drywallContactId: updateData.drywallContactId === "" ? null : updateData.drywallContactId,
+      plumbingContactId: updateData.plumbingContactId === "" ? null : updateData.plumbingContactId,
+      hvacContactId: updateData.hvacContactId === "" ? null : updateData.hvacContactId,
+      trimCarpenterContactId: updateData.trimCarpenterContactId === "" ? null : updateData.trimCarpenterContactId,
+      companyId: updateData.companyId === "" ? null : updateData.companyId,
+      updatedAt: new Date()
+    };
+    
+    console.log(`Cleaned data (empty strings converted to null):`, cleanedData);
+
     const [updated] = await db.update(subdivisions)
-      .set({ ...updateData, updatedAt: new Date() })
+      .set(cleanedData)
       .where(eq(subdivisions.id, id))
       .returning();
     
@@ -420,8 +441,19 @@ export class DatabaseStorage implements IStorage {
     const existing = await this.getContact(id);
     if (!existing) return undefined;
 
+    console.log(`Updating contact: ${id} with data:`, updateData);
+    
+    // Convert empty strings to null for foreign key fields to prevent constraint violations
+    const cleanedData = {
+      ...updateData,
+      companyId: updateData.companyId === "" ? null : updateData.companyId,
+      updatedAt: new Date()
+    };
+    
+    console.log(`Cleaned contact data (empty strings converted to null):`, cleanedData);
+
     const [updated] = await db.update(contacts)
-      .set({ ...updateData, updatedAt: new Date() })
+      .set(cleanedData)
       .where(eq(contacts.id, id))
       .returning();
     

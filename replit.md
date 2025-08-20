@@ -30,14 +30,23 @@ Design preferences: Responsive navigation that works well on mobile devices
 - **Enhanced crew context**: Added crew names to summary rows for constant visual context when scrolling
 - **Code cleanup**: Removed redundant RFMS testing endpoints (/api/rfms/test-*) now that dashboard uses live data
 
-**2025-01-20**: Contact Deletion System Fixed + Subdivision Table Redesign
+**2025-01-20**: Contact & Subdivision Management System Completed
 - **CRITICAL FIX: Contact deletion now working**: Implemented comprehensive cascade deletion handling for contacts
   - Automatically removes contact references from all subdivision CM and trade fields (CM1-3, prewalk technician, concrete, framing, drywall, plumbing, HVAC, trim carpenter)
   - Cleans up subdivision product range construction manager assignments
   - Removes contact subdivision assignments
   - Prevents foreign key constraint violations that were blocking deletions
   - Added detailed logging for troubleshooting contact deletion issues
-- **Contact Management Enhanced**: Full CRUD operations now working properly with proper cleanup on deletion
+- **CRITICAL FIX: Subdivision updates now working**: Fixed foreign key constraint violations in subdivision updates
+  - Empty string contact IDs are now properly converted to null values before database operations
+  - Prevents "violates foreign key constraint" errors when clearing contact assignments
+  - Enhanced error messages show exact constraint violations for easier debugging
+  - Added comprehensive logging for subdivision update operations
+- **Enhanced Error Handling**: Implemented detailed error messages throughout the application
+  - All API mutations now show specific error details in toast notifications
+  - Console logging provides technical details for troubleshooting
+  - Fixed API request parameter order issues (url, method, data) across all mutations
+- **Contact & Subdivision Management**: Full CRUD operations now working properly with proper cleanup on deletion and updates
 
 **Previous Work - Subdivision Table Redesign - Product Line Grouping**
 - **Consolidated lot ranges**: Multiple lot ranges for same subdivision-product type now display in single row
