@@ -269,17 +269,17 @@ export default function Dashboard() {
                                   </a>
                                 )}
                                 
-                                {/* CM1 Information */}
-                                {job.cm1Name && (
-                                  <div className="text-blue-600 text-xs mt-1 font-medium bg-blue-50 px-1 rounded">
-                                    CM1: {job.cm1Name}
-                                  </div>
-                                )}
-                                
                                 {/* Job type and quantity details */}
                                 {(job.material && job.quantity) && (
                                   <div className="text-gray-600 text-xs mt-1 font-medium">
                                     {job.material} - {job.quantity} {job.units || 'SF'}
+                                  </div>
+                                )}
+                                
+                                {/* CM1 Information */}
+                                {job.cm1Name && (
+                                  <div className="text-blue-600 text-xs mt-1 font-medium bg-blue-50 px-1 rounded">
+                                    CM1: {job.cm1Name}
                                   </div>
                                 )}
                                 
