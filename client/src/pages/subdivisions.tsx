@@ -17,6 +17,7 @@ import { z } from "zod";
 import { Pencil, Trash2, Plus, MapPin, Building, ChevronDown, ChevronRight, Home } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
+import { useEffect } from "react";
 
 const subdivisionFormSchema = insertSubdivisionSchema.extend({
   id: z.string().optional(),
@@ -33,8 +34,24 @@ export default function SubdivisionsPage() {
   const { data: allProductRanges = [] } = useQuery({
     queryKey: ["/api/subdivision-product-ranges"],
   });
+
   const { toast } = useToast();
   const queryClient = useQueryClient();
+
+  // Fetch subdivisions data
+  const { data = [], isLoading } = useQuery({
+    queryKey: ["/api/subdivisions"],
+  });
+
+  // Auto-expand subdivisions that have product ranges
+  useEffect(() => {
+    if (allProductRanges.length > 0 && data && data.length > 0) {
+      const subdivisionsWithRanges = new Set(
+        allProductRanges.map((range: any) => range.subdivisionId)
+      );
+      setExpandedSubdivisions(subdivisionsWithRanges);
+    }
+  }, [allProductRanges, data]);
 
   const toggleExpanded = (subdivisionId: string) => {
     const newExpanded = new Set(expandedSubdivisions);
@@ -69,10 +86,9 @@ export default function SubdivisionsPage() {
     },
   });
 
-  // Fetch subdivisions
-  const { data: subdivisions = [], isLoading: subdivisionsLoading } = useQuery<Subdivision[]>({
-    queryKey: ["/api/subdivisions"],
-  });
+  // Use subdivisions data from above query
+  const subdivisions = data as Subdivision[];
+  const subdivisionsLoading = isLoading;
 
   // Fetch companies
   const { data: companies = [] } = useQuery<Company[]>({

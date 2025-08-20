@@ -395,14 +395,17 @@ export default function SubdivisionRowExpanded({ subdivision, contacts }: Subdiv
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel>Concrete</FormLabel>
-                          <Select onValueChange={field.onChange} value={field.value || ""}>
+                          <Select 
+                            onValueChange={(value) => field.onChange(value === "none" ? "" : value)} 
+                            value={field.value || "none"}
+                          >
                             <FormControl>
                               <SelectTrigger>
                                 <SelectValue placeholder="Select concrete contact" />
                               </SelectTrigger>
                             </FormControl>
                             <SelectContent>
-                              <SelectItem value="">None</SelectItem>
+                              <SelectItem value="none">None</SelectItem>
                               {contacts.map((contact) => (
                                 <SelectItem key={contact.id} value={contact.id}>
                                   {contact.name} ({contact.title})
@@ -420,14 +423,17 @@ export default function SubdivisionRowExpanded({ subdivision, contacts }: Subdiv
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel>Framing</FormLabel>
-                          <Select onValueChange={field.onChange} value={field.value || ""}>
+                          <Select 
+                            onValueChange={(value) => field.onChange(value === "none" ? "" : value)} 
+                            value={field.value || "none"}
+                          >
                             <FormControl>
                               <SelectTrigger>
                                 <SelectValue placeholder="Select framing contact" />
                               </SelectTrigger>
                             </FormControl>
                             <SelectContent>
-                              <SelectItem value="">None</SelectItem>
+                              <SelectItem value="none">None</SelectItem>
                               {contacts.map((contact) => (
                                 <SelectItem key={contact.id} value={contact.id}>
                                   {contact.name} ({contact.title})
@@ -445,14 +451,17 @@ export default function SubdivisionRowExpanded({ subdivision, contacts }: Subdiv
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel>Drywall</FormLabel>
-                          <Select onValueChange={field.onChange} value={field.value || ""}>
+                          <Select 
+                            onValueChange={(value) => field.onChange(value === "none" ? "" : value)} 
+                            value={field.value || "none"}
+                          >
                             <FormControl>
                               <SelectTrigger>
                                 <SelectValue placeholder="Select drywall contact" />
                               </SelectTrigger>
                             </FormControl>
                             <SelectContent>
-                              <SelectItem value="">None</SelectItem>
+                              <SelectItem value="none">None</SelectItem>
                               {contacts.map((contact) => (
                                 <SelectItem key={contact.id} value={contact.id}>
                                   {contact.name} ({contact.title})
@@ -470,14 +479,17 @@ export default function SubdivisionRowExpanded({ subdivision, contacts }: Subdiv
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel>Plumbing</FormLabel>
-                          <Select onValueChange={field.onChange} value={field.value || ""}>
+                          <Select 
+                            onValueChange={(value) => field.onChange(value === "none" ? "" : value)} 
+                            value={field.value || "none"}
+                          >
                             <FormControl>
                               <SelectTrigger>
                                 <SelectValue placeholder="Select plumbing contact" />
                               </SelectTrigger>
                             </FormControl>
                             <SelectContent>
-                              <SelectItem value="">None</SelectItem>
+                              <SelectItem value="none">None</SelectItem>
                               {contacts.map((contact) => (
                                 <SelectItem key={contact.id} value={contact.id}>
                                   {contact.name} ({contact.title})
@@ -495,14 +507,17 @@ export default function SubdivisionRowExpanded({ subdivision, contacts }: Subdiv
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel>HVAC</FormLabel>
-                          <Select onValueChange={field.onChange} value={field.value || ""}>
+                          <Select 
+                            onValueChange={(value) => field.onChange(value === "none" ? "" : value)} 
+                            value={field.value || "none"}
+                          >
                             <FormControl>
                               <SelectTrigger>
                                 <SelectValue placeholder="Select HVAC contact" />
                               </SelectTrigger>
                             </FormControl>
                             <SelectContent>
-                              <SelectItem value="">None</SelectItem>
+                              <SelectItem value="none">None</SelectItem>
                               {contacts.map((contact) => (
                                 <SelectItem key={contact.id} value={contact.id}>
                                   {contact.name} ({contact.title})
@@ -520,14 +535,17 @@ export default function SubdivisionRowExpanded({ subdivision, contacts }: Subdiv
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel>Trim Carpenter</FormLabel>
-                          <Select onValueChange={field.onChange} value={field.value || ""}>
+                          <Select 
+                            onValueChange={(value) => field.onChange(value === "none" ? "" : value)} 
+                            value={field.value || "none"}
+                          >
                             <FormControl>
                               <SelectTrigger>
                                 <SelectValue placeholder="Select trim carpenter contact" />
                               </SelectTrigger>
                             </FormControl>
                             <SelectContent>
-                              <SelectItem value="">None</SelectItem>
+                              <SelectItem value="none">None</SelectItem>
                               {contacts.map((contact) => (
                                 <SelectItem key={contact.id} value={contact.id}>
                                   {contact.name} ({contact.title})

@@ -106,6 +106,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         })
       );
       
+      // Get subdivisions and contacts for CM lookup
+      const subdivisions = await storage.getSubdivisions();
+      const contacts = await storage.getContacts();
+      
       // Group enhanced jobs by crew and date
       const jobsGrid = enhancedJobs.reduce((grid, job) => {
         const crewName = (job as any).crewName?.trim() || job.installer?.trim() || 'Unassigned';
@@ -164,6 +168,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const fullAddress = street || '';
         const cityStateZip = [city, state, zip].filter(Boolean).join(' ');
         
+        // Parse order number to find subdivision and CM1
+        const orderNumber = enhanced?.documentNumber || rawJob.documentNumber || rawJob.description || '';
+        let cm1Name: string | null = null;
+        let subdivisionMatch: any = null;
+        
+        if (orderNumber && orderNumber.length >= 7) {
+          // Extract subdivision code (characters 5-6 for 8-char format like P0123ABL)
+          const subdivisionCode = orderNumber.substring(5, 7).toUpperCase();
+          subdivisionMatch = subdivisions.find((sub: any) => sub.code === subdivisionCode);
+          
+          if (subdivisionMatch && subdivisionMatch.currentCm1Id) {
+            const cm1Contact = contacts.find((contact: any) => contact.id === subdivisionMatch.currentCm1Id);
+            cm1Name = cm1Contact?.name || null;
+          }
+        }
+
         const jobInfo = {
           jobId: rawJob.jobId || rawJob.id,
           jobName: jobName,
@@ -183,7 +203,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
           material: material,
           quantity: quantity,
           units: units,
-          jobType: jobName
+          jobType: jobName,
+          // Add subdivision and CM data
+          subdivisionCode: subdivisionMatch?.code || null,
+          subdivisionName: subdivisionMatch?.name || null,
+          cm1Name: cm1Name
         };
         
         grid[crewName][date].push(jobInfo);
