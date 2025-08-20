@@ -211,9 +211,14 @@ export default function Dashboard() {
                     {/* Job Rows */}
                     <tr className="border-b hover:bg-gray-50">
                       {/* Crew Name Column */}
-                      <td className="p-2 sm:p-3 font-medium text-xs sm:text-sm bg-white sticky left-0 border-r border-gray-300 z-10 shadow-sm">
-                        <div className="max-w-[140px] sm:max-w-[180px] truncate font-semibold text-gray-900" title={crew}>
-                          {crew}
+                      <td className="p-2 sm:p-3 font-medium text-xs bg-white sticky left-0 border-r border-gray-300 z-10 shadow-sm">
+                        <div className="max-w-[140px] sm:max-w-[180px] font-semibold text-gray-900 text-xs leading-tight" title={crew}>
+                          {crew.split(' ').map((word, i, arr) => (
+                            <span key={i}>
+                              {word}
+                              {i < arr.length - 1 && <br />}
+                            </span>
+                          ))}
                         </div>
                       </td>
 
@@ -276,10 +281,10 @@ export default function Dashboard() {
                                   </div>
                                 )}
                                 
-                                {/* CM1 Information */}
+                                {/* Construction Manager Information */}
                                 {job.cm1Name && (
                                   <div className="text-blue-600 text-xs mt-1 font-medium bg-blue-50 px-1 rounded">
-                                    CM1: {job.cm1Name}
+                                    CM: {job.cm1Name}
                                   </div>
                                 )}
                                 
@@ -300,10 +305,15 @@ export default function Dashboard() {
                     <tr key={`${crew}-summary`} className="border-b bg-blue-50 border-blue-100">
                       <td className="p-2 sm:p-3 text-xs font-bold text-blue-800 bg-blue-50 sticky left-0 border-r border-blue-200 z-10">
                         <div className="space-y-1">
-                          <div className="font-bold text-blue-900 text-sm truncate max-w-[140px] sm:max-w-[180px]" title={crew}>
-                            {crew}
+                          <div className="font-bold text-blue-900 text-xs leading-tight max-w-[140px] sm:max-w-[180px]" title={crew}>
+                            {crew.split(' ').map((word, i, arr) => (
+                              <span key={i}>
+                                {word}
+                                {i < arr.length - 1 && <br />}
+                              </span>
+                            ))}
                           </div>
-                          <div className="text-right font-bold text-blue-800">SUMMARY:</div>
+                          <div className="text-right font-bold text-blue-800 text-xs mt-1">SUMMARY:</div>
                         </div>
                       </td>
                       {dates.map((date: string) => {
@@ -313,8 +323,13 @@ export default function Dashboard() {
                           <td key={`${crew}-${date}-summary`} className="p-2 sm:p-3 bg-blue-50 border-blue-100">
                             {summary.length > 0 && (
                               <div className="text-xs font-semibold text-blue-800 space-y-1 border border-blue-200 rounded p-2 bg-white">
-                                <div className="text-xs text-blue-700 font-bold mb-1 border-b border-blue-100 pb-1 truncate" title={crew}>
-                                  {crew}
+                                <div className="text-xs text-blue-700 font-bold mb-1 border-b border-blue-100 pb-1 leading-tight" title={crew}>
+                                  {crew.split(' ').map((word, i, arr) => (
+                                    <span key={i}>
+                                      {word}
+                                      {i < arr.length - 1 && <br />}
+                                    </span>
+                                  ))}
                                 </div>
                                 {summary.map(item => (
                                   <div key={item.material} className="flex justify-between items-center">
