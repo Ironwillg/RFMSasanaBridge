@@ -14,7 +14,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { insertSubdivisionSchema, type Subdivision, type Company, type Contact } from "@shared/schema";
 import SubdivisionRowExpanded from "@/components/SubdivisionRowExpanded";
 import { z } from "zod";
-import { Pencil, Trash2, Plus, MapPin, Building, ChevronDown, ChevronRight, Home, Search, ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react";
+import { Pencil, Trash2, Plus, MapPin, Building, Home, Search, ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { useEffect } from "react";
@@ -28,10 +28,38 @@ type SubdivisionFormData = z.infer<typeof subdivisionFormSchema>;
 type SortField = 'name' | 'code' | 'town' | 'company' | 'isActive';
 type SortOrder = 'asc' | 'desc' | 'none';
 
+// Simple product lines display component
+function ProductLinesDisplay({ subdivisionId }: { subdivisionId: string }) {
+  const { data: ranges = [] } = useQuery({
+    queryKey: ["/api/subdivisions", subdivisionId, "product-ranges"],
+  });
+  
+  const { data: productTypes = [] } = useQuery({
+    queryKey: ["/api/product-types"],
+  });
+
+  if (ranges.length === 0) {
+    return <span className="text-muted-foreground text-xs">No product lines</span>;
+  }
+
+  return (
+    <div className="flex flex-wrap gap-1">
+      {ranges.map((range: any) => {
+        const productType = productTypes.find((pt: any) => pt.id === range.productTypeId);
+        return (
+          <span key={range.id} className="inline-flex items-center bg-purple-100 text-purple-800 px-1.5 py-0.5 rounded text-xs">
+            {productType?.name || 'Unknown'} ({range.startLot}-{range.endLot})
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
 export default function SubdivisionsPage() {
   const [editingSubdivision, setEditingSubdivision] = useState<Subdivision | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [expandedSubdivisions, setExpandedSubdivisions] = useState<Set<string>>(new Set());
+
   
   // Sorting and filtering state
   const [sortField, setSortField] = useState<SortField>('name');
@@ -40,10 +68,7 @@ export default function SubdivisionsPage() {
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
   const [companyFilter, setCompanyFilter] = useState<string>('all');
 
-  // Fetch product ranges for all subdivisions to auto-expand those with ranges
-  const { data: allProductRanges = [] } = useQuery({
-    queryKey: ["/api/subdivision-product-ranges"],
-  });
+
 
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -53,25 +78,7 @@ export default function SubdivisionsPage() {
     queryKey: ["/api/subdivisions"],
   });
 
-  // Auto-expand subdivisions that have product ranges
-  useEffect(() => {
-    if (allProductRanges.length > 0 && data && data.length > 0) {
-      const subdivisionsWithRanges = new Set(
-        allProductRanges.map((range: any) => range.subdivisionId)
-      );
-      setExpandedSubdivisions(subdivisionsWithRanges);
-    }
-  }, [allProductRanges, data]);
 
-  const toggleExpanded = (subdivisionId: string) => {
-    const newExpanded = new Set(expandedSubdivisions);
-    if (newExpanded.has(subdivisionId)) {
-      newExpanded.delete(subdivisionId);
-    } else {
-      newExpanded.add(subdivisionId);
-    }
-    setExpandedSubdivisions(newExpanded);
-  };
 
   const form = useForm<SubdivisionFormData>({
     resolver: zodResolver(subdivisionFormSchema),
@@ -633,7 +640,7 @@ export default function SubdivisionsPage() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="w-[30px]"></TableHead>
+                <TableHead className="w-[30px]">Type</TableHead>
                 <TableHead>
                   <Button 
                     variant="ghost" 
@@ -682,7 +689,8 @@ export default function SubdivisionsPage() {
                     </div>
                   </Button>
                 </TableHead>
-                <TableHead>Current CMs</TableHead>
+                <TableHead>CMs & Trades</TableHead>
+                <TableHead>Product Lines</TableHead>
                 <TableHead>Asana Project</TableHead>
                 <TableHead>
                   <Button 
@@ -701,23 +709,10 @@ export default function SubdivisionsPage() {
             </TableHeader>
             <TableBody>
               {filteredAndSortedSubdivisions.map((subdivision: Subdivision) => {
-                const isExpanded = expandedSubdivisions.has(subdivision.id);
                 return (
-                  <React.Fragment key={subdivision.id}>
-                    <TableRow>
-                      <TableCell>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => toggleExpanded(subdivision.id)}
-                          className="p-0 h-6 w-6"
-                        >
-                          {isExpanded ? (
-                            <ChevronDown className="h-4 w-4" />
-                          ) : (
-                            <ChevronRight className="h-4 w-4" />
-                          )}
-                        </Button>
+                  <TableRow key={subdivision.id}>
+                      <TableCell className="w-[30px]">
+                        <Home className="h-4 w-4 text-muted-foreground" />
                       </TableCell>
                       <TableCell className="font-medium">{subdivision.name}</TableCell>
                       <TableCell>
@@ -733,27 +728,50 @@ export default function SubdivisionsPage() {
                         )}
                       </TableCell>
                       <TableCell>
-                        <div className="text-sm space-y-1">
-                          {[
-                            { id: subdivision.currentCm1Id, label: "CM1" },
-                            { id: subdivision.currentCm2Id, label: "CM2" },
-                            { id: subdivision.currentCm3Id, label: "CM3" },
-                            { id: subdivision.prewalkTechnicianId, label: "Prewalk" }
-                          ].map(({ id, label }) => {
-                            const name = getContactName(id);
-                            return name ? (
-                              <div key={label} className="flex items-center gap-1">
-                                <Badge variant="secondary" className="text-xs">
-                                  {label}
-                                </Badge>
-                                <span className="text-xs">{name}</span>
-                              </div>
-                            ) : null;
-                          }).filter(Boolean)}
-                          {![subdivision.currentCm1Id, subdivision.currentCm2Id, subdivision.currentCm3Id, subdivision.prewalkTechnicianId].some(Boolean) && (
+                        <div className="text-xs space-y-1">
+                          {/* CMs in compact format */}
+                          <div className="flex flex-wrap gap-1">
+                            {[
+                              { id: subdivision.currentCm1Id, label: "CM1" },
+                              { id: subdivision.currentCm2Id, label: "CM2" },
+                              { id: subdivision.currentCm3Id, label: "CM3" },
+                              { id: subdivision.prewalkTechnicianId, label: "PW" }
+                            ].map(({ id, label }) => {
+                              const name = getContactName(id);
+                              return name ? (
+                                <span key={label} className="inline-flex items-center gap-0.5 bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded text-xs">
+                                  {label}: {name.split(' ')[0]}
+                                </span>
+                              ) : null;
+                            }).filter(Boolean)}
+                          </div>
+                          
+                          {/* Trade assignments in compact format */}
+                          <div className="flex flex-wrap gap-1 pt-1">
+                            {[
+                              { id: subdivision.concreteContactId, label: "Concrete", icon: "🏗️" },
+                              { id: subdivision.framingContactId, label: "Frame", icon: "🔨" },
+                              { id: subdivision.drywallContactId, label: "Drywall", icon: "🧱" },
+                              { id: subdivision.plumbingContactId, label: "Plumb", icon: "🔧" },
+                              { id: subdivision.hvacContactId, label: "HVAC", icon: "🌡️" },
+                              { id: subdivision.trimCarpenterContactId, label: "Trim", icon: "✂️" }
+                            ].map(({ id, label, icon }) => {
+                              const name = getContactName(id);
+                              return name ? (
+                                <span key={label} className="inline-flex items-center gap-0.5 bg-green-100 text-green-800 px-1.5 py-0.5 rounded text-xs">
+                                  {icon} {name.split(' ')[0]}
+                                </span>
+                              ) : null;
+                            }).filter(Boolean)}
+                          </div>
+                          
+                          {![subdivision.currentCm1Id, subdivision.currentCm2Id, subdivision.currentCm3Id, subdivision.prewalkTechnicianId, subdivision.concreteContactId, subdivision.framingContactId, subdivision.drywallContactId, subdivision.plumbingContactId, subdivision.hvacContactId, subdivision.trimCarpenterContactId].some(Boolean) && (
                             <span className="text-muted-foreground text-xs">No assignments</span>
                           )}
                         </div>
+                      </TableCell>
+                      <TableCell>
+                        <ProductLinesDisplay subdivisionId={subdivision.id} />
                       </TableCell>
                       <TableCell>
                         {subdivision.asanaProjectName ? (
@@ -792,17 +810,6 @@ export default function SubdivisionsPage() {
                         </div>
                       </TableCell>
                     </TableRow>
-                    {isExpanded && (
-                      <TableRow>
-                        <TableCell colSpan={9} className="p-0">
-                          <SubdivisionRowExpanded 
-                            subdivision={subdivision} 
-                            contacts={contacts} 
-                          />
-                        </TableCell>
-                      </TableRow>
-                    )}
-                  </React.Fragment>
                 );
               })}
             </TableBody>
