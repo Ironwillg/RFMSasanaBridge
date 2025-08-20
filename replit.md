@@ -36,6 +36,10 @@ Design preferences: Responsive navigation that works well on mobile devices
 - **Visual improvements**: Color-coded lot range badges, clear product line identification
 - **Preserved functionality**: All filtering, sorting, and CRUD operations maintained
 - **Space optimization**: Significantly reduced table height by eliminating duplicate subdivision-product entries
+- **Enhanced lot range editing**: Added comprehensive ProductRangeManager component to subdivision edit dialog
+- **Separated columns**: Subdivision name and product type now display in distinct columns for better clarity
+- **Complete trade assignments**: Added CM and all trade contacts (concrete, framing, drywall, plumbing, HVAC, trim) per product range
+- **Expanded dialog functionality**: Edit dialog now includes subdivision-specific lot range management with trade assignments
 
 ## System Architecture
 

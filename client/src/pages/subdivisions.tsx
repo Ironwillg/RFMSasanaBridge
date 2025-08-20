@@ -725,11 +725,12 @@ export default function SubdivisionsPage() {
                     className="h-auto p-0 font-medium hover:bg-transparent"
                   >
                     <div className="flex items-center gap-1">
-                      Name
+                      Subdivision Name
                       {getSortIcon('name')}
                     </div>
                   </Button>
                 </TableHead>
+                <TableHead>Product Type</TableHead>
                 <TableHead>
                   <Button 
                     variant="ghost" 
@@ -797,7 +798,16 @@ export default function SubdivisionsPage() {
                           <Home className="h-4 w-4 text-muted-foreground" />
                         )}
                       </TableCell>
-                      <TableCell className="font-medium">{row.displayName}</TableCell>
+                      <TableCell className="font-medium">{row.name}</TableCell>
+                      <TableCell>
+                        {row.isProductLine ? (
+                          <Badge variant="secondary" className="bg-purple-100 text-purple-800">
+                            {row.productType}
+                          </Badge>
+                        ) : (
+                          <span className="text-muted-foreground text-sm">—</span>
+                        )}
+                      </TableCell>
                       <TableCell>
                         <Badge variant="outline">{row.code}</Badge>
                       </TableCell>
