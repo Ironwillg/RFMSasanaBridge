@@ -102,6 +102,7 @@ export default function ProductRangeManager({
       apiRequest("POST", `/api/subdivisions/${subdivisionId}/product-ranges`, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/subdivisions", subdivisionId, "product-ranges"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/subdivision-product-ranges"] });
       setIsDialogOpen(false);
       setEditingRange(null);
       form.reset();
@@ -118,6 +119,7 @@ export default function ProductRangeManager({
       apiRequest("PUT", `/api/subdivision-product-ranges/${id}`, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/subdivisions", subdivisionId, "product-ranges"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/subdivision-product-ranges"] });
       setIsDialogOpen(false);
       setEditingRange(null);
       form.reset();
@@ -133,6 +135,7 @@ export default function ProductRangeManager({
     mutationFn: (id: string) => apiRequest("DELETE", `/api/subdivision-product-ranges/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/subdivisions", subdivisionId, "product-ranges"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/subdivision-product-ranges"] });
       toast({ title: "Product range deleted successfully" });
     },
     onError: () => {
@@ -356,7 +359,7 @@ export default function ProductRangeManager({
                 {(ranges as SubdivisionProductRange[]).map((range: SubdivisionProductRange) => (
                   <TableRow key={range.id}>
                     <TableCell className="font-medium">
-                      {getProductTypeName(range.productTypeId || null)}
+                      {getProductTypeName(range.productTypeId || "")}
                     </TableCell>
                     <TableCell>
                       {range.startLot} - {range.endLot}

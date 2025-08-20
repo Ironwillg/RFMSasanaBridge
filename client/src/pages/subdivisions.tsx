@@ -13,6 +13,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { insertSubdivisionSchema, type Subdivision, type Company, type Contact } from "@shared/schema";
 import SubdivisionRowExpanded from "@/components/SubdivisionRowExpanded";
+import ProductRangeManager from "@/components/ProductRangeManager";
 import { z } from "zod";
 import { Pencil, Trash2, Plus, MapPin, Building, Home, Search, ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
@@ -390,7 +391,7 @@ export default function SubdivisionsPage() {
               Add Subdivision
             </Button>
           </DialogTrigger>
-          <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
+          <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>
                 {editingSubdivision ? "Edit Subdivision" : "Create New Subdivision"}
@@ -607,6 +608,18 @@ export default function SubdivisionsPage() {
                     )}
                   />
                 </div>
+
+                {/* Product Range Management - Only show when editing existing subdivision */}
+                {editingSubdivision && (
+                  <div className="border-t pt-6 mt-6">
+                    <h3 className="text-lg font-semibold mb-4">Product Lines & Lot Ranges</h3>
+                    <ProductRangeManager 
+                      subdivisionId={editingSubdivision.id}
+                      subdivisionName={editingSubdivision.name}
+                      contacts={contacts}
+                    />
+                  </div>
+                )}
 
                 <div className="flex justify-end space-x-2">
                   <Button
