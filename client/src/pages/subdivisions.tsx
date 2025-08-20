@@ -118,8 +118,8 @@ export default function SubdivisionsPage() {
   const updateSubdivisionMutation = useMutation({
     mutationFn: ({ id, ...data }: SubdivisionFormData & { id: string }) =>
       apiRequest("PUT", `/api/subdivisions/${id}`, data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/subdivisions"] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["/api/subdivisions"] });
       setIsDialogOpen(false);
       setEditingSubdivision(null);
       form.reset();
@@ -160,7 +160,14 @@ export default function SubdivisionsPage() {
     }
   };
 
-  const openEditDialog = (subdivision: Subdivision) => {
+  const openEditDialog = (subdivisionId: string) => {
+    // Find the most up-to-date subdivision data from the current subdivisions array
+    const subdivision = subdivisions.find(s => s.id === subdivisionId);
+    if (!subdivision) {
+      console.error('Subdivision not found:', subdivisionId);
+      return;
+    }
+
     setEditingSubdivision(subdivision);
     form.reset({
       name: subdivision.name,
@@ -558,7 +565,7 @@ export default function SubdivisionsPage() {
                           <Button
                             variant="outline"
                             size="sm"
-                            onClick={() => openEditDialog(subdivision)}
+                            onClick={() => openEditDialog(subdivision.id)}
                           >
                             <Pencil className="h-4 w-4" />
                           </Button>
