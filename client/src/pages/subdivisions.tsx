@@ -256,21 +256,38 @@ export default function SubdivisionsPage() {
           isProductLine: false,
           displayName: subdivision.name,
           productType: null,
-          lotRange: null,
-          constructionManagerId: null
+          lotRanges: [],
+          constructionManagerIds: [],
+          rangeIds: []
         });
       } else {
-        // Show one row per product line
-        subdivisionRanges.forEach((range: any) => {
-          const productType = productTypes.find((pt: any) => pt.id === range.productTypeId);
+        // Group ranges by product type
+        const rangesByProductType = subdivisionRanges.reduce((acc: any, range: any) => {
+          const key = range.productTypeId;
+          if (!acc[key]) {
+            acc[key] = [];
+          }
+          acc[key].push(range);
+          return acc;
+        }, {});
+
+        // Create one row per product type with all ranges
+        Object.entries(rangesByProductType).forEach(([productTypeId, ranges]: [string, any]) => {
+          const productType = productTypes.find((pt: any) => pt.id === productTypeId);
+          const sortedRanges = ranges.sort((a: any, b: any) => a.startLot - b.startLot);
+          
           rows.push({
             ...subdivision,
             isProductLine: true,
             displayName: `${subdivision.name} - ${productType?.name || 'Unknown'}`,
             productType: productType?.name || 'Unknown',
-            lotRange: `${range.startLot}-${range.endLot}`,
-            constructionManagerId: range.constructionManagerId,
-            rangeId: range.id
+            lotRanges: sortedRanges.map((r: any) => `${r.startLot}-${r.endLot}`),
+            constructionManagerIds: sortedRanges.map((r: any) => r.constructionManagerId).filter(Boolean),
+            rangeIds: sortedRanges.map((r: any) => r.id),
+            // Use first range's CM if they're all the same, otherwise show multiple
+            constructionManagerId: sortedRanges.length === 1 ? sortedRanges[0].constructionManagerId : 
+              (new Set(sortedRanges.map((r: any) => r.constructionManagerId)).size === 1 ? 
+                sortedRanges[0].constructionManagerId : null)
           });
         });
       }
@@ -757,7 +774,7 @@ export default function SubdivisionsPage() {
             <TableBody>
               {filteredAndSortedRows.map((row: any, index: number) => {
                 return (
-                  <TableRow key={`${row.id}-${row.rangeId || 'base'}-${index}`}>
+                  <TableRow key={`${row.id}-${row.productType || 'base'}-${index}`}>
                       <TableCell className="w-[30px]">
                         {row.isProductLine ? (
                           <div className="h-4 w-4 bg-purple-200 rounded-sm flex items-center justify-center text-xs font-bold text-purple-800">
@@ -782,12 +799,22 @@ export default function SubdivisionsPage() {
                       </TableCell>
                       <TableCell>
                         <div className="text-xs space-y-1">
-                          {/* Show CM for this product line */}
+                          {/* Show CMs for this product line */}
                           <div className="flex flex-wrap gap-1">
-                            {row.isProductLine && row.constructionManagerId ? (
-                              <span className="inline-flex items-center gap-0.5 bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded text-xs font-medium">
-                                CM: {getContactName(row.constructionManagerId)?.split(' ')[0] || 'Unknown'}
-                              </span>
+                            {row.isProductLine ? (
+                              row.constructionManagerId ? (
+                                // Single CM for all ranges
+                                <span className="inline-flex items-center gap-0.5 bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded text-xs font-medium">
+                                  CM: {getContactName(row.constructionManagerId)?.split(' ')[0] || 'Unknown'}
+                                </span>
+                              ) : (
+                                // Multiple CMs for different ranges
+                                [...new Set(row.constructionManagerIds.filter(Boolean))].map((cmId: string, index: number) => (
+                                  <span key={`${cmId}-${index}`} className="inline-flex items-center gap-0.5 bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded text-xs font-medium">
+                                    CM: {getContactName(cmId)?.split(' ')[0] || 'Unknown'}
+                                  </span>
+                                ))
+                              )
                             ) : (
                               // Show subdivision-level CMs for non-product lines
                               [
@@ -826,16 +853,20 @@ export default function SubdivisionsPage() {
                           </div>
                           
                           {/* Show message if no assignments */}
-                          {!row.constructionManagerId && ![row.currentCm1Id, row.currentCm2Id, row.currentCm3Id, row.prewalkTechnicianId, row.concreteContactId, row.framingContactId, row.drywallContactId, row.plumbingContactId, row.hvacContactId, row.trimCarpenterContactId].some(Boolean) && (
+                          {!row.constructionManagerId && (!row.constructionManagerIds || row.constructionManagerIds.length === 0) && ![row.currentCm1Id, row.currentCm2Id, row.currentCm3Id, row.prewalkTechnicianId, row.concreteContactId, row.framingContactId, row.drywallContactId, row.plumbingContactId, row.hvacContactId, row.trimCarpenterContactId].some(Boolean) && (
                             <span className="text-muted-foreground text-xs">No assignments</span>
                           )}
                         </div>
                       </TableCell>
                       <TableCell>
                         {row.isProductLine ? (
-                          <span className="inline-flex items-center bg-purple-100 text-purple-800 px-2 py-1 rounded text-sm font-medium">
-                            {row.lotRange}
-                          </span>
+                          <div className="flex flex-wrap gap-1">
+                            {row.lotRanges.map((range: string, index: number) => (
+                              <span key={`${range}-${index}`} className="inline-flex items-center bg-purple-100 text-purple-800 px-2 py-1 rounded text-sm font-medium">
+                                {range}
+                              </span>
+                            ))}
+                          </div>
                         ) : (
                           <span className="text-muted-foreground text-xs">No product lines</span>
                         )}

@@ -30,6 +30,13 @@ Design preferences: Responsive navigation that works well on mobile devices
 - **Enhanced crew context**: Added crew names to summary rows for constant visual context when scrolling
 - **Code cleanup**: Removed redundant RFMS testing endpoints (/api/rfms/test-*) now that dashboard uses live data
 
+**2025-01-20**: Subdivision Table Redesign - Product Line Grouping
+- **Consolidated lot ranges**: Multiple lot ranges for same subdivision-product type now display in single row
+- **Efficient CM display**: Shows single CM when consistent across ranges, multiple CMs when different
+- **Visual improvements**: Color-coded lot range badges, clear product line identification
+- **Preserved functionality**: All filtering, sorting, and CRUD operations maintained
+- **Space optimization**: Significantly reduced table height by eliminating duplicate subdivision-product entries
+
 ## System Architecture
 
 ### Frontend Architecture
