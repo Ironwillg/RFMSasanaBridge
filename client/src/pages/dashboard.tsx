@@ -397,8 +397,10 @@ export default function Dashboard() {
                       {/* Date Columns */}
                       {dates.map((date: string) => {
                         const jobs = grid[crew]?.[date] || [];
+                        // Keep cells compact but not forcing excessive height
+                        const cellHeight = jobs.length > 0 ? 'auto' : '120px';
                         return (
-                        <td key={`${crew}-${date}`} className="p-1 sm:p-2 align-top">
+                        <td key={`${crew}-${date}`} className="p-1 sm:p-2 align-top" style={{ height: cellHeight }}>
                           <div className="space-y-1">
                             {jobs.map((job: any, idx: number) => (
                               <div
