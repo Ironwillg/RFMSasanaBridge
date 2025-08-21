@@ -424,7 +424,7 @@ export default function Dashboard() {
                               <div
                                 key={`${job.jobId}-${idx}`}
                                 className={`p-1 sm:p-2 rounded border text-xs cursor-pointer hover:shadow-md transition-shadow ${getJobColor(job)}`}
-                                onClick={() => setLocation(`/order/${job.documentNumber}`)}
+                                onClick={() => setLocation(`/order-details/${job.documentNumber}`)}
                                 title="Click to view order details"
                               >
                                 <div className="font-medium truncate">
