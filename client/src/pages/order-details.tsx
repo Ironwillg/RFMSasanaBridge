@@ -258,13 +258,13 @@ export default function OrderDetails({ params }: OrderDetailsProps) {
               {parsedOrder.subdivision && (
                 <div>
                   <label className="font-medium text-gray-700">Subdivision</label>
-                  <p className="text-gray-900">{parsedOrder.subdivision}</p>
+                  <p className="text-gray-900">{parsedOrder.subdivision.name}</p>
                 </div>
               )}
               {parsedOrder.jobType && (
                 <div>
                   <label className="font-medium text-gray-700">Job Type</label>
-                  <p className="text-gray-900">{parsedOrder.jobType}</p>
+                  <p className="text-gray-900">{parsedOrder.jobType.name}</p>
                 </div>
               )}
               {parsedOrder.lotNumber && (
