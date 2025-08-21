@@ -156,11 +156,9 @@ export class AsanaApiService {
       const projects = await this.getProjects();
       const searchResults = new Set<AsanaTask>();
       
-      // Extract key parts of the address for search
-      const addressWords = address.trim().split(/\s+/).filter(word => 
-        word.length > 2 && 
-        !['ST', 'AVE', 'BLVD', 'RD', 'DR', 'LN', 'CT', 'PL', 'WAY'].includes(word.toUpperCase())
-      );
+      // Parse the address to extract components
+      const cleanAddress = address.trim().replace(/\s+/g, ' ');
+      console.log(`Searching for exact address match: "${cleanAddress}"`);
       
       // If subdivision is provided, prioritize projects that match subdivision name
       let targetProjects = projects;
@@ -185,7 +183,7 @@ export class AsanaApiService {
         try {
           // Use pagination to handle large projects
           let hasMore = true;
-          let offset = undefined;
+          let nextPageToken = undefined;
           
           while (hasMore && searchResults.size < 50) { // Limit total results
             const params: any = {
@@ -193,29 +191,43 @@ export class AsanaApiService {
               opt_fields: 'gid,name,notes,completed,due_on,assignee.name,projects.name,permalink_url'
             };
             
-            if (offset) {
-              params.offset = offset;
+            if (nextPageToken) {
+              params.offset = nextPageToken;
             }
             
             const response = await this.client.get(`/projects/${project.gid}/tasks`, { params });
             const tasks = response.data || [];
+            const nextPage = response.next_page;
             
-            // Filter tasks that contain address-related content
+            // Filter tasks with exact address matching
             tasks.forEach((task: AsanaTask) => {
               const taskText = `${task.name} ${task.notes || ''}`.toLowerCase();
-              const addressLower = address.toLowerCase();
+              const addressLower = address.toLowerCase().trim();
               
-              // Check if task contains meaningful parts of the address
-              if (taskText.includes(addressLower) ||
-                  addressWords.some(word => taskText.includes(word.toLowerCase()))) {
-                searchResults.add(task);
+              // Extract street number and name from search address
+              const addressMatch = addressLower.match(/^(\d+)\s+(.+?)(?:\s+(?:st|street|ave|avenue|blvd|boulevard|rd|road|dr|drive|ln|lane|ct|court|pl|place|way)\.?)?$/i);
+              
+              if (addressMatch) {
+                const [, streetNumber, streetName] = addressMatch;
+                
+                // Look for exact street number + street name combination in task text
+                const exactAddressPattern = new RegExp(`\\b${streetNumber}\\s+${streetName.replace(/\s+/g, '\\s+')}\\b`, 'i');
+                
+                if (exactAddressPattern.test(taskText)) {
+                  searchResults.add(task);
+                }
+              } else {
+                // Fallback: if we can't parse the address, use full address match
+                if (taskText.includes(addressLower)) {
+                  searchResults.add(task);
+                }
               }
             });
             
-            // Check if there are more results
-            hasMore = tasks.length === 100;
-            if (hasMore && tasks.length > 0) {
-              offset = tasks[tasks.length - 1].gid;
+            // Check if there are more results using next_page token
+            hasMore = !!nextPage && !!nextPage.offset;
+            if (hasMore) {
+              nextPageToken = nextPage.offset;
             }
           }
         } catch (e: any) {
