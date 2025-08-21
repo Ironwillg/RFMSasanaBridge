@@ -103,6 +103,13 @@ class JobsCacheManager {
   }
 
   /**
+   * Get all cached job data
+   */
+  getCachedJobs(): any[] {
+    return Array.from(this.cache.jobs.values()).map(cached => cached.fullJobData);
+  }
+
+  /**
    * Clear entire cache (for debugging or manual reset)
    */
   clearCache(): void {

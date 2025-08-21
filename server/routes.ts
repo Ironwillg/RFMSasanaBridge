@@ -307,6 +307,112 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Order Details - Comprehensive order information with all related data
+  app.get("/api/orders/:orderId", async (req, res) => {
+    try {
+      const orderId = req.params.orderId;
+      
+      // First, get all the related data we'll need
+      const [subdivisions, contacts, companies] = await Promise.all([
+        storage.getSubdivisions(),
+        storage.getContacts(),
+        storage.getCompanies()
+      ]);
+
+      // Get order details from RFMS using existing cache/service
+      let orderData = null;
+      let parsedOrder = null;
+
+      try {
+        // Import and get job details from cache/service similar to dashboard
+        const { jobsCache } = await import("./jobsCache");
+        
+        // Try to find the order in recent jobs first
+        const cachedJobs = jobsCache.getCachedJobs();
+        const cachedJob = cachedJobs.find((job: any) => 
+          job.documentNumber === orderId || job.jobId?.toString() === orderId
+        );
+
+        if (cachedJob) {
+          orderData = cachedJob;
+        } else {
+          // If not in cache, try to fetch from RFMS API
+          return res.status(404).json({ error: 'Order not found in current schedule' });
+        }
+      } catch (error) {
+        console.error(`Failed to fetch job details for ${orderId}:`, error);
+        // Return error if we can't find the order
+        return res.status(404).json({ error: 'Order not found' });
+      }
+
+      // Parse the order number to extract subdivision and other info
+      if (orderId && orderId.length >= 7) {
+        try {
+          const parseResult = await rfmsParser.parseOrderNumber(orderId);
+          if (parseResult.confidence > 0.3) {
+            parsedOrder = parseResult;
+          }
+        } catch (error) {
+          console.error(`Failed to parse order number ${orderId}:`, error);
+        }
+      }
+
+      // Find matching subdivision based on parsed info or try to match by code
+      let matchingSubdivision: any = null;
+      let relatedContacts: any[] = [];
+
+      if (parsedOrder?.subdivision?.name) {
+        // Try to find subdivision by name first
+        matchingSubdivision = subdivisions.find((sub: any) => 
+          sub.name.toLowerCase().includes(parsedOrder.subdivision!.name.toLowerCase()) ||
+          parsedOrder.subdivision!.name.toLowerCase().includes(sub.name.toLowerCase())
+        );
+      }
+
+      // If no match by name, try by code (characters 5-6 for 8-char format like P0123ABL)
+      if (!matchingSubdivision && orderId.length >= 7) {
+        const subdivisionCode = orderId.substring(5, 7).toUpperCase();
+        matchingSubdivision = subdivisions.find((sub: any) => sub.code === subdivisionCode);
+      }
+
+      // Get all related contacts for the subdivision
+      if (matchingSubdivision) {
+        const contactIds = [
+          matchingSubdivision.currentCm1Id,
+          matchingSubdivision.currentCm2Id,
+          matchingSubdivision.currentCm3Id,
+          matchingSubdivision.prewalkTechnicianId,
+          matchingSubdivision.concreteContactId,
+          matchingSubdivision.framingContactId,
+          matchingSubdivision.drywallContactId,
+          matchingSubdivision.plumbingContactId,
+          matchingSubdivision.hvacContactId
+        ].filter(Boolean);
+
+        relatedContacts = contacts.filter((contact: any) => 
+          contactIds.includes(contact.id)
+        );
+      }
+
+      res.json({
+        success: true,
+        order: orderData,
+        subdivision: matchingSubdivision,
+        contacts: relatedContacts,
+        companies: matchingSubdivision ? 
+          companies.filter((company: any) => company.id === matchingSubdivision.companyId) : 
+          [],
+        parsedOrder: parsedOrder
+      });
+
+    } catch (error) {
+      console.error("Order details error:", error);
+      res.status(500).json({ 
+        error: error instanceof Error ? error.message : "Failed to fetch order details" 
+      });
+    }
+  });
+
   // Sync Operations - New automation endpoints
   app.post("/api/sync/run", async (req, res) => {
     try {

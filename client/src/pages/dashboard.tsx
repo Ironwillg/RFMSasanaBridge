@@ -1,14 +1,16 @@
 import { useState } from "react";
 import React from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useLocation } from "wouter";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Calendar, RefreshCw, MapPin, Clock, Filter } from "lucide-react";
+import { Calendar, RefreshCw, MapPin, Clock, Filter, ExternalLink } from "lucide-react";
 
 export default function Dashboard() {
   const queryClient = useQueryClient();
+  const [, setLocation] = useLocation();
   const [isForceRefreshing, setIsForceRefreshing] = useState(false);
   const [filters, setFilters] = useState({
     state: '',
@@ -421,7 +423,9 @@ export default function Dashboard() {
                             {jobs.map((job: any, idx: number) => (
                               <div
                                 key={`${job.jobId}-${idx}`}
-                                className={`p-1 sm:p-2 rounded border text-xs ${getJobColor(job)}`}
+                                className={`p-1 sm:p-2 rounded border text-xs cursor-pointer hover:shadow-md transition-shadow ${getJobColor(job)}`}
+                                onClick={() => setLocation(`/order/${job.documentNumber}`)}
+                                title="Click to view order details"
                               >
                                 <div className="font-medium truncate">
                                   <a 
