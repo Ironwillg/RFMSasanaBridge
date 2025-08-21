@@ -384,11 +384,38 @@ export default function Dashboard() {
               <tbody>
                 {crews.map((crew: string) => (
                   <React.Fragment key={crew}>
+                    {/* Summary Row for this crew - moved to top */}
+                    <tr key={`${crew}-summary-top`} className="border-b bg-blue-50 border-blue-100">
+                      <td className="p-1 text-xs font-bold text-blue-800 bg-blue-50 crew-name-sticky border-r border-blue-200 shadow-sm" style={{ width: '2.5rem', minWidth: '2.5rem', maxWidth: '2.5rem' }}>
+                        {/* Empty cell - no crew name repetition */}
+                      </td>
+                      {dates.map((date: string) => {
+                        const jobs = grid[crew]?.[date] || [];
+                        const summary = calculateCrewSummary(jobs);
+                        const dateObj = new Date(date + 'T00:00:00');
+                        const isWeekend = dateObj.getDay() === 0 || dateObj.getDay() === 6; // Sunday or Saturday
+                        return (
+                          <td key={`${crew}-${date}-summary`} className={`p-2 sm:p-3 border-blue-100 ${isWeekend ? 'bg-blue-100' : 'bg-blue-50'}`}>
+                            {summary.length > 0 && (
+                              <div className="text-xs font-semibold text-blue-800 space-y-1 border border-blue-200 rounded p-2 bg-white">
+                                {summary.map(item => (
+                                  <div key={item.material} className="flex justify-between items-center">
+                                    <span className="capitalize font-medium">{item.count} {item.material.toUpperCase()}</span>
+                                    {item.totalSF > 0 && <span className="font-bold text-blue-900">{item.totalSF.toLocaleString()} SF</span>}
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                    
                     {/* Job Rows */}
                     <tr className="border-b hover:bg-gray-50">
-                      {/* Crew Name Column - Vertical Text */}
+                      {/* Crew Name Column - Vertical Text - aligned to top */}
                       <td className="p-1 bg-white crew-name-sticky border-r border-gray-300 shadow-sm" style={{ width: '2.5rem', minWidth: '2.5rem', maxWidth: '2.5rem' }}>
-                        <div className="crew-name-vertical text-xs font-semibold text-gray-900 flex items-center justify-center" title={crew}>
+                        <div className="crew-name-vertical text-xs font-semibold text-gray-900 flex items-start justify-center" title={crew}>
                           {crew.split(' ').slice(0, 2).join(' ')}
                         </div>
                       </td>
@@ -475,33 +502,6 @@ export default function Dashboard() {
                             ))}
                           </div>
                         </td>
-                        );
-                      })}
-                    </tr>
-                    
-                    {/* Summary Row for this crew - without crew name title */}
-                    <tr key={`${crew}-summary`} className="border-b bg-blue-50 border-blue-100">
-                      <td className="p-1 text-xs font-bold text-blue-800 bg-blue-50 crew-name-sticky border-r border-blue-200 shadow-sm" style={{ width: '2.5rem', minWidth: '2.5rem', maxWidth: '2.5rem' }}>
-                        {/* Empty cell - no crew name repetition */}
-                      </td>
-                      {dates.map((date: string) => {
-                        const jobs = grid[crew]?.[date] || [];
-                        const summary = calculateCrewSummary(jobs);
-                        const dateObj = new Date(date + 'T00:00:00');
-                        const isWeekend = dateObj.getDay() === 0 || dateObj.getDay() === 6; // Sunday or Saturday
-                        return (
-                          <td key={`${crew}-${date}-summary`} className={`p-2 sm:p-3 border-blue-100 ${isWeekend ? 'bg-blue-100' : 'bg-blue-50'}`}>
-                            {summary.length > 0 && (
-                              <div className="text-xs font-semibold text-blue-800 space-y-1 border border-blue-200 rounded p-2 bg-white">
-                                {summary.map(item => (
-                                  <div key={item.material} className="flex justify-between items-center">
-                                    <span className="capitalize font-medium">{item.count} {item.material.toUpperCase()}</span>
-                                    {item.totalSF > 0 && <span className="font-bold text-blue-900">{item.totalSF.toLocaleString()} SF</span>}
-                                  </div>
-                                ))}
-                              </div>
-                            )}
-                          </td>
                         );
                       })}
                     </tr>
