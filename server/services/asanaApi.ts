@@ -150,9 +150,9 @@ export class AsanaApiService {
     }
   }
 
-  async searchTasksByAddress(address: string): Promise<AsanaTask[]> {
+  async searchTasksByAddress(address: string, subdivisionName?: string): Promise<AsanaTask[]> {
     try {
-      // Get all projects first, then search tasks within projects
+      // Get all projects first
       const projects = await this.getProjects();
       const searchResults = new Set<AsanaTask>();
       
@@ -162,31 +162,73 @@ export class AsanaApiService {
         !['ST', 'AVE', 'BLVD', 'RD', 'DR', 'LN', 'CT', 'PL', 'WAY'].includes(word.toUpperCase())
       );
       
-      // Search through each project's tasks
-      for (const project of projects.slice(0, 10)) { // Limit to first 10 projects to avoid rate limits
+      // If subdivision is provided, prioritize projects that match subdivision name
+      let targetProjects = projects;
+      if (subdivisionName) {
+        const subdivisionWords = subdivisionName.toLowerCase().split(/\s+/);
+        const matchingProjects = projects.filter(project => {
+          const projectNameLower = project.name.toLowerCase();
+          return subdivisionWords.some(word => projectNameLower.includes(word));
+        });
+        
+        // Use matching projects first, then fall back to all projects if no matches
+        targetProjects = matchingProjects.length > 0 ? matchingProjects : projects.slice(0, 5);
+      } else {
+        // Limit to first 5 projects to avoid rate limits when no subdivision provided
+        targetProjects = projects.slice(0, 5);
+      }
+      
+      console.log(`Searching ${targetProjects.length} projects for address: ${address}${subdivisionName ? ` in subdivision: ${subdivisionName}` : ''}`);
+      
+      // Search through target projects
+      for (const project of targetProjects) {
         try {
-          const tasks = await this.client.get(`/projects/${project.gid}/tasks`, {
-            params: {
-              opt_fields: 'gid,name,notes,completed,due_on,assignee.name,projects.name,permalink_url'
-            }
-          });
+          // Use pagination to handle large projects
+          let hasMore = true;
+          let offset = undefined;
           
-          // Filter tasks that contain address-related content
-          (tasks.data || []).forEach((task: AsanaTask) => {
-            const taskText = `${task.name} ${task.notes || ''}`.toLowerCase();
-            const addressLower = address.toLowerCase();
+          while (hasMore && searchResults.size < 50) { // Limit total results
+            const params: any = {
+              limit: 100,
+              opt_fields: 'gid,name,notes,completed,due_on,assignee.name,projects.name,permalink_url'
+            };
             
-            // Check if task contains meaningful parts of the address
-            if (taskText.includes(addressLower) ||
-                addressWords.some(word => taskText.includes(word.toLowerCase()))) {
-              searchResults.add(task);
+            if (offset) {
+              params.offset = offset;
             }
-          });
-        } catch (e) {
-          console.log(`Failed to search tasks in project ${project.name}, continuing`);
+            
+            const response = await this.client.get(`/projects/${project.gid}/tasks`, { params });
+            const tasks = response.data || [];
+            
+            // Filter tasks that contain address-related content
+            tasks.forEach((task: AsanaTask) => {
+              const taskText = `${task.name} ${task.notes || ''}`.toLowerCase();
+              const addressLower = address.toLowerCase();
+              
+              // Check if task contains meaningful parts of the address
+              if (taskText.includes(addressLower) ||
+                  addressWords.some(word => taskText.includes(word.toLowerCase()))) {
+                searchResults.add(task);
+              }
+            });
+            
+            // Check if there are more results
+            hasMore = tasks.length === 100;
+            if (hasMore && tasks.length > 0) {
+              offset = tasks[tasks.length - 1].gid;
+            }
+          }
+        } catch (e: any) {
+          if (e.response?.data?.errors?.[0]?.message?.includes('too large')) {
+            console.log(`Project ${project.name} too large, using pagination`);
+            // Already handled with pagination above
+          } else {
+            console.log(`Failed to search tasks in project ${project.name}: ${e.message}`);
+          }
         }
       }
       
+      console.log(`Found ${searchResults.size} tasks matching address: ${address}`);
       return Array.from(searchResults);
     } catch (error) {
       console.error('Failed to search Asana tasks by address:', error);

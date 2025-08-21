@@ -46,12 +46,18 @@ export default function OrderDetails({ params }: OrderDetailsProps) {
   // Extract order for easier access
   const orderDetail = orderData?.order;
 
-  // Fetch related Asana tasks
+  // Fetch related Asana tasks with subdivision context
   const { data: asanaTasksData, isLoading: isLoadingAsanaTasks } = useQuery({
-    queryKey: ['/api/asana/search-tasks', orderDetail?.address],
+    queryKey: ['/api/asana/search-tasks', orderDetail?.address, orderData?.subdivision?.name],
     queryFn: () => {
       if (!orderDetail?.address) return { tasks: [] };
-      return fetch(`/api/asana/search-tasks?address=${encodeURIComponent(orderDetail.address)}`)
+      
+      const params = new URLSearchParams({ address: orderDetail.address });
+      if (orderData?.subdivision?.name) {
+        params.set('subdivisionName', orderData.subdivision.name);
+      }
+      
+      return fetch(`/api/asana/search-tasks?${params}`)
         .then(res => res.json())
         .catch(() => ({ tasks: [] }));
     },
@@ -371,6 +377,11 @@ export default function OrderDetails({ params }: OrderDetailsProps) {
             <CardTitle className="flex items-center gap-2 text-sm">
               <Search className="h-4 w-4" />
               Related Asana Tasks
+              {asanaTasksData?.subdivisionContext && (
+                <Badge variant="outline" className="text-xs">
+                  {asanaTasksData.subdivisionContext}
+                </Badge>
+              )}
               {isLoadingAsanaTasks && (
                 <div className="text-xs text-gray-500 ml-2">Searching...</div>
               )}

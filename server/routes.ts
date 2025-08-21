@@ -67,10 +67,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
 
 
-  // Search Asana tasks by address
+  // Search Asana tasks by address with subdivision context
   app.get("/api/asana/search-tasks", async (req, res) => {
     try {
-      const { address } = req.query;
+      const { address, subdivisionName } = req.query;
       
       if (!address || typeof address !== 'string') {
         return res.status(400).json({ error: 'Address parameter is required' });
@@ -99,13 +99,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { AsanaApiService } = await import('./services/asanaApi');
       const asanaService = new AsanaApiService(credentials.accessToken);
       
-      // Search for tasks containing the address
-      const tasks = await asanaService.searchTasksByAddress(address);
+      // Search for tasks containing the address, with subdivision context if available
+      const tasks = await asanaService.searchTasksByAddress(
+        address, 
+        subdivisionName as string | undefined
+      );
       
       res.json({
         success: true,
         tasks: tasks || [],
-        searchAddress: address
+        searchAddress: address,
+        subdivisionContext: subdivisionName || null
       });
       
     } catch (error) {
