@@ -386,15 +386,8 @@ export default function Dashboard() {
                   <React.Fragment key={crew}>
                     {/* Summary Row for this crew - moved to top */}
                     <tr key={`${crew}-summary-top`} className="border-b bg-blue-50 border-blue-100">
-                      {/* Merged crew name cell spanning both summary and job rows */}
-                      <td 
-                        rowSpan={2} 
-                        className="p-1 bg-white crew-name-sticky border-r border-gray-300 shadow-sm align-top" 
-                        style={{ width: '2.5rem', minWidth: '2.5rem', maxWidth: '2.5rem', verticalAlign: 'top' }}
-                      >
-                        <div className="crew-name-vertical text-xs font-semibold text-gray-900" title={crew}>
-                          {crew.split(' ').slice(0, 2).join(' ')}
-                        </div>
+                      <td className="p-1 text-xs font-bold text-blue-800 bg-blue-50 crew-name-sticky border-r border-blue-200 shadow-sm" style={{ width: '2.5rem', minWidth: '2.5rem', maxWidth: '2.5rem' }}>
+                        {/* Empty cell - no crew name repetition */}
                       </td>
                       {dates.map((date: string) => {
                         const jobs = grid[crew]?.[date] || [];
@@ -418,8 +411,14 @@ export default function Dashboard() {
                       })}
                     </tr>
                     
-                    {/* Job Rows - no crew name cell since it's merged above */}
+                    {/* Job Rows */}
                     <tr className="border-b hover:bg-gray-50">
+                      {/* Crew Name Column - Vertical Text - aligned to top */}
+                      <td className="p-1 bg-white crew-name-sticky border-r border-gray-300 shadow-sm" style={{ width: '2.5rem', minWidth: '2.5rem', maxWidth: '2.5rem' }}>
+                        <div className="crew-name-vertical text-xs font-semibold text-gray-900 flex items-start justify-center" title={crew}>
+                          {crew.split(' ').slice(0, 2).join(' ')}
+                        </div>
+                      </td>
 
                       {/* Date Columns */}
                       {dates.map((date: string) => {
