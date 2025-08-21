@@ -133,21 +133,12 @@
   text-orientation: mixed;
 }
 
-/* Contextual scroll support for crew names */
+/* Crew name column styling - ensures it stays fixed during horizontal scrolling */
 .crew-name-sticky {
   position: sticky;
   left: 0;
-  z-index: 15;
-}
-
-/* Enhanced visibility for vertical text */
-.crew-name-vertical {
-  writing-mode: vertical-rl;
-  text-orientation: mixed;
-  transform: rotate(180deg);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  z-index: 25;
+  background-color: white;
 }
 
 @layer base {

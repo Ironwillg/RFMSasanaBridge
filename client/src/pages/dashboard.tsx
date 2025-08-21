@@ -362,8 +362,8 @@ export default function Dashboard() {
               {/* Header Row - Sticky with Shadow */}
               <thead className="sticky top-0 z-20 shadow-md">
                 <tr className="border-b border-gray-300">
-                  <th className="text-left p-1 bg-white font-medium w-8 sticky left-0 z-30 border-r border-gray-300 shadow-sm">
-                    <div className="text-xs font-bold text-gray-900 writing-mode-vertical-rl text-orientation-mixed transform rotate-180 h-16 flex items-center justify-center">
+                  <th className="text-left p-1 bg-white font-medium sticky left-0 z-30 border-r border-gray-300 shadow-sm" style={{ width: '3rem', minWidth: '3rem', maxWidth: '3rem' }}>
+                    <div className="text-xs font-bold text-gray-900 text-center h-16 flex items-center justify-center">
                       Crew
                     </div>
                   </th>
@@ -388,13 +388,15 @@ export default function Dashboard() {
                     {/* Job Rows */}
                     <tr className="border-b hover:bg-gray-50">
                       {/* Crew Name Column - Vertical Text */}
-                      <td className="p-1 bg-white crew-name-sticky border-r border-gray-300 shadow-sm w-8">
+                      <td className="p-1 bg-white crew-name-sticky border-r border-gray-300 shadow-sm" style={{ width: '3rem', minWidth: '3rem', maxWidth: '3rem' }}>
                         <div 
-                          className="text-xs font-semibold text-gray-900 crew-name-vertical h-full flex items-center justify-center min-h-[120px]" 
+                          className="text-xs font-semibold text-gray-900 h-full flex items-center justify-center text-center leading-tight" 
                           title={crew}
                         >
-                          <div className="line-clamp-2 overflow-hidden max-h-24">
-                            {crew.split(' ').slice(0, 2).join(' ')}
+                          <div className="break-words hyphens-auto max-w-full">
+                            {crew.split(' ').map((word, idx) => (
+                              <div key={idx} className="block">{word}</div>
+                            ))}
                           </div>
                         </div>
                       </td>
@@ -403,8 +405,10 @@ export default function Dashboard() {
                       {dates.map((date: string) => {
                         const jobs = grid[crew]?.[date] || [];
                         const jobCount = jobs.length;
-                        // Dynamic height based on job count - each job needs ~60px, min 60px
-                        const dynamicHeight = Math.max(60, jobCount * 60);
+                        // Dynamic height based on job count - more compact sizing
+                        const jobHeight = 80; // Height per job card
+                        const paddingHeight = 8; // Base padding
+                        const dynamicHeight = jobCount > 0 ? (jobCount * jobHeight + paddingHeight) : 60;
                         return (
                         <td key={`${crew}-${date}`} className="p-1 sm:p-2 align-top">
                           <div className="space-y-1" style={{ minHeight: `${dynamicHeight}px` }}>
@@ -486,7 +490,7 @@ export default function Dashboard() {
                     
                     {/* Summary Row for this crew - without crew name title */}
                     <tr key={`${crew}-summary`} className="border-b bg-blue-50 border-blue-100">
-                      <td className="p-2 sm:p-3 text-xs font-bold text-blue-800 bg-blue-50 crew-name-sticky border-r border-blue-200 shadow-sm w-8">
+                      <td className="p-2 sm:p-3 text-xs font-bold text-blue-800 bg-blue-50 crew-name-sticky border-r border-blue-200 shadow-sm" style={{ width: '3rem', minWidth: '3rem', maxWidth: '3rem' }}>
                         {/* Empty cell - no crew name repetition */}
                       </td>
                       {dates.map((date: string) => {
