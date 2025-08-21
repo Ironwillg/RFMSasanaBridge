@@ -128,6 +128,12 @@ export const jobTypes = pgTable("job_types", {
   prewalkTaskTemplate: text("prewalk_task_template").default("Pre-walk for {jobType} at {subdivision} - Lot {lotNumber}"),
   prewalkDescription: text("prewalk_description"),
   prewalkEstimatedDuration: integer("prewalk_estimated_duration").default(30), // minutes
+  // Post-walk configuration
+  requiresPostwalk: boolean("requires_postwalk").default(false),
+  postwalkDaysAfter: integer("postwalk_days_after").default(1), // How many days after job completion to assign post-walk
+  postwalkTaskTemplate: text("postwalk_task_template").default("Post-walk inspection for {jobType} at {subdivision} - Lot {lotNumber}"),
+  postwalkDescription: text("postwalk_description"),
+  postwalkEstimatedDuration: integer("postwalk_estimated_duration").default(20), // minutes
   isActive: boolean("is_active").default(true),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),

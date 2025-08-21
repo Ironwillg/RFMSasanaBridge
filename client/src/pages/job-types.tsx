@@ -39,6 +39,8 @@ import { z } from "zod";
 const formSchema = insertJobTypeSchema.extend({
   prewalkDaysInAdvance: z.number().min(1).max(30),
   prewalkEstimatedDuration: z.number().min(15).max(480),
+  postwalkDaysAfter: z.number().min(1).max(14),
+  postwalkEstimatedDuration: z.number().min(10).max(240),
   defaultDueDateOffset: z.number().min(0).max(14),
 });
 
@@ -71,6 +73,11 @@ export default function JobTypes() {
       prewalkTaskTemplate: "Pre-walk for {jobType} at {subdivision} - Lot {lotNumber}",
       prewalkDescription: "",
       prewalkEstimatedDuration: 30,
+      requiresPostwalk: false,
+      postwalkDaysAfter: 1,
+      postwalkTaskTemplate: "Post-walk inspection for {jobType} at {subdivision} - Lot {lotNumber}",
+      postwalkDescription: "",
+      postwalkEstimatedDuration: 20,
       isActive: true,
     },
   });
@@ -167,6 +174,11 @@ export default function JobTypes() {
       prewalkTaskTemplate: jobType.prewalkTaskTemplate ?? "Pre-walk for {jobType} at {subdivision} - Lot {lotNumber}",
       prewalkDescription: jobType.prewalkDescription ?? "",
       prewalkEstimatedDuration: jobType.prewalkEstimatedDuration ?? 30,
+      requiresPostwalk: jobType.requiresPostwalk ?? false,
+      postwalkDaysAfter: jobType.postwalkDaysAfter ?? 1,
+      postwalkTaskTemplate: jobType.postwalkTaskTemplate ?? "Post-walk inspection for {jobType} at {subdivision} - Lot {lotNumber}",
+      postwalkDescription: jobType.postwalkDescription ?? "",
+      postwalkEstimatedDuration: jobType.postwalkEstimatedDuration ?? 20,
       isActive: jobType.isActive ?? true,
     });
     setIsDialogOpen(true);
@@ -387,6 +399,104 @@ export default function JobTypes() {
                   />
                 </div>
 
+                <div className="space-y-4 border-t pt-4">
+                  <h3 className="text-lg font-medium flex items-center">
+                    <Wrench size={18} className="mr-2" />
+                    Post-walk Configuration
+                  </h3>
+
+                  <FormField
+                    control={form.control}
+                    name="requiresPostwalk"
+                    render={({ field }) => (
+                      <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3">
+                        <div className="space-y-0.5">
+                          <FormLabel>Requires Post-walk Inspection</FormLabel>
+                          <p className="text-sm text-muted-foreground">
+                            Create tasks to inspect completed work (disabled by default)
+                          </p>
+                        </div>
+                        <FormControl>
+                          <Switch
+                            checked={field.value ?? false}
+                            onCheckedChange={field.onChange}
+                          />
+                        </FormControl>
+                      </FormItem>
+                    )}
+                  />
+
+                  {form.watch("requiresPostwalk") && (
+                    <>
+                      <div className="grid grid-cols-2 gap-4">
+                        <FormField
+                          control={form.control}
+                          name="postwalkDaysAfter"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Days After Completion</FormLabel>
+                              <FormControl>
+                                <Input 
+                                  type="number" 
+                                  {...field} 
+                                  onChange={(e) => field.onChange(parseInt(e.target.value) || 1)}
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+
+                        <FormField
+                          control={form.control}
+                          name="postwalkEstimatedDuration"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Duration (minutes)</FormLabel>
+                              <FormControl>
+                                <Input 
+                                  type="number" 
+                                  {...field} 
+                                  onChange={(e) => field.onChange(parseInt(e.target.value) || 20)}
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+
+                      <FormField
+                        control={form.control}
+                        name="postwalkTaskTemplate"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Task Title Template</FormLabel>
+                            <FormControl>
+                              <Input {...field} value={field.value || ""} placeholder="Use {jobType}, {subdivision}, {lotNumber}" />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={form.control}
+                        name="postwalkDescription"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Post-walk Description</FormLabel>
+                            <FormControl>
+                              <Textarea {...field} value={field.value || ""} placeholder="Instructions for the post-walk inspection task" />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </>
+                  )}
+                </div>
+
                 <div className="flex justify-end space-x-2 pt-4">
                   <Button 
                     type="button" 
@@ -419,6 +529,7 @@ export default function JobTypes() {
               <TableHead>Pre-walk</TableHead>
               <TableHead>Days Advance</TableHead>
               <TableHead>Duration</TableHead>
+              <TableHead>Post-walk</TableHead>
               <TableHead>Status</TableHead>
               <TableHead>Actions</TableHead>
             </TableRow>
@@ -426,7 +537,7 @@ export default function JobTypes() {
           <TableBody>
             {jobTypes?.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={9} className="text-center py-8 text-gray-500">
+                <TableCell colSpan={10} className="text-center py-8 text-gray-500">
                   No job types found. Create your first job type to get started.
                 </TableCell>
               </TableRow>
@@ -446,6 +557,13 @@ export default function JobTypes() {
                   </TableCell>
                   <TableCell>{jobType.prewalkDaysInAdvance} days</TableCell>
                   <TableCell>{jobType.prewalkEstimatedDuration} min</TableCell>
+                  <TableCell>
+                    {jobType.requiresPostwalk ? (
+                      <span className="text-blue-600">✓ Yes</span>
+                    ) : (
+                      <span className="text-gray-400">✗ No</span>
+                    )}
+                  </TableCell>
                   <TableCell>
                     {jobType.isActive ? (
                       <span className="px-2 py-1 bg-green-100 text-green-800 rounded-full text-xs">
