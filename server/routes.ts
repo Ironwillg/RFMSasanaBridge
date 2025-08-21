@@ -73,10 +73,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { startDate, endDate, forceRefresh } = req.query;
       const shouldForceRefresh = forceRefresh === 'true';
       
-      // Default to current week if no dates provided
+      // Default to current week if no dates provided - limit to 7 days
       const today = new Date();
       const defaultStart = (typeof startDate === 'string' ? startDate : null) || today.toISOString().split('T')[0];
-      const defaultEnd = (typeof endDate === 'string' ? endDate : null) || new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+      const defaultEnd = (typeof endDate === 'string' ? endDate : null) || new Date(Date.now() + 6 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
 
       const { RFMSApiService } = await import("./services/rfmsApi");
       const { jobsCache } = await import("./jobsCache");

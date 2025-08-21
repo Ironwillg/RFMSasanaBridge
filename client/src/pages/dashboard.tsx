@@ -21,7 +21,7 @@ export default function Dashboard() {
     // Set to current actual date range - start from today and show next 7 days
     const today = new Date();
     const start = new Date(today.getFullYear(), today.getMonth(), today.getDate()); // Avoid timezone issues
-    const end = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 6); // Next 7 days
+    const end = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 6); // Next 7 days total
     
     const startStr = `${start.getFullYear()}-${String(start.getMonth() + 1).padStart(2, '0')}-${String(start.getDate()).padStart(2, '0')}`;
     const endStr = `${end.getFullYear()}-${String(end.getMonth() + 1).padStart(2, '0')}-${String(end.getDate()).padStart(2, '0')}`;
@@ -369,8 +369,10 @@ export default function Dashboard() {
                   </th>
                   {dates.map((date: string) => {
                     const formatted = formatDate(date);
+                    const dateObj = new Date(date + 'T00:00:00');
+                    const isWeekend = dateObj.getDay() === 0 || dateObj.getDay() === 6; // Sunday or Saturday
                     return (
-                      <th key={date} className="text-center p-2 sm:p-3 bg-white font-medium min-w-[140px] sm:min-w-[200px] border-r border-gray-200">
+                      <th key={date} className={`text-center p-2 sm:p-3 font-medium min-w-[140px] sm:min-w-[200px] border-r border-gray-200 ${isWeekend ? 'bg-blue-50' : 'bg-white'}`}>
                         <div className="text-xs sm:text-sm">
                           <div className="font-bold text-gray-900">{formatted.dayName}</div>
                           <div className="text-gray-600 text-xs font-medium">{formatted.dateNum}</div>
@@ -399,8 +401,10 @@ export default function Dashboard() {
                         const jobs = grid[crew]?.[date] || [];
                         // Keep cells compact but not forcing excessive height
                         const cellHeight = jobs.length > 0 ? 'auto' : '120px';
+                        const dateObj = new Date(date + 'T00:00:00');
+                        const isWeekend = dateObj.getDay() === 0 || dateObj.getDay() === 6; // Sunday or Saturday
                         return (
-                        <td key={`${crew}-${date}`} className="p-1 sm:p-2 align-top" style={{ height: cellHeight }}>
+                        <td key={`${crew}-${date}`} className={`p-1 sm:p-2 align-top ${isWeekend ? 'bg-blue-50' : ''}`} style={{ height: cellHeight }}>
                           <div className="space-y-1">
                             {jobs.map((job: any, idx: number) => (
                               <div
@@ -486,8 +490,10 @@ export default function Dashboard() {
                       {dates.map((date: string) => {
                         const jobs = grid[crew]?.[date] || [];
                         const summary = calculateCrewSummary(jobs);
+                        const dateObj = new Date(date + 'T00:00:00');
+                        const isWeekend = dateObj.getDay() === 0 || dateObj.getDay() === 6; // Sunday or Saturday
                         return (
-                          <td key={`${crew}-${date}-summary`} className="p-2 sm:p-3 bg-blue-50 border-blue-100">
+                          <td key={`${crew}-${date}-summary`} className={`p-2 sm:p-3 border-blue-100 ${isWeekend ? 'bg-blue-100' : 'bg-blue-50'}`}>
                             {summary.length > 0 && (
                               <div className="text-xs font-semibold text-blue-800 space-y-1 border border-blue-200 rounded p-2 bg-white">
                                 {summary.map(item => (
