@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { api } from "@/lib/api";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
+import { Zap } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient } from "@/lib/queryClient";
 import { Link } from "wouter";
@@ -325,96 +326,30 @@ export default function Configuration() {
           </CardContent>
         </Card>
 
-        {/* Asana Configuration */}
+        {/* Asana Sync Management */}
         <Card>
           <CardHeader>
-            <CardTitle>Asana API</CardTitle>
+            <CardTitle>Asana Integration</CardTitle>
+            <CardDescription>
+              Asana sync settings have been moved to a dedicated management page for better organization
+            </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div>
-              <Label htmlFor="asana-token">Personal Access Token</Label>
-              <Input
-                id="asana-token"
-                type="password"
-                placeholder="Enter your Asana personal access token"
-                value={asanaCredentials.accessToken}
-                onChange={(e) =>
-                  setAsanaCredentials({ ...asanaCredentials, accessToken: e.target.value })
-                }
-              />
-              <p className="text-sm text-gray-500 mt-1">
-                Generate a personal access token in your Asana account settings.
-              </p>
-            </div>
-            <div>
-              <Label htmlFor="asana-base-url">Base URL</Label>
-              <Input
-                id="asana-base-url"
-                defaultValue="https://app.asana.com/api/1.0"
-                disabled
-              />
-            </div>
-            <Button onClick={saveAsanaConfig} disabled={!asanaCredentials.accessToken}>
-              Save Asana Configuration
-            </Button>
-          </CardContent>
-        </Card>
-
-        {/* Sync Settings */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Sync Settings</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <Label>Automatic Sync</Label>
-                <p className="text-sm text-gray-500">
-                  Enable automatic synchronization every 15 minutes
-                </p>
+            <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
+              <div className="flex items-center space-x-2">
+                <Zap className="h-5 w-5 text-blue-600" />
+                <h3 className="font-medium text-blue-900">Centralized Asana Management</h3>
               </div>
-              <Switch defaultChecked />
-            </div>
-            
-            <Separator />
-            
-            <div>
-              <Label htmlFor="due-date-offset">Default Due Date Offset (days)</Label>
-              <Input
-                id="due-date-offset"
-                type="number"
-                defaultValue="2"
-                className="w-24"
-              />
-              <p className="text-sm text-gray-500 mt-1">
-                Number of days to add to RFMS scheduled date for Asana due date
+              <p className="text-sm text-blue-700 mt-1">
+                Configure Asana API credentials, pre-walk tasks, task assignments, and sync automation settings.
               </p>
             </div>
-            
-            <div>
-              <Label htmlFor="retry-attempts">Retry Attempts</Label>
-              <Input
-                id="retry-attempts"
-                type="number"
-                defaultValue="3"
-                className="w-24"
-              />
-              <p className="text-sm text-gray-500 mt-1">
-                Number of retry attempts for failed API calls
-              </p>
-            </div>
-
-            <div className="flex items-center justify-between">
-              <div>
-                <Label>Error Notifications</Label>
-                <p className="text-sm text-gray-500">
-                  Send email notifications for sync errors
-                </p>
-              </div>
-              <Switch defaultChecked />
-            </div>
-
-            <Button className="w-full">Save Sync Settings</Button>
+            <Link href="/asana-sync">
+              <Button className="w-full">
+                <Zap className="h-4 w-4 mr-2" />
+                Go to Asana Sync Management
+              </Button>
+            </Link>
           </CardContent>
         </Card>
       </div>

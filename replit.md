@@ -48,6 +48,9 @@ Design preferences: Responsive navigation that works well on mobile devices
 - **Enhanced Navigation**: Added "Asana Sync" menu item to both desktop and mobile navigation
 - **Unified User Experience**: Single location for managing all pre-walk and post-walk task creation and synchronization settings
 - **Improved Task Assignment**: Visual display of contacts with Asana user IDs for automatic task assignment rules
+- **Removed Duplicate Settings**: Cleaned up Configuration and Job Types pages by removing scattered sync settings
+- **Smart Redirects**: Added helpful redirect cards on Configuration and Job Types pages pointing to centralized management
+- **Simplified Job Types**: Streamlined Job Types table by removing pre-walk columns now managed centrally
 
 **Earlier 2025-01-21**: Asana Task Search Integration Completed
 - **NEW FEATURE**: Asana task search integration in order details page

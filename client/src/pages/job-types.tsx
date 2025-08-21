@@ -31,7 +31,8 @@ import {
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { insertJobTypeSchema, type JobType, type InsertJobType } from "@shared/schema";
-import { Plus, Edit, Trash2, Wrench } from "lucide-react";
+import { Plus, Edit, Trash2, Wrench, Zap } from "lucide-react";
+import { Link } from "wouter";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { z } from "zod";
@@ -297,94 +298,21 @@ export default function JobTypes() {
                 </div>
 
                 <div className="space-y-4 border-t pt-4">
-                  <h3 className="text-lg font-medium flex items-center">
-                    <Wrench size={18} className="mr-2" />
-                    Pre-walk Configuration
-                  </h3>
-
-                  <FormField
-                    control={form.control}
-                    name="requiresPrewalk"
-                    render={({ field }) => (
-                      <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3">
-                        <div className="space-y-0.5">
-                          <FormLabel>Requires Pre-walk</FormLabel>
-                        </div>
-                        <FormControl>
-                          <Switch
-                            checked={field.value ?? true}
-                            onCheckedChange={field.onChange}
-                          />
-                        </FormControl>
-                      </FormItem>
-                    )}
-                  />
-
-                  <div className="grid grid-cols-2 gap-4">
-                    <FormField
-                      control={form.control}
-                      name="prewalkDaysInAdvance"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Days in Advance</FormLabel>
-                          <FormControl>
-                            <Input 
-                              type="number" 
-                              {...field} 
-                              onChange={(e) => field.onChange(parseInt(e.target.value) || 7)}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-
-                    <FormField
-                      control={form.control}
-                      name="prewalkEstimatedDuration"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Duration (minutes)</FormLabel>
-                          <FormControl>
-                            <Input 
-                              type="number" 
-                              {...field} 
-                              onChange={(e) => field.onChange(parseInt(e.target.value) || 30)}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
+                  <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                    <div className="flex items-center space-x-2">
+                      <Wrench className="h-5 w-5 text-blue-600" />
+                      <h3 className="font-medium text-blue-900">Pre-walk Configuration</h3>
+                    </div>
+                    <p className="text-sm text-blue-700 mt-1">
+                      Pre-walk task settings are now managed in the centralized Asana Sync Management page.
+                    </p>
+                    <Link href="/asana-sync">
+                      <Button variant="outline" size="sm" className="mt-2">
+                        <Zap className="h-4 w-4 mr-2" />
+                        Configure Pre-walk Tasks
+                      </Button>
+                    </Link>
                   </div>
-
-                  <FormField
-                    control={form.control}
-                    name="prewalkTaskTemplate"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Task Title Template</FormLabel>
-                        <FormControl>
-                          <Input {...field} value={field.value || ""} placeholder="Use {jobType}, {subdivision}, {lotNumber}" />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
-                  <FormField
-                    control={form.control}
-                    name="prewalkDescription"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Pre-walk Description</FormLabel>
-                        <FormControl>
-                          <Textarea {...field} value={field.value || ""} placeholder="Instructions for the pre-walk task" />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
                 </div>
 
                 <div className="flex justify-end space-x-2 pt-4">
@@ -416,9 +344,6 @@ export default function JobTypes() {
               <TableHead>Name</TableHead>
               <TableHead>Description</TableHead>
               <TableHead>Due Offset</TableHead>
-              <TableHead>Pre-walk</TableHead>
-              <TableHead>Days Advance</TableHead>
-              <TableHead>Duration</TableHead>
               <TableHead>Status</TableHead>
               <TableHead>Actions</TableHead>
             </TableRow>
@@ -426,7 +351,7 @@ export default function JobTypes() {
           <TableBody>
             {jobTypes?.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={9} className="text-center py-8 text-gray-500">
+                <TableCell colSpan={6} className="text-center py-8 text-gray-500">
                   No job types found. Create your first job type to get started.
                 </TableCell>
               </TableRow>
@@ -437,15 +362,6 @@ export default function JobTypes() {
                   <TableCell className="font-medium">{jobType.name}</TableCell>
                   <TableCell className="max-w-xs truncate">{jobType.description}</TableCell>
                   <TableCell>{jobType.defaultDueDateOffset} days</TableCell>
-                  <TableCell>
-                    {jobType.requiresPrewalk ? (
-                      <span className="text-green-600">✓ Yes</span>
-                    ) : (
-                      <span className="text-gray-400">✗ No</span>
-                    )}
-                  </TableCell>
-                  <TableCell>{jobType.prewalkDaysInAdvance} days</TableCell>
-                  <TableCell>{jobType.prewalkEstimatedDuration} min</TableCell>
                   <TableCell>
                     {jobType.isActive ? (
                       <span className="px-2 py-1 bg-green-100 text-green-800 rounded-full text-xs">
