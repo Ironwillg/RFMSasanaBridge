@@ -89,6 +89,7 @@ export const subdivisions = pgTable("subdivisions", {
   hvacContactId: varchar("hvac_contact_id").references(() => contacts.id),
   trimCarpenterContactId: varchar("trim_carpenter_contact_id").references(() => contacts.id),
   isActive: boolean("is_active").default(true),
+  syncEnabled: boolean("sync_enabled").default(true), // Controls whether this subdivision participates in automated sync
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });

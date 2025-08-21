@@ -715,6 +715,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // PATCH endpoint for small subdivision updates (like sync toggle)
+  app.patch("/api/subdivisions/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      console.log("Patching subdivision:", id, "with data:", req.body);
+      const data = insertSubdivisionSchema.partial().parse(req.body);
+      console.log("Parsed data:", data);
+      const subdivision = await storage.updateSubdivision(id, data);
+      
+      if (!subdivision) {
+        return res.status(404).json({ error: 'Subdivision not found' });
+      }
+      
+      res.json(subdivision);
+    } catch (error) {
+      console.error("Subdivision patch error:", error);
+      if (error instanceof z.ZodError) {
+        console.error("Validation errors:", error.errors);
+        res.status(400).json({ error: 'Invalid input', details: error.errors });
+      } else {
+        res.status(500).json({ error: 'Failed to patch subdivision', details: error instanceof Error ? error.message : String(error) });
+      }
+    }
+  });
+
   app.delete("/api/subdivisions/:id", async (req, res) => {
     try {
       const { id } = req.params;
