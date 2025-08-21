@@ -141,17 +141,18 @@ export default function ContactsPage() {
   }
 
   return (
-    <div className="container mx-auto py-6 space-y-6">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Users className="h-6 w-6" />
-          <h1 className="text-2xl font-bold">Contact Management</h1>
+    <div className="container mx-auto py-2 px-2">
+      {/* Compact Header */}
+      <div className="flex items-center justify-between mb-2">
+        <div className="flex items-center gap-1">
+          <Users className="h-4 w-4 text-gray-600" />
+          <h1 className="text-lg font-bold text-gray-900">Contact Management</h1>
         </div>
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogTrigger asChild>
-            <Button onClick={openCreateDialog}>
-              <Plus className="h-4 w-4 mr-2" />
-              Add Contact
+            <Button onClick={openCreateDialog} size="sm" className="h-7 px-2">
+              <Plus className="h-3 w-3 mr-1" />
+              <span className="text-xs">Add Contact</span>
             </Button>
           </DialogTrigger>
           <DialogContent className="max-w-md">
@@ -278,67 +279,84 @@ export default function ContactsPage() {
         </Dialog>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>All Contacts ({contacts.length})</CardTitle>
-        </CardHeader>
-        <CardContent>
+      {/* Compact Contact List */}
+      <div className="border rounded-md shadow-sm bg-white">
+        {/* Compact Header */}
+        <div className="px-3 py-2 border-b bg-gray-50">
+          <h2 className="text-sm font-semibold text-gray-900">
+            All Contacts ({contacts.length})
+          </h2>
+        </div>
+        
+        {/* Compact Table */}
+        <div className="overflow-x-auto">
           <Table>
             <TableHeader>
-              <TableRow>
-                <TableHead>Name</TableHead>
-                <TableHead>Title</TableHead>
-                <TableHead>Company</TableHead>
-                <TableHead>Contact Info</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Actions</TableHead>
+              <TableRow className="h-8">
+                <TableHead className="text-xs p-2 w-32">Name</TableHead>
+                <TableHead className="text-xs p-2 w-20">Title</TableHead>
+                <TableHead className="text-xs p-2 w-24">Company</TableHead>
+                <TableHead className="text-xs p-2 w-40">Contact Info</TableHead>
+                <TableHead className="text-xs p-2 w-16">Status</TableHead>
+                <TableHead className="text-xs p-2 w-20">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {contacts.map((contact: Contact) => (
-                <TableRow key={contact.id}>
-                  <TableCell className="font-medium">{contact.name}</TableCell>
-                  <TableCell>
-                    <Badge variant="secondary">{contact.title}</Badge>
+                <TableRow key={contact.id} className="h-12 hover:bg-gray-50">
+                  <TableCell className="text-xs p-2 font-medium">
+                    {contact.name}
                   </TableCell>
-                  <TableCell>{getCompanyName(contact.companyId)}</TableCell>
-                  <TableCell>
-                    <div className="space-y-1">
+                  <TableCell className="p-2">
+                    <Badge variant="secondary" className="text-xs px-1.5 py-0.5">
+                      {contact.title}
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="text-xs p-2">
+                    {getCompanyName(contact.companyId)}
+                  </TableCell>
+                  <TableCell className="p-2">
+                    <div className="space-y-0.5">
                       {contact.phone && (
-                        <div className="flex items-center gap-1 text-sm">
-                          <Phone className="h-3 w-3" />
-                          {contact.phone}
+                        <div className="flex items-center gap-1 text-xs text-gray-600">
+                          <Phone className="h-2.5 w-2.5" />
+                          <span className="truncate">{contact.phone}</span>
                         </div>
                       )}
                       {contact.email && (
-                        <div className="flex items-center gap-1 text-sm">
-                          <Mail className="h-3 w-3" />
-                          {contact.email}
+                        <div className="flex items-center gap-1 text-xs text-gray-600">
+                          <Mail className="h-2.5 w-2.5" />
+                          <span className="truncate max-w-36">{contact.email}</span>
                         </div>
                       )}
                     </div>
                   </TableCell>
-                  <TableCell>
-                    <Badge variant={contact.isActive ? "default" : "secondary"}>
+                  <TableCell className="p-2">
+                    <Badge 
+                      variant={contact.isActive ? "default" : "secondary"} 
+                      className="text-xs px-1.5 py-0.5"
+                    >
                       {contact.isActive ? "Active" : "Inactive"}
                     </Badge>
                   </TableCell>
-                  <TableCell>
-                    <div className="flex space-x-2">
+                  <TableCell className="p-2">
+                    <div className="flex gap-1">
                       <Button
                         variant="outline"
                         size="sm"
+                        className="h-6 w-6 p-0"
                         onClick={() => openEditDialog(contact)}
                       >
-                        <Pencil className="h-4 w-4" />
+                        <Pencil className="h-3 w-3" />
                       </Button>
                       <Button
                         variant="outline"
                         size="sm"
+                        className="h-6 w-6 p-0"
                         onClick={() => deleteContactMutation.mutate(contact.id)}
                         disabled={deleteContactMutation.isPending}
                       >
-                        <Trash2 className="h-4 w-4" />
+                        <Trash2 className="h-3 w-3" />
                       </Button>
                     </div>
                   </TableCell>
@@ -346,8 +364,8 @@ export default function ContactsPage() {
               ))}
             </TableBody>
           </Table>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
     </div>
   );
 }

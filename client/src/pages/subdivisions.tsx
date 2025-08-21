@@ -493,17 +493,18 @@ export default function SubdivisionsPage() {
   }
 
   return (
-    <div className="container mx-auto py-6 space-y-6">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Building className="h-6 w-6" />
-          <h1 className="text-2xl font-bold">Subdivision Management</h1>
+    <div className="container mx-auto py-2 px-2">
+      {/* Compact Header */}
+      <div className="flex items-center justify-between mb-2">
+        <div className="flex items-center gap-1">
+          <Building className="h-4 w-4 text-gray-600" />
+          <h1 className="text-lg font-bold text-gray-900">Subdivision Management</h1>
         </div>
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogTrigger asChild>
-            <Button onClick={openCreateDialog}>
-              <Plus className="h-4 w-4 mr-2" />
-              Add Subdivision
+            <Button onClick={openCreateDialog} size="sm" className="h-7 px-2">
+              <Plus className="h-3 w-3 mr-1" />
+              <span className="text-xs">Add Subdivision</span>
             </Button>
           </DialogTrigger>
           <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
@@ -954,80 +955,84 @@ export default function SubdivisionsPage() {
         </Dialog>
       </div>
 
-      {/* Filter Controls */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Filters & Search</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            {/* Search Input */}
-            <div className="relative">
-              <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder="Search by name, code, or town..."
-                value={filterText}
-                onChange={(e) => setFilterText(e.target.value)}
-                className="pl-10"
-              />
-            </div>
-
-            {/* Status Filter */}
-            <Select value={statusFilter} onValueChange={(value: 'all' | 'active' | 'inactive') => setStatusFilter(value)}>
-              <SelectTrigger>
-                <SelectValue placeholder="Filter by status" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Status</SelectItem>
-                <SelectItem value="active">Active Only</SelectItem>
-                <SelectItem value="inactive">Inactive Only</SelectItem>
-              </SelectContent>
-            </Select>
-
-            {/* Company Filter */}
-            <Select value={companyFilter} onValueChange={setCompanyFilter}>
-              <SelectTrigger>
-                <SelectValue placeholder="Filter by company" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Companies</SelectItem>
-                {companies.map((company: Company) => (
-                  <SelectItem key={company.id} value={company.id}>
-                    {company.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-
-            {/* Clear Filters */}
-            <Button 
-              variant="outline" 
-              onClick={() => {
-                setFilterText('');
-                setStatusFilter('all');
-                setCompanyFilter('all');
-                setSortField('name');
-                setSortOrder('asc');
-              }}
-              className="w-full"
-            >
-              Clear Filters
-            </Button>
+      {/* Compact Filters */}
+      <div className="mb-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1">
+            <Search className="h-3 w-3 text-gray-600" />
+            <span className="text-xs font-medium text-gray-700">Filters:</span>
           </div>
-        </CardContent>
-      </Card>
+          
+          {/* Compact Search */}
+          <div className="relative">
+            <Input
+              placeholder="Search..."
+              value={filterText}
+              onChange={(e) => setFilterText(e.target.value)}
+              className="text-xs h-6 w-32 pr-2 pl-2"
+            />
+          </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>
+          {/* Compact Status Filter */}
+          <Select value={statusFilter} onValueChange={(value: 'all' | 'active' | 'inactive') => setStatusFilter(value)}>
+            <SelectTrigger className="text-xs h-6 w-20">
+              <SelectValue placeholder="Status" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Status</SelectItem>
+              <SelectItem value="active">Active</SelectItem>
+              <SelectItem value="inactive">Inactive</SelectItem>
+            </SelectContent>
+          </Select>
+
+          {/* Compact Company Filter */}
+          <Select value={companyFilter} onValueChange={setCompanyFilter}>
+            <SelectTrigger className="text-xs h-6 w-24">
+              <SelectValue placeholder="Company" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Companies</SelectItem>
+              {companies.map((company: Company) => (
+                <SelectItem key={company.id} value={company.id}>
+                  {company.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          {/* Clear Button */}
+          <Button 
+            variant="outline" 
+            size="sm"
+            onClick={() => {
+              setFilterText('');
+              setStatusFilter('all');
+              setCompanyFilter('all');
+              setSortField('name');
+              setSortOrder('asc');
+            }}
+            className="text-xs h-6 px-2"
+          >
+            Clear
+          </Button>
+        </div>
+      </div>
+
+      {/* Compact Subdivision List */}
+      <div className="border rounded-md shadow-sm bg-white">
+        {/* Compact Header */}
+        <div className="px-3 py-2 border-b bg-gray-50">
+          <h2 className="text-sm font-semibold text-gray-900">
             Product Lines ({filteredAndSortedRows.length} of {subdivisionProductLines.length})
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
+          </h2>
+        </div>
+        
+        {/* Compact Table */}
+        <div className="overflow-x-auto">
           <Table>
             <TableHeader>
-              <TableRow className="text-xs">
-                <TableHead className="w-[140px] p-2">
+              <TableRow className="h-8">
+                <TableHead className="text-xs p-2 w-28">
                   <Button 
                     variant="ghost" 
                     onClick={() => handleSort('name')}
@@ -1039,8 +1044,8 @@ export default function SubdivisionsPage() {
                     </div>
                   </Button>
                 </TableHead>
-                <TableHead className="w-[180px] p-2">Product Type & Ranges</TableHead>
-                <TableHead className="w-[60px] p-2">
+                <TableHead className="text-xs p-2 w-36">Product Type & Ranges</TableHead>
+                <TableHead className="text-xs p-2 w-12">
                   <Button 
                     variant="ghost" 
                     onClick={() => handleSort('code')}
@@ -1052,7 +1057,7 @@ export default function SubdivisionsPage() {
                     </div>
                   </Button>
                 </TableHead>
-                <TableHead className="w-[140px] p-2">
+                <TableHead className="text-xs p-2 w-24">
                   <Button 
                     variant="ghost" 
                     onClick={() => handleSort('company')}
@@ -1064,7 +1069,7 @@ export default function SubdivisionsPage() {
                     </div>
                   </Button>
                 </TableHead>
-                <TableHead className="w-[100px] p-2">
+                <TableHead className="text-xs p-2 w-20">
                   <Button 
                     variant="ghost" 
                     onClick={() => handleSort('town')}
@@ -1076,9 +1081,9 @@ export default function SubdivisionsPage() {
                     </div>
                   </Button>
                 </TableHead>
-                <TableHead className="w-[140px] p-2">Contacts</TableHead>
-                <TableHead className="w-[140px] p-2">Asana</TableHead>
-                <TableHead className="w-[80px] p-2">Actions</TableHead>
+                <TableHead className="text-xs p-2 w-32">Contacts</TableHead>
+                <TableHead className="text-xs p-2 w-24">Asana</TableHead>
+                <TableHead className="text-xs p-2 w-20">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -1086,19 +1091,19 @@ export default function SubdivisionsPage() {
                 return (
                   <TableRow 
                     key={`${row.id}-${row.productType || 'base'}-${index}`} 
-                    className={`h-12 ${!row.isActive ? 'bg-gray-50 opacity-60' : ''}`}
+                    className={`h-10 hover:bg-gray-50 ${!row.isActive ? 'bg-gray-50 opacity-60' : ''}`}
                   >
-                      <TableCell className="w-[140px] p-2 font-medium text-sm">{row.name}</TableCell>
-                      <TableCell className="w-[180px] p-2">
-                        <div className="space-y-1">
+                      <TableCell className="text-xs p-2 font-medium w-28 truncate">{row.name}</TableCell>
+                      <TableCell className="p-2 w-36">
+                        <div className="space-y-0.5">
                           {row.isProductLine ? (
                             <>
-                              <Badge variant="secondary" className="bg-purple-100 text-purple-800 text-xs px-1.5 py-0.5">
+                              <Badge variant="secondary" className="bg-purple-100 text-purple-800 text-xs px-1 py-0">
                                 {row.productType}
                               </Badge>
                               <div className="flex flex-wrap gap-0.5">
                                 {row.lotRanges.map((range: string, index: number) => (
-                                  <span key={`${range}-${index}`} className="inline-flex items-center bg-purple-100 text-purple-800 px-1 py-0.5 rounded text-xs font-mono">
+                                  <span key={`${range}-${index}`} className="inline-flex items-center bg-purple-100 text-purple-800 px-1 py-0 rounded text-xs font-mono">
                                     {range}
                                   </span>
                                 ))}
@@ -1109,11 +1114,11 @@ export default function SubdivisionsPage() {
                           )}
                         </div>
                       </TableCell>
-                      <TableCell className="w-[60px] p-2">
-                        <Badge variant="outline" className="text-xs px-1.5 py-0.5">{row.code}</Badge>
+                      <TableCell className="p-2 w-12">
+                        <Badge variant="outline" className="text-xs px-1 py-0">{row.code}</Badge>
                       </TableCell>
-                      <TableCell className="w-[140px] p-2 text-sm truncate">{getCompanyName(row.companyId)}</TableCell>
-                      <TableCell className="w-[100px] p-2">
+                      <TableCell className="text-xs p-2 w-24 truncate">{getCompanyName(row.companyId)}</TableCell>
+                      <TableCell className="p-2 w-20">
                         {row.town && (
                           <div className="flex items-center gap-1 text-xs">
                             <MapPin className="h-2.5 w-2.5" />
@@ -1121,16 +1126,16 @@ export default function SubdivisionsPage() {
                           </div>
                         )}
                       </TableCell>
-                      <TableCell className="w-[140px] p-2">
-                        <div className="flex flex-wrap gap-1 text-xs">
+                      <TableCell className="p-2 w-32">
+                        <div className="flex flex-wrap gap-0.5 text-xs">
                           {row.isProductLine ? (
                             row.constructionManagerId ? (
-                              <span className="inline-flex items-center bg-blue-100 text-blue-800 px-1 py-0.5 rounded text-xs">
+                              <span className="inline-flex items-center bg-blue-100 text-blue-800 px-1 py-0 rounded text-xs">
                                 {getContactName(row.constructionManagerId)?.split(' ')[0] || 'Unknown'}
                               </span>
                             ) : (
                               Array.from(new Set(row.constructionManagerIds.filter(Boolean))).map((cmId: string, index: number) => (
-                                <span key={`${cmId}-${index}`} className="inline-flex items-center bg-blue-100 text-blue-800 px-1 py-0.5 rounded text-xs">
+                                <span key={`${cmId}-${index}`} className="inline-flex items-center bg-blue-100 text-blue-800 px-1 py-0 rounded text-xs">
                                   {getContactName(cmId)?.split(' ')[0] || 'Unknown'}
                                 </span>
                               ))
@@ -1139,30 +1144,30 @@ export default function SubdivisionsPage() {
                             <>
                               {/* Construction Managers */}
                               {[
-                                { id: row.currentCm1Id, label: "Finish CM" },
-                                { id: row.currentCm2Id, label: "Framing CM" },
-                                { id: row.currentCm3Id, label: "CM3" }
+                                { id: row.currentCm1Id, label: "F" },
+                                { id: row.currentCm2Id, label: "Fr" },
+                                { id: row.currentCm3Id, label: "3" }
                               ].map(({ id, label }) => {
                                 const name = getContactName(id);
                                 return name ? (
-                                  <span key={label} className="inline-flex items-center bg-blue-100 text-blue-800 px-1 py-0.5 rounded text-xs mr-1 mb-1">
-                                    {label}: {name.split(' ')[0]}
+                                  <span key={label} className="inline-flex items-center bg-blue-100 text-blue-800 px-1 py-0 rounded text-xs">
+                                    {label}:{name.split(' ')[0]}
                                   </span>
                                 ) : null;
                               }).filter(Boolean)}
                               
                               {/* Trade Contacts */}
                               {[
-                                { id: row.concreteContactId, label: "Concrete" },
-                                { id: row.framingContactId, label: "Framing" },
-                                { id: row.drywallContactId, label: "Drywall" },
-                                { id: row.plumbingContactId, label: "Plumber" },
-                                { id: row.hvacContactId, label: "HVAC" }
+                                { id: row.concreteContactId, label: "C" },
+                                { id: row.framingContactId, label: "Fr" },
+                                { id: row.drywallContactId, label: "D" },
+                                { id: row.plumbingContactId, label: "P" },
+                                { id: row.hvacContactId, label: "H" }
                               ].map(({ id, label }) => {
                                 const name = getContactName(id);
                                 return name ? (
-                                  <span key={label} className="inline-flex items-center bg-green-100 text-green-800 px-1 py-0.5 rounded text-xs mr-1 mb-1">
-                                    {label}: {name.split(' ')[0]}
+                                  <span key={label} className="inline-flex items-center bg-green-100 text-green-800 px-1 py-0 rounded text-xs">
+                                    {label}:{name.split(' ')[0]}
                                   </span>
                                 ) : null;
                               }).filter(Boolean)}
@@ -1170,7 +1175,7 @@ export default function SubdivisionsPage() {
                           )}
                         </div>
                       </TableCell>
-                      <TableCell className="w-[140px] p-2">
+                      <TableCell className="p-2 w-24">
                         {row.asanaProjectName ? (
                           <div className="text-xs">
                             <div className="font-medium truncate">{row.asanaProjectName}</div>
@@ -1182,13 +1187,13 @@ export default function SubdivisionsPage() {
                           <span className="text-muted-foreground text-xs">Not set</span>
                         )}
                       </TableCell>
-                      <TableCell className="w-[80px] p-2">
-                        <div className="flex space-x-1">
+                      <TableCell className="p-2 w-20">
+                        <div className="flex gap-0.5">
                           <Button
                             variant="outline"
                             size="sm"
                             onClick={() => openEditDialog(row.id, row.isProductLine, row.productType)}
-                            className="h-7 w-7 p-0"
+                            className="h-6 w-6 p-0"
                           >
                             <Pencil className="h-3 w-3" />
                           </Button>
@@ -1199,7 +1204,7 @@ export default function SubdivisionsPage() {
                               onClick={() => {
                                 openEditDialog(row.id, false, undefined, true); // Add isAddingProductType flag
                               }}
-                              className="h-7 w-7 p-0 text-blue-600 hover:text-blue-700"
+                              className="h-6 w-6 p-0 text-blue-600 hover:text-blue-700"
                               title="Add Product Line"
                             >
                               <Plus className="h-3 w-3" />
@@ -1210,7 +1215,7 @@ export default function SubdivisionsPage() {
                             size="sm"
                             onClick={() => deleteSubdivisionMutation.mutate(row.id)}
                             disabled={deleteSubdivisionMutation.isPending}
-                            className="h-7 w-7 p-0"
+                            className="h-6 w-6 p-0"
                           >
                             <Trash2 className="h-3 w-3" />
                           </Button>
@@ -1221,8 +1226,8 @@ export default function SubdivisionsPage() {
               })}
             </TableBody>
           </Table>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
     </div>
   );
 }
