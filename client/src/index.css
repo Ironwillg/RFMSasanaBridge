@@ -152,13 +152,14 @@
   line-height: 1.2;
   word-wrap: break-word;
   overflow-wrap: break-word;
-  height: 240px; /* Doubled height to span both summary and job rows */
+  height: 100%; /* Use full available height from merged cell */
   width: 100%;
   display: flex;
   align-items: center;
   justify-content: flex-end; /* Right-aligned in rotated space (appears as bottom in visual) */
   text-align: right;
   padding-right: 4px;
+  min-height: 180px; /* Minimum height to ensure proper display */
 }
 
 @layer base {

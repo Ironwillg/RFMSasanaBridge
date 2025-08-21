@@ -389,10 +389,10 @@ export default function Dashboard() {
                       {/* Merged crew name cell spanning both summary and job rows */}
                       <td 
                         rowSpan={2} 
-                        className="p-1 bg-white crew-name-sticky border-r border-gray-300 shadow-sm" 
-                        style={{ width: '2.5rem', minWidth: '2.5rem', maxWidth: '2.5rem' }}
+                        className="p-1 bg-white crew-name-sticky border-r border-gray-300 shadow-sm align-top" 
+                        style={{ width: '2.5rem', minWidth: '2.5rem', maxWidth: '2.5rem', verticalAlign: 'top' }}
                       >
-                        <div className="crew-name-vertical text-xs font-semibold text-gray-900 flex items-center justify-end" title={crew}>
+                        <div className="crew-name-vertical text-xs font-semibold text-gray-900" title={crew}>
                           {crew.split(' ').slice(0, 2).join(' ')}
                         </div>
                       </td>
