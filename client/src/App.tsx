@@ -31,7 +31,7 @@ function Router() {
         <Route path="/job-types" component={JobTypes} />
         <Route path="/sync" component={Sync} />
         <Route path="/parsing-test" component={ParsingTest} />
-        <Route path="/order/:orderId" component={OrderDetails} />
+        <Route path="/order-details/:orderId" component={OrderDetails} />
 
         <Route component={NotFound} />
       </Switch>
