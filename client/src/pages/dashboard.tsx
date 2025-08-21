@@ -362,10 +362,8 @@ export default function Dashboard() {
               {/* Header Row - Sticky with Shadow */}
               <thead className="sticky top-0 z-20 shadow-md">
                 <tr className="border-b border-gray-300">
-                  <th className="text-left p-1 bg-white font-medium sticky left-0 z-30 border-r border-gray-300 shadow-sm" style={{ width: '2.5rem', minWidth: '2.5rem', maxWidth: '2.5rem' }}>
-                    <div className="text-xs font-bold text-gray-900 text-center h-4 flex items-center justify-center crew-name-vertical">
-                      Crew
-                    </div>
+                  <th className="text-left p-1 bg-white font-medium sticky left-0 z-30 border-r border-gray-300 shadow-md" style={{ width: '2.5rem', minWidth: '2.5rem', maxWidth: '2.5rem' }}>
+                    {/* Empty header - crew context is obvious */}
                   </th>
                   {dates.map((date: string) => {
                     const formatted = formatDate(date);

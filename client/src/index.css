@@ -139,7 +139,7 @@
   left: 0;
   z-index: 15;
   background-color: white;
-  box-shadow: 2px 0 4px rgba(0,0,0,0.1);
+  box-shadow: 2px 0 4px rgba(0,0,0,0.1), 0 2px 4px rgba(0,0,0,0.1); /* Right and bottom shadow like header row */
   border-right: 1px solid rgb(209, 213, 219) !important; /* Ensure border stays visible when scrolling */
 }
 
