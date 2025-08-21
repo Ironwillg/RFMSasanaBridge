@@ -135,22 +135,26 @@
 
 /* Crew name column styling - ensures it stays fixed during horizontal scrolling */
 .crew-name-sticky {
-  position: sticky !important;
-  left: 0 !important;
-  z-index: 25 !important;
-  background-color: white !important;
-  box-shadow: 2px 0 4px rgba(0,0,0,0.1) !important;
+  position: sticky;
+  left: 0;
+  z-index: 25;
+  background-color: white;
+  box-shadow: 2px 0 4px rgba(0,0,0,0.1);
 }
 
-/* Vertical text for crew names - two lines max */
+/* Vertical text for crew names - scrolls with viewport */
 .crew-name-vertical {
-  writing-mode: vertical-rl !important;
-  text-orientation: mixed !important;
-  transform: rotate(180deg) !important;
-  white-space: normal !important;
-  line-height: 1.2 !important;
-  word-wrap: break-word !important;
-  overflow-wrap: break-word !important;
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  transform: rotate(180deg);
+  white-space: normal;
+  line-height: 1.2;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+  position: sticky;
+  top: 50vh;
+  transform-origin: center center;
+  margin-top: -50px; /* Center the text vertically in viewport */
 }
 
 @layer base {

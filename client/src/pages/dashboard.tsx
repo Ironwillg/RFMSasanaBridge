@@ -403,10 +403,12 @@ export default function Dashboard() {
                       {dates.map((date: string) => {
                         const jobs = grid[crew]?.[date] || [];
                         const jobCount = jobs.length;
-                        // No minimum height - let content determine size naturally
+                        // Much tighter height calculation - reduce excessive spacing
+                        const jobHeight = 68; // Reduced height per job card
+                        const minHeight = jobCount > 0 ? `${jobCount * jobHeight + 8}px` : '50px';
                         return (
                         <td key={`${crew}-${date}`} className="p-1 sm:p-2 align-top">
-                          <div className="space-y-1">
+                          <div className="space-y-1" style={{ minHeight }}>
                             {jobs.map((job: any, idx: number) => (
                               <div
                                 key={`${job.jobId}-${idx}`}
