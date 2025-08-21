@@ -362,8 +362,8 @@ export default function Dashboard() {
               {/* Header Row - Sticky with Shadow */}
               <thead className="sticky top-0 z-20 shadow-md">
                 <tr className="border-b border-gray-300">
-                  <th className="text-left p-1 bg-white font-medium sticky left-0 z-30 border-r border-gray-300 shadow-sm" style={{ width: '4rem', minWidth: '4rem', maxWidth: '4rem' }}>
-                    <div className="text-xs font-bold text-gray-900 text-center h-16 flex items-center justify-center crew-name-vertical">
+                  <th className="text-left p-1 bg-white font-medium sticky left-0 z-30 border-r border-gray-300 shadow-sm" style={{ width: '2.5rem', minWidth: '2.5rem', maxWidth: '2.5rem' }}>
+                    <div className="text-xs font-bold text-gray-900 text-center h-8 flex items-center justify-center crew-name-vertical">
                       Crew
                     </div>
                   </th>
@@ -372,10 +372,9 @@ export default function Dashboard() {
                     const dateObj = new Date(date + 'T00:00:00');
                     const isWeekend = dateObj.getDay() === 0 || dateObj.getDay() === 6; // Sunday or Saturday
                     return (
-                      <th key={date} className={`text-center p-2 sm:p-3 font-medium min-w-[140px] sm:min-w-[200px] border-r border-gray-200 ${isWeekend ? 'bg-blue-50' : 'bg-white'}`}>
-                        <div className="text-xs sm:text-sm">
-                          <div className="font-bold text-gray-900">{formatted.dayName}</div>
-                          <div className="text-gray-600 text-xs font-medium">{formatted.dateNum}</div>
+                      <th key={date} className={`text-center p-1 font-medium min-w-[140px] sm:min-w-[200px] border-r border-gray-200 ${isWeekend ? 'bg-blue-50' : 'bg-white'}`}>
+                        <div className="text-xs font-bold text-gray-900">
+                          {formatted.dateNum} {formatted.dayName}
                         </div>
                       </th>
                     );
@@ -390,8 +389,8 @@ export default function Dashboard() {
                     {/* Job Rows */}
                     <tr className="border-b hover:bg-gray-50">
                       {/* Crew Name Column - Vertical Text */}
-                      <td className="p-1 bg-white crew-name-sticky border-r border-gray-300 shadow-sm" style={{ width: '4rem', minWidth: '4rem', maxWidth: '4rem' }}>
-                        <div className="crew-name-vertical text-xs font-semibold text-gray-900" title={crew}>
+                      <td className="p-1 bg-white crew-name-sticky border-r border-gray-300 shadow-sm" style={{ width: '2.5rem', minWidth: '2.5rem', maxWidth: '2.5rem' }}>
+                        <div className="crew-name-vertical text-xs font-semibold text-gray-900 flex items-center justify-center" title={crew}>
                           {crew.split(' ').slice(0, 2).join(' ')}
                         </div>
                       </td>
@@ -484,7 +483,7 @@ export default function Dashboard() {
                     
                     {/* Summary Row for this crew - without crew name title */}
                     <tr key={`${crew}-summary`} className="border-b bg-blue-50 border-blue-100">
-                      <td className="p-2 sm:p-3 text-xs font-bold text-blue-800 bg-blue-50 crew-name-sticky border-r border-blue-200 shadow-sm" style={{ width: '4rem', minWidth: '4rem', maxWidth: '4rem' }}>
+                      <td className="p-1 text-xs font-bold text-blue-800 bg-blue-50 crew-name-sticky border-r border-blue-200 shadow-sm" style={{ width: '2.5rem', minWidth: '2.5rem', maxWidth: '2.5rem' }}>
                         {/* Empty cell - no crew name repetition */}
                       </td>
                       {dates.map((date: string) => {

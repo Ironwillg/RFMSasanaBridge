@@ -142,7 +142,7 @@
   box-shadow: 2px 0 4px rgba(0,0,0,0.1);
 }
 
-/* Vertical text for crew names - fixed height */
+/* Vertical text for crew names - compact and centered */
 .crew-name-vertical {
   writing-mode: vertical-rl;
   text-orientation: mixed;
@@ -152,9 +152,11 @@
   word-wrap: break-word;
   overflow-wrap: break-word;
   height: 120px;
+  width: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
+  text-align: center;
 }
 
 @layer base {
