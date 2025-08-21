@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { FolderSync, Database, Settings, FileText, Bell, Cog, Users, Building, Target, RefreshCw, Zap } from "lucide-react";
+import { FolderSync, Database, Settings, FileText, Bell, Cog, Users, Building, Target, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
@@ -24,7 +24,6 @@ export function Navigation() {
     { path: "/subdivisions", label: "Subdivisions", icon: Building },
     { path: "/job-types", label: "Job Types", icon: Cog },
     { path: "/sync", label: "Sync Automation", icon: RefreshCw },
-    { path: "/asana-sync", label: "Asana Sync", icon: Zap },
     { path: "/parsing-test", label: "Parser Test", icon: Target },
 
     { path: "/logs", label: "Logs", icon: FileText },

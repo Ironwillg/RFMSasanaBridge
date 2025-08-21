@@ -12,7 +12,6 @@ import Contacts from "@/pages/contacts";
 import Subdivisions from "@/pages/subdivisions";
 import JobTypes from "@/pages/job-types";
 import Sync from "@/pages/sync";
-import AsanaSyncManagement from "@/pages/asana-sync-management";
 import ParsingTest from "@/pages/parsing-test";
 import OrderDetails from "@/pages/order-details";
 
@@ -31,7 +30,6 @@ function Router() {
         <Route path="/subdivisions" component={Subdivisions} />
         <Route path="/job-types" component={JobTypes} />
         <Route path="/sync" component={Sync} />
-        <Route path="/asana-sync" component={AsanaSyncManagement} />
         <Route path="/parsing-test" component={ParsingTest} />
         <Route path="/order-details/:orderId" component={OrderDetails} />
 
