@@ -15,7 +15,6 @@ import { insertSubdivisionSchema, type Subdivision, type Company, type Contact }
 import SubdivisionRowExpanded from "@/components/SubdivisionRowExpanded";
 import { z } from "zod";
 import { Pencil, Trash2, Plus, MapPin, Building, Home, Search, ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react";
-import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { useEffect } from "react";
@@ -25,7 +24,6 @@ const subdivisionFormSchema = insertSubdivisionSchema.extend({
   lotRanges: z.string().optional(),
   productTypeName: z.string().optional(),
   isAddingProductType: z.boolean().optional(), // For editing product line labels
-  syncEnabled: z.boolean().optional().default(true), // Controls whether subdivision participates in sync
 });
 
 type SubdivisionFormData = z.infer<typeof subdivisionFormSchema>;
@@ -108,7 +106,6 @@ export default function SubdivisionsPage() {
       productTypeName: "",
       isAddingProductType: false,
       isActive: true,
-      syncEnabled: true,
     },
   });
 
@@ -171,20 +168,6 @@ export default function SubdivisionsPage() {
     onError: (error) => {
       console.error("Subdivision deletion failed:", error);
       toast({ title: "Failed to delete subdivision", variant: "destructive", description: String(error) });
-    },
-  });
-
-  // Toggle sync status mutation
-  const toggleSyncMutation = useMutation({
-    mutationFn: ({ id, syncEnabled }: { id: string; syncEnabled: boolean }) =>
-      apiRequest(`/api/subdivisions/${id}`, "PATCH", { syncEnabled }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/subdivisions"] });
-      toast({ title: "Sync status updated", description: "Subdivision sync setting has been updated" });
-    },
-    onError: (error) => {
-      console.error("Sync toggle failed:", error);
-      toast({ title: "Failed to update sync status", variant: "destructive", description: String(error) });
     },
   });
 
@@ -307,7 +290,6 @@ export default function SubdivisionsPage() {
         plumbingContactId: subdivision.plumbingContactId || "",
         hvacContactId: subdivision.hvacContactId || "",
         isActive: subdivision.isActive ?? true,
-        syncEnabled: subdivision.syncEnabled ?? true,
         productTypeName: productTypeName, // Add this field for editing product line
         isAddingProductType: isAddingProductType || false
       });
@@ -330,7 +312,6 @@ export default function SubdivisionsPage() {
         plumbingContactId: subdivision.plumbingContactId || "",
         hvacContactId: subdivision.hvacContactId || "",
         isActive: subdivision.isActive ?? true,
-        syncEnabled: subdivision.syncEnabled ?? true,
         isAddingProductType: isAddingProductType || false
       });
     }
@@ -951,30 +932,6 @@ export default function SubdivisionsPage() {
                   )}
                 />
 
-                {/* Sync Control */}
-                <FormField
-                  control={form.control}
-                  name="syncEnabled"
-                  render={({ field }) => (
-                    <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
-                      <div className="space-y-0.5">
-                        <FormLabel className="text-base">
-                          Sync Enabled
-                        </FormLabel>
-                        <div className="text-sm text-muted-foreground">
-                          Enable automated task sync for this subdivision
-                        </div>
-                      </div>
-                      <FormControl>
-                        <Switch
-                          checked={field.value ?? true}
-                          onCheckedChange={field.onChange}
-                        />
-                      </FormControl>
-                    </FormItem>
-                  )}
-                />
-
                 <div className="flex justify-end space-x-2">
                   <Button
                     type="button"
@@ -1126,7 +1083,6 @@ export default function SubdivisionsPage() {
                 </TableHead>
                 <TableHead className="text-xs p-2 w-32">Contacts</TableHead>
                 <TableHead className="text-xs p-2 w-24">Asana</TableHead>
-                <TableHead className="text-xs p-2 w-16">Sync</TableHead>
                 <TableHead className="text-xs p-2 w-20">Actions</TableHead>
               </TableRow>
             </TableHeader>
@@ -1229,18 +1185,6 @@ export default function SubdivisionsPage() {
                           </div>
                         ) : (
                           <span className="text-muted-foreground text-xs">Not set</span>
-                        )}
-                      </TableCell>
-                      <TableCell className="p-2 w-16">
-                        {!row.isProductLine && (
-                          <Switch
-                            checked={row.syncEnabled ?? true}
-                            onCheckedChange={(checked) => {
-                              toggleSyncMutation.mutate({ id: row.id, syncEnabled: checked });
-                            }}
-                            disabled={toggleSyncMutation.isPending}
-                            className="scale-75"
-                          />
                         )}
                       </TableCell>
                       <TableCell className="p-2 w-20">
