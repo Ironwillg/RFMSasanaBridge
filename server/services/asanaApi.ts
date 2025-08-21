@@ -150,6 +150,65 @@ export class AsanaApiService {
     }
   }
 
+  async searchTasksByAddress(address: string): Promise<AsanaTask[]> {
+    try {
+      // Extract key parts of the address for search
+      const addressWords = address.trim().split(/\s+/).filter(word => 
+        word.length > 2 && 
+        !['ST', 'AVE', 'BLVD', 'RD', 'DR', 'LN', 'CT', 'PL', 'WAY'].includes(word.toUpperCase())
+      );
+      
+      // Try multiple search approaches
+      const searchResults = new Set<AsanaTask>();
+      
+      // Search by full address
+      try {
+        const fullAddressResults = await this.client.get('/search', { 
+          params: { 
+            text: address, 
+            resource_type: 'task',
+            opt_fields: 'gid,name,notes,completed,due_on,assignee,projects'
+          } 
+        });
+        (fullAddressResults.data || []).forEach((task: AsanaTask) => searchResults.add(task));
+      } catch (e) {
+        console.log('Full address search failed, continuing with partial searches');
+      }
+      
+      // Search by individual address components
+      for (const word of addressWords.slice(0, 3)) { // Limit to first 3 significant words
+        try {
+          const partialResults = await this.client.get('/search', { 
+            params: { 
+              text: word, 
+              resource_type: 'task',
+              opt_fields: 'gid,name,notes,completed,due_on,assignee,projects'
+            } 
+          });
+          
+          // Filter results that actually contain address-like content
+          (partialResults.data || []).forEach((task: AsanaTask) => {
+            const taskText = `${task.name} ${task.notes || ''}`.toLowerCase();
+            const addressLower = address.toLowerCase();
+            
+            // Check if task contains meaningful parts of the address
+            if (addressWords.some(word => taskText.includes(word.toLowerCase())) ||
+                taskText.includes(addressLower)) {
+              searchResults.add(task);
+            }
+          });
+        } catch (e) {
+          console.log(`Search for '${word}' failed, continuing`);
+        }
+      }
+      
+      return Array.from(searchResults);
+    } catch (error) {
+      console.error('Failed to search Asana tasks by address:', error);
+      return [];
+    }
+  }
+
   async deleteTask(taskId: string): Promise<boolean> {
     try {
       await this.client.delete(`/tasks/${taskId}`);

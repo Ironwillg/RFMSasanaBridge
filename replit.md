@@ -30,6 +30,19 @@ Design preferences: Responsive navigation that works well on mobile devices
 - **Enhanced crew context**: Added crew names to summary rows for constant visual context when scrolling
 - **Code cleanup**: Removed redundant RFMS testing endpoints (/api/rfms/test-*) now that dashboard uses live data
 
+**2025-01-21**: Asana Task Search Integration Completed
+- **NEW FEATURE**: Asana task search integration in order details page
+- Implemented backend API endpoint `/api/asana/search-tasks` for searching Asana tasks by address
+- Added `searchTasksByAddress` method to AsanaApiService with intelligent address parsing and fuzzy matching
+- Created comprehensive UI component displaying related Asana tasks with:
+  - Task names, completion status, and due dates
+  - Assignment information and project context
+  - Direct links to open tasks in Asana
+  - Smart error handling for unconfigured APIs
+- Enhanced order details page with full-width Asana tasks section below project team information
+- Multi-tier search strategy: full address match + individual address component matching for better results
+- Graceful fallback when Asana API is not configured with clear setup instructions
+
 **2025-01-20**: Contact & Subdivision Management System Completed
 - **CRITICAL FIX: Contact deletion now working**: Implemented comprehensive cascade deletion handling for contacts
   - Automatically removes contact references from all subdivision CM and trade fields (CM1-3, prewalk technician, concrete, framing, drywall, plumbing, HVAC, trim carpenter)

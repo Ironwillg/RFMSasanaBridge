@@ -67,6 +67,56 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
 
 
+  // Search Asana tasks by address
+  app.get("/api/asana/search-tasks", async (req, res) => {
+    try {
+      const { address } = req.query;
+      
+      if (!address || typeof address !== 'string') {
+        return res.status(400).json({ error: 'Address parameter is required' });
+      }
+
+      // Get Asana configuration
+      const configs = await storage.getApiConfigurations();
+      const asanaConfig = configs.find(c => c.provider === 'asana');
+      
+      if (!asanaConfig || !asanaConfig.credentials) {
+        return res.status(503).json({ 
+          error: 'Asana API not configured',
+          tasks: []
+        });
+      }
+
+      const credentials = asanaConfig.credentials as { accessToken?: string };
+      if (!credentials.accessToken) {
+        return res.status(503).json({ 
+          error: 'Asana access token not found',
+          tasks: []
+        });
+      }
+
+      // Import AsanaApiService dynamically to avoid circular dependency
+      const { AsanaApiService } = await import('./services/asanaApi');
+      const asanaService = new AsanaApiService(credentials.accessToken);
+      
+      // Search for tasks containing the address
+      const tasks = await asanaService.searchTasksByAddress(address);
+      
+      res.json({
+        success: true,
+        tasks: tasks || [],
+        searchAddress: address
+      });
+      
+    } catch (error) {
+      console.error('Error searching Asana tasks:', error);
+      res.status(500).json({ 
+        error: 'Failed to search Asana tasks',
+        tasks: []
+      });
+    }
+  });
+
   // Enhanced dashboard jobs grid with caching optimization
   app.get("/api/dashboard/jobs-grid", async (req, res) => {
     try {

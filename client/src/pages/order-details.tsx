@@ -43,6 +43,21 @@ export default function OrderDetails({ params }: OrderDetailsProps) {
     enabled: !!orderId,
   });
 
+  // Extract order for easier access
+  const orderDetail = orderData?.order;
+
+  // Fetch related Asana tasks
+  const { data: asanaTasksData, isLoading: isLoadingAsanaTasks } = useQuery({
+    queryKey: ['/api/asana/search-tasks', orderDetail?.address],
+    queryFn: () => {
+      if (!orderDetail?.address) return { tasks: [] };
+      return fetch(`/api/asana/search-tasks?address=${encodeURIComponent(orderDetail.address)}`)
+        .then(res => res.json())
+        .catch(() => ({ tasks: [] }));
+    },
+    enabled: !!orderDetail?.address,
+  });
+
   if (isLoading) {
     return (
       <div className="container mx-auto py-6">
@@ -345,6 +360,92 @@ export default function OrderDetails({ params }: OrderDetailsProps) {
                     })}
                   </div>
                 </div>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Asana Tasks Section - Full Width */}
+        <Card className="mt-3 w-full">
+          <CardHeader className="pb-2">
+            <CardTitle className="flex items-center gap-2 text-sm">
+              <Search className="h-4 w-4" />
+              Related Asana Tasks
+              {isLoadingAsanaTasks && (
+                <div className="text-xs text-gray-500 ml-2">Searching...</div>
+              )}
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="pt-0">
+            {isLoadingAsanaTasks ? (
+              <div className="text-sm text-gray-500 py-4">Loading Asana tasks...</div>
+            ) : asanaTasksData?.tasks?.length > 0 ? (
+              <div className="space-y-2">
+                {asanaTasksData.tasks.map((task: any) => (
+                  <div key={task.gid} className="border rounded p-3 bg-gray-50 hover:bg-gray-100 transition-colors">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2 mb-1">
+                          <h4 className="font-medium text-sm text-gray-900 truncate">{task.name}</h4>
+                          {task.completed && (
+                            <Badge variant="secondary" className="bg-green-100 text-green-800 text-xs">
+                              Completed
+                            </Badge>
+                          )}
+                          {task.due_on && (
+                            <Badge variant="outline" className="text-xs">
+                              Due: {new Date(task.due_on).toLocaleDateString()}
+                            </Badge>
+                          )}
+                        </div>
+                        {task.notes && (
+                          <p className="text-xs text-gray-600 line-clamp-2">{task.notes}</p>
+                        )}
+                        <div className="flex items-center gap-4 mt-2 text-xs text-gray-500">
+                          {task.assignee?.name && (
+                            <div className="flex items-center gap-1">
+                              <User className="h-3 w-3" />
+                              {task.assignee.name}
+                            </div>
+                          )}
+                          {task.projects?.[0]?.name && (
+                            <div className="flex items-center gap-1">
+                              <FileText className="h-3 w-3" />
+                              {task.projects[0].name}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                      {task.permalink_url && (
+                        <Button 
+                          size="sm" 
+                          variant="outline"
+                          onClick={() => window.open(task.permalink_url, '_blank')}
+                          className="text-xs px-2 py-1 h-6"
+                        >
+                          <ExternalLink className="h-3 w-3" />
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : asanaTasksData?.error ? (
+              <div className="text-sm text-amber-600 py-4 bg-amber-50 rounded border border-amber-200 px-3">
+                {asanaTasksData.error === 'Asana API not configured' ? (
+                  <>
+                    <span className="font-medium">Asana API not configured</span> - 
+                    Configure your Asana API access in the Configuration tab to search for related tasks.
+                  </>
+                ) : (
+                  <>
+                    <span className="font-medium">Search failed:</span> {asanaTasksData.error}
+                  </>
+                )}
+              </div>
+            ) : (
+              <div className="text-sm text-gray-500 py-4">
+                No Asana tasks found for address: {orderDetail?.address}
               </div>
             )}
           </CardContent>
