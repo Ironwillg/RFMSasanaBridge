@@ -403,11 +403,10 @@ export default function Dashboard() {
                       {dates.map((date: string) => {
                         const jobs = grid[crew]?.[date] || [];
                         const jobCount = jobs.length;
-                        // Dynamic height based on actual visible jobs - remove extra padding
-                        const dynamicHeight = jobCount > 0 ? 'auto' : '50px';
+                        // No minimum height - let content determine size naturally
                         return (
                         <td key={`${crew}-${date}`} className="p-1 sm:p-2 align-top">
-                          <div className="space-y-1" style={{ minHeight: typeof dynamicHeight === 'string' ? dynamicHeight : `${dynamicHeight}px` }}>
+                          <div className="space-y-1">
                             {jobs.map((job: any, idx: number) => (
                               <div
                                 key={`${job.jobId}-${idx}`}
