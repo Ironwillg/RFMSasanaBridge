@@ -82,6 +82,40 @@ export default function Dashboard() {
     return `https://maps.google.com/maps?daddr=${encodeURIComponent(fullAddress)}`;
   };
 
+  const calculateCrewSummary = (jobs: any[]) => {
+    const summary = jobs.reduce((acc, job) => {
+      // Extract material type from job name or material field
+      let material = 'Other';
+      const jobName = (job.jobName || '').toLowerCase();
+      const jobMaterial = (job.material || '').toLowerCase();
+      
+      if (jobName.includes('cpt') || jobMaterial.includes('carpet')) {
+        material = 'Carpet';
+      } else if (jobName.includes('lvp') || jobName.includes('laminate') || 
+                 jobMaterial.includes('lvp') || jobMaterial.includes('laminate')) {
+        material = 'LVP/Laminate';
+      } else if (jobName.includes('tile') || jobMaterial.includes('tile')) {
+        material = 'Tile';
+      } else if (jobName.includes('service') || jobName.includes('delivery')) {
+        material = 'Service & Delivery';
+      }
+      
+      const quantity = job.quantity || 0;
+      
+      if (!acc[material]) {
+        acc[material] = { count: 0, totalSF: 0 };
+      }
+      acc[material].count++;
+      acc[material].totalSF += quantity;
+      return acc;
+    }, {} as Record<string, { count: number; totalSF: number }>);
+
+    return Object.entries(summary).map(([material, data]) => ({
+      material,
+      count: (data as any).count,
+      totalSF: (data as any).totalSF
+    }));
+  };
 
 
   const getJobColor = (job: any) => {
@@ -141,8 +175,8 @@ export default function Dashboard() {
   
   // Apply filters to the jobs data
   const filteredGrid = Object.entries(allGrid).reduce((filtered, [crewName, crewDates]) => {
-    const crewJobs = Object.entries(crewDates).reduce((dateFiltered, [date, jobs]) => {
-      const filteredJobs = jobs.filter((job: any) => {
+    const crewJobs = Object.entries(crewDates as any).reduce((dateFiltered, [date, jobs]) => {
+      const filteredJobs = (jobs as any[]).filter((job: any) => {
         const matchesState = !filters.state || filters.state === '__all__' || job.state?.toLowerCase().includes(filters.state.toLowerCase());
         const matchesCity = !filters.city || filters.city === '__all__' || job.city?.toLowerCase().includes(filters.city.toLowerCase());
         const matchesCM = !filters.constructionManager || filters.constructionManager === '__all__' || job.cm1Name?.toLowerCase().includes(filters.constructionManager.toLowerCase());
@@ -176,8 +210,8 @@ export default function Dashboard() {
     const subdivisions = new Set<string>();
     
     Object.values(allGrid).forEach(crewDates => {
-      Object.values(crewDates).forEach(jobs => {
-        jobs.forEach((job: any) => {
+      Object.values(crewDates as any).forEach((jobs: any) => {
+        (jobs as any[]).forEach((job: any) => {
           if (job.state) states.add(job.state.trim());
           if (job.city) cities.add(job.city.trim());
           if (job.cm1Name) cms.add(job.cm1Name.trim());
@@ -366,10 +400,15 @@ export default function Dashboard() {
                       </td>
 
                       {/* Date Columns */}
-                      {dates.map((date: string) => (
+                      {dates.map((date: string) => {
+                        const jobs = grid[crew]?.[date] || [];
+                        const jobCount = jobs.length;
+                        // Dynamic height based on job count - each job needs ~60px, min 60px
+                        const dynamicHeight = Math.max(60, jobCount * 60);
+                        return (
                         <td key={`${crew}-${date}`} className="p-1 sm:p-2 align-top">
-                          <div className="space-y-1 min-h-[60px] sm:min-h-[80px]">
-                            {(grid[crew]?.[date] || []).map((job: any, idx: number) => (
+                          <div className="space-y-1" style={{ minHeight: `${dynamicHeight}px` }}>
+                            {jobs.map((job: any, idx: number) => (
                               <div
                                 key={`${job.jobId}-${idx}`}
                                 className={`p-1 sm:p-2 rounded border text-xs ${getJobColor(job)}`}
@@ -441,7 +480,33 @@ export default function Dashboard() {
                             ))}
                           </div>
                         </td>
-                      ))}
+                        );
+                      })}
+                    </tr>
+                    
+                    {/* Summary Row for this crew - without crew name title */}
+                    <tr key={`${crew}-summary`} className="border-b bg-blue-50 border-blue-100">
+                      <td className="p-2 sm:p-3 text-xs font-bold text-blue-800 bg-blue-50 crew-name-sticky border-r border-blue-200 shadow-sm w-8">
+                        {/* Empty cell - no crew name repetition */}
+                      </td>
+                      {dates.map((date: string) => {
+                        const jobs = grid[crew]?.[date] || [];
+                        const summary = calculateCrewSummary(jobs);
+                        return (
+                          <td key={`${crew}-${date}-summary`} className="p-2 sm:p-3 bg-blue-50 border-blue-100">
+                            {summary.length > 0 && (
+                              <div className="text-xs font-semibold text-blue-800 space-y-1 border border-blue-200 rounded p-2 bg-white">
+                                {summary.map(item => (
+                                  <div key={item.material} className="flex justify-between items-center">
+                                    <span className="capitalize font-medium">{item.count} {item.material.toUpperCase()}</span>
+                                    {item.totalSF > 0 && <span className="font-bold text-blue-900">{item.totalSF.toLocaleString()} SF</span>}
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                          </td>
+                        );
+                      })}
                     </tr>
                   </React.Fragment>
                 ))}
