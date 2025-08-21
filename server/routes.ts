@@ -470,18 +470,43 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Sync Operations - New automation endpoints
   app.post("/api/sync/run", async (req, res) => {
     try {
-      const { startDate, endDate } = req.body;
+      const { startDate, endDate, testMode = false, dryRun = false, maxJobs = null } = req.body;
       const dateRange = startDate && endDate ? {
         startDate: new Date(startDate),
         endDate: new Date(endDate)
       } : undefined;
 
-      const summary = await syncService.syncPrewalkTasks(dateRange);
+      const syncOptions = {
+        testMode: Boolean(testMode),
+        dryRun: Boolean(dryRun),
+        maxJobs: maxJobs ? parseInt(maxJobs) : null
+      };
+
+      const summary = await syncService.syncPrewalkTasks(dateRange, syncOptions);
       res.json(summary);
     } catch (error) {
       console.error("Sync error:", error);
       res.status(500).json({ 
         error: error instanceof Error ? error.message : 'Sync failed' 
+      });
+    }
+  });
+
+  // Preview sync - shows what jobs would be processed without executing
+  app.post("/api/sync/preview", async (req, res) => {
+    try {
+      const { startDate, endDate, maxJobs = 10 } = req.body;
+      const dateRange = startDate && endDate ? {
+        startDate: new Date(startDate),
+        endDate: new Date(endDate)
+      } : undefined;
+
+      const preview = await syncService.previewSync(dateRange, parseInt(maxJobs));
+      res.json(preview);
+    } catch (error) {
+      console.error("Sync preview error:", error);
+      res.status(500).json({ 
+        error: error instanceof Error ? error.message : 'Preview failed' 
       });
     }
   });
