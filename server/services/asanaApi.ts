@@ -152,53 +152,38 @@ export class AsanaApiService {
 
   async searchTasksByAddress(address: string): Promise<AsanaTask[]> {
     try {
+      // Get all projects first, then search tasks within projects
+      const projects = await this.getProjects();
+      const searchResults = new Set<AsanaTask>();
+      
       // Extract key parts of the address for search
       const addressWords = address.trim().split(/\s+/).filter(word => 
         word.length > 2 && 
         !['ST', 'AVE', 'BLVD', 'RD', 'DR', 'LN', 'CT', 'PL', 'WAY'].includes(word.toUpperCase())
       );
       
-      // Try multiple search approaches
-      const searchResults = new Set<AsanaTask>();
-      
-      // Search by full address
-      try {
-        const fullAddressResults = await this.client.get('/search', { 
-          params: { 
-            text: address, 
-            resource_type: 'task',
-            opt_fields: 'gid,name,notes,completed,due_on,assignee,projects'
-          } 
-        });
-        (fullAddressResults.data || []).forEach((task: AsanaTask) => searchResults.add(task));
-      } catch (e) {
-        console.log('Full address search failed, continuing with partial searches');
-      }
-      
-      // Search by individual address components
-      for (const word of addressWords.slice(0, 3)) { // Limit to first 3 significant words
+      // Search through each project's tasks
+      for (const project of projects.slice(0, 10)) { // Limit to first 10 projects to avoid rate limits
         try {
-          const partialResults = await this.client.get('/search', { 
-            params: { 
-              text: word, 
-              resource_type: 'task',
-              opt_fields: 'gid,name,notes,completed,due_on,assignee,projects'
-            } 
+          const tasks = await this.client.get(`/projects/${project.gid}/tasks`, {
+            params: {
+              opt_fields: 'gid,name,notes,completed,due_on,assignee.name,projects.name,permalink_url'
+            }
           });
           
-          // Filter results that actually contain address-like content
-          (partialResults.data || []).forEach((task: AsanaTask) => {
+          // Filter tasks that contain address-related content
+          (tasks.data || []).forEach((task: AsanaTask) => {
             const taskText = `${task.name} ${task.notes || ''}`.toLowerCase();
             const addressLower = address.toLowerCase();
             
             // Check if task contains meaningful parts of the address
-            if (addressWords.some(word => taskText.includes(word.toLowerCase())) ||
-                taskText.includes(addressLower)) {
+            if (taskText.includes(addressLower) ||
+                addressWords.some(word => taskText.includes(word.toLowerCase()))) {
               searchResults.add(task);
             }
           });
         } catch (e) {
-          console.log(`Search for '${word}' failed, continuing`);
+          console.log(`Failed to search tasks in project ${project.name}, continuing`);
         }
       }
       
