@@ -389,26 +389,17 @@ export default function Dashboard() {
                     <tr className="border-b hover:bg-gray-50">
                       {/* Crew Name Column - Vertical Text */}
                       <td className="p-1 bg-white crew-name-sticky border-r border-gray-300 shadow-sm" style={{ width: '4rem', minWidth: '4rem', maxWidth: '4rem' }}>
-                        <div 
-                          className="text-xs font-semibold text-gray-900 h-full flex items-center justify-center crew-name-vertical" 
-                          title={crew}
-                        >
-                          <div className="line-clamp-2 text-center max-w-full overflow-hidden">
-                            {crew.split(' ').slice(0, 2).join(' ')}
-                          </div>
+                        <div className="crew-name-vertical text-xs font-semibold text-gray-900" title={crew}>
+                          {crew.split(' ').slice(0, 2).join(' ')}
                         </div>
                       </td>
 
                       {/* Date Columns */}
                       {dates.map((date: string) => {
                         const jobs = grid[crew]?.[date] || [];
-                        const jobCount = jobs.length;
-                        // Much tighter height calculation - reduce excessive spacing
-                        const jobHeight = 68; // Reduced height per job card
-                        const minHeight = jobCount > 0 ? `${jobCount * jobHeight + 8}px` : '50px';
                         return (
                         <td key={`${crew}-${date}`} className="p-1 sm:p-2 align-top">
-                          <div className="space-y-1" style={{ minHeight }}>
+                          <div className="space-y-1">
                             {jobs.map((job: any, idx: number) => (
                               <div
                                 key={`${job.jobId}-${idx}`}
