@@ -17,7 +17,8 @@ import {
   Wrench,
   Users,
   FileText,
-  ExternalLink
+  ExternalLink,
+  Search
 } from "lucide-react";
 
 interface OrderDetailsProps {
