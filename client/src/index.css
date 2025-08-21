@@ -141,6 +141,15 @@
   background-color: white;
 }
 
+/* Vertical text for crew names - two lines max */
+.crew-name-vertical {
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  transform: rotate(180deg);
+  white-space: normal;
+  line-height: 1.2;
+}
+
 @layer base {
   * {
     @apply border-border;
