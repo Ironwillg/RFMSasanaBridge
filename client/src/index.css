@@ -133,6 +133,11 @@
   text-orientation: mixed;
 }
 
+/* Subtle alternating row background for crew distinction */
+.bg-gray-25 {
+  background-color: #fafafa;
+}
+
 /* Crew name column styling - ensures it stays fixed during horizontal scrolling */
 .crew-name-sticky {
   position: sticky;
@@ -143,7 +148,7 @@
   border-right: 1px solid rgb(209, 213, 219) !important; /* Ensure border stays visible when scrolling */
 }
 
-/* Vertical text for crew names - compact and top-aligned (left-aligned when rotated) */
+/* Vertical text for crew names - right-aligned (top when rotated) and vertically centered */
 .crew-name-vertical {
   writing-mode: vertical-rl;
   text-orientation: mixed;
@@ -155,11 +160,10 @@
   height: 120px;
   width: 100%;
   display: flex;
-  align-items: flex-start;
-  justify-content: flex-start;
-  text-align: left;
-  padding-top: 8px;
-  padding-left: 4px;
+  align-items: center;
+  justify-content: flex-end;
+  text-align: right;
+  padding-right: 4px;
 }
 
 @layer base {
