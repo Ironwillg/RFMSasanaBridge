@@ -233,41 +233,42 @@ export default function Dashboard() {
   const filterOptions = getFilterOptions();
 
   return (
-    <div className="max-w-full mx-auto px-2 sm:px-4 py-4 sm:py-6">
-      {/* Header */}
-      <div className="mb-4 sm:mb-6">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-4 gap-4">
+    <div className="max-w-full mx-auto px-2 py-2">
+      {/* Compact Header */}
+      <div className="mb-2">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-2 gap-2">
           <div>
-            <h1 className="text-xl sm:text-2xl font-bold text-gray-900">Job Schedule Dashboard</h1>
-            <p className="text-sm sm:text-base text-gray-600 mt-1">
+            <h1 className="text-lg font-bold text-gray-900">Job Schedule Dashboard</h1>
+            <p className="text-xs text-gray-600">
               Upcoming jobs organized by crew and date (CG jobs filtered out)
             </p>
           </div>
-          <div className="flex items-center gap-2 sm:gap-3">
-            <Button variant="outline" size="sm" onClick={forceRefresh} disabled={isForceRefreshing}>
-              <RefreshCw className={`h-4 w-4 sm:mr-2 ${isForceRefreshing ? 'animate-spin' : ''}`} />
-              <span className="hidden sm:inline">{isForceRefreshing ? 'Refreshing...' : 'Force Refresh'}</span>
+          <div className="flex items-center gap-1">
+            <Button variant="outline" size="sm" className="px-2 py-1 h-7" onClick={forceRefresh} disabled={isForceRefreshing}>
+              <RefreshCw className={`h-3 w-3 ${isForceRefreshing ? 'animate-spin' : ''}`} />
+              <span className="text-xs ml-1">Refresh</span>
             </Button>
             <div className="flex items-center gap-1">
-              <Button variant="outline" size="sm" onClick={() => navigateWeek('prev')}>
+              <Button variant="outline" size="sm" className="px-2 py-1 h-7" onClick={() => navigateWeek('prev')}>
                 ←
               </Button>
-              <Button variant="outline" size="sm" onClick={() => navigateWeek('next')}>
+              <Button variant="outline" size="sm" className="px-2 py-1 h-7" onClick={() => navigateWeek('next')}>
                 →
               </Button>
             </div>
           </div>
         </div>
 
-        {/* Filters */}
-        <div className="mb-4">
-          <div className="flex items-center gap-2 mb-3">
-            <Filter className="h-4 w-4 text-gray-600" />
-            <span className="text-sm font-medium text-gray-700">Filters:</span>
-          </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 sm:gap-3">
+        {/* Compact Filters - Single Row */}
+        <div className="mb-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-1">
+              <Filter className="h-3 w-3 text-gray-600" />
+              <span className="text-xs font-medium text-gray-700">Filters:</span>
+            </div>
+            
             <Select value={filters.state} onValueChange={(value) => setFilters(prev => ({ ...prev, state: value }))}>
-              <SelectTrigger className="text-xs">
+              <SelectTrigger className="text-xs h-6 w-20">
                 <SelectValue placeholder="State" />
               </SelectTrigger>
               <SelectContent>
@@ -279,7 +280,7 @@ export default function Dashboard() {
             </Select>
             
             <Select value={filters.city} onValueChange={(value) => setFilters(prev => ({ ...prev, city: value }))}>
-              <SelectTrigger className="text-xs">
+              <SelectTrigger className="text-xs h-6 w-24">
                 <SelectValue placeholder="City" />
               </SelectTrigger>
               <SelectContent>
@@ -291,7 +292,7 @@ export default function Dashboard() {
             </Select>
             
             <Select value={filters.constructionManager} onValueChange={(value) => setFilters(prev => ({ ...prev, constructionManager: value }))}>
-              <SelectTrigger className="text-xs">
+              <SelectTrigger className="text-xs h-6 w-20">
                 <SelectValue placeholder="CM" />
               </SelectTrigger>
               <SelectContent>
@@ -303,7 +304,7 @@ export default function Dashboard() {
             </Select>
             
             <Select value={filters.customer} onValueChange={(value) => setFilters(prev => ({ ...prev, customer: value }))}>
-              <SelectTrigger className="text-xs">
+              <SelectTrigger className="text-xs h-6 w-24">
                 <SelectValue placeholder="Customer" />
               </SelectTrigger>
               <SelectContent>
@@ -315,7 +316,7 @@ export default function Dashboard() {
             </Select>
             
             <Select value={filters.subdivision} onValueChange={(value) => setFilters(prev => ({ ...prev, subdivision: value }))}>
-              <SelectTrigger className="text-xs">
+              <SelectTrigger className="text-xs h-6 w-28">
                 <SelectValue placeholder="Subdivision" />
               </SelectTrigger>
               <SelectContent>
@@ -328,22 +329,22 @@ export default function Dashboard() {
           </div>
         </div>
 
-        {/* Stats */}
-        <div className="flex flex-wrap gap-2 sm:gap-4 mb-4">
-          <Badge variant="outline" className="text-xs sm:text-sm">
+        {/* Compact Stats */}
+        <div className="flex flex-wrap gap-1 mb-2">
+          <Badge variant="outline" className="text-xs px-2 py-0.5">
             {Object.values(grid).reduce((total, crewDates) => 
               total + Object.values(crewDates).reduce((crewTotal, jobs) => crewTotal + jobs.length, 0), 0
             )} Jobs Visible
           </Badge>
-          <Badge variant="secondary" className="text-xs sm:text-sm">
+          <Badge variant="secondary" className="text-xs px-2 py-0.5">
             {jobsGrid?.totalJobs || 0} Total Scheduled
           </Badge>
           {jobsGrid?.filteredOut > 0 && (
-            <Badge variant="secondary" className="text-xs sm:text-sm">
+            <Badge variant="secondary" className="text-xs px-2 py-0.5">
               {jobsGrid.filteredOut} CG Jobs Filtered
             </Badge>
           )}
-          <Badge variant="outline" className="text-xs sm:text-sm">
+          <Badge variant="outline" className="text-xs px-2 py-0.5">
             {crews.length} Active Crews
           </Badge>
           {jobsGrid?.cacheStats && (
