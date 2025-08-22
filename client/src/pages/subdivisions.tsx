@@ -366,7 +366,7 @@ export default function SubdivisionsPage() {
       const subdivisionRanges = allProductRanges.filter((range: any) => range.subdivisionId === subdivision.id);
       
       if (subdivisionRanges.length === 0) {
-        // Show subdivision without product lines
+        // Show subdivision without product lines - only the main row with + button
         rows.push({
           ...subdivision,
           isProductLine: false,
@@ -388,7 +388,7 @@ export default function SubdivisionsPage() {
           return acc;
         }, {});
 
-        // Create one row per product type with all ranges
+        // Create one row per product type with all ranges - NO main subdivision row
         Object.entries(rangesByProductType).forEach(([productTypeId, ranges]: [string, any]) => {
           const productType = productTypes.find((pt: any) => pt.id === productTypeId);
           const sortedRanges = ranges.sort((a: any, b: any) => a.startLot - b.startLot);
@@ -401,20 +401,9 @@ export default function SubdivisionsPage() {
             lotRanges: sortedRanges.map((r: any) => `${r.startLot}-${r.endLot}`),
             constructionManagerIds: sortedRanges.map((r: any) => r.constructionManagerId).filter(Boolean),
             rangeIds: sortedRanges.map((r: any) => r.id),
-            hasProductLines: true
+            hasProductLines: true,
+            subdivisionId: subdivision.id // Keep reference to parent subdivision for adding new products
           });
-        });
-        
-        // Also add the main subdivision row with "+" button
-        rows.push({
-          ...subdivision,
-          isProductLine: false,
-          displayName: subdivision.name,
-          productType: "All Products",
-          lotRanges: [],
-          constructionManagerIds: [],
-          rangeIds: [],
-          hasProductLines: true
         });
       }
     });
@@ -1216,6 +1205,19 @@ export default function SubdivisionsPage() {
                               size="sm"
                               onClick={() => {
                                 openEditDialog(row.id, false, undefined, true); // Add isAddingProductType flag
+                              }}
+                              className="h-6 w-6 p-0 text-blue-600 hover:text-blue-700"
+                              title="Add Product Line"
+                            >
+                              <Plus className="h-3 w-3" />
+                            </Button>
+                          )}
+                          {row.isProductLine && row.hasProductLines && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => {
+                                openEditDialog(row.subdivisionId || row.id, false, undefined, true); // Add to parent subdivision
                               }}
                               className="h-6 w-6 p-0 text-blue-600 hover:text-blue-700"
                               title="Add Product Line"
