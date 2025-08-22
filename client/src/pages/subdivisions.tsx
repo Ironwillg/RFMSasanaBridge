@@ -371,14 +371,14 @@ export default function SubdivisionsPage() {
           ...subdivision,
           isProductLine: false,
           displayName: subdivision.name,
-          productType: "All Products",
+          productType: null,
           lotRanges: [],
           constructionManagerIds: [],
           rangeIds: [],
           hasProductLines: false
         });
       } else {
-        // Group ranges by product type and show subdivision with aggregated info
+        // Group ranges by product type
         const rangesByProductType = subdivisionRanges.reduce((acc: any, range: any) => {
           const key = range.productTypeId;
           if (!acc[key]) {
@@ -388,29 +388,32 @@ export default function SubdivisionsPage() {
           return acc;
         }, {});
 
-        // Collect all product type names and ranges for this subdivision
-        const productTypeNames: string[] = [];
-        const allLotRanges: string[] = [];
-        const allConstructionManagerIds: string[] = [];
-        
+        // Create one row per product type with all ranges
         Object.entries(rangesByProductType).forEach(([productTypeId, ranges]: [string, any]) => {
           const productType = productTypes.find((pt: any) => pt.id === productTypeId);
-          productTypeNames.push(productType?.name || 'Unknown');
-          
           const sortedRanges = ranges.sort((a: any, b: any) => a.startLot - b.startLot);
-          allLotRanges.push(...sortedRanges.map((r: any) => `${r.startLot}-${r.endLot}`));
-          allConstructionManagerIds.push(...sortedRanges.map((r: any) => r.constructionManagerId).filter(Boolean));
+          
+          rows.push({
+            ...subdivision,
+            isProductLine: true,
+            displayName: `${subdivision.name} - ${productType?.name || 'Unknown'}`,
+            productType: productType?.name || 'Unknown',
+            lotRanges: sortedRanges.map((r: any) => `${r.startLot}-${r.endLot}`),
+            constructionManagerIds: sortedRanges.map((r: any) => r.constructionManagerId).filter(Boolean),
+            rangeIds: sortedRanges.map((r: any) => r.id),
+            hasProductLines: true
+          });
         });
-
-        // Create single row for subdivision with aggregated product line info
+        
+        // Also add the main subdivision row with "+" button
         rows.push({
           ...subdivision,
           isProductLine: false,
           displayName: subdivision.name,
-          productType: productTypeNames.join(', '),
-          lotRanges: allLotRanges,
-          constructionManagerIds: allConstructionManagerIds,
-          rangeIds: subdivisionRanges.map((r: any) => r.id),
+          productType: "All Products",
+          lotRanges: [],
+          constructionManagerIds: [],
+          rangeIds: [],
           hasProductLines: true
         });
       }
@@ -1103,11 +1106,11 @@ export default function SubdivisionsPage() {
                       <TableCell className="text-xs p-2 font-medium w-28 truncate">{row.name}</TableCell>
                       <TableCell className="p-2 w-36">
                         <div className="space-y-0.5">
-                          {row.hasProductLines ? (
+                          {row.isProductLine ? (
                             <>
-                              <div className="text-xs font-medium text-purple-800">
+                              <Badge variant="secondary" className="bg-purple-100 text-purple-800 text-xs px-1 py-0">
                                 {row.productType}
-                              </div>
+                              </Badge>
                               <div className="flex flex-wrap gap-0.5">
                                 {row.lotRanges.map((range: string, index: number) => (
                                   <span key={`${range}-${index}`} className="inline-flex items-center bg-purple-100 text-purple-800 px-1 py-0 rounded text-xs font-mono">
@@ -1135,50 +1138,54 @@ export default function SubdivisionsPage() {
                       </TableCell>
                       <TableCell className="p-2 w-32">
                         <div className="flex flex-wrap gap-0.5 text-xs">
-                          {/* Since we only show subdivision rows, always show subdivision-level contacts */}
-                          <>
-                            {/* Construction Managers */}
-                            {[
-                              { id: row.currentCm1Id, label: "F" },
-                              { id: row.currentCm2Id, label: "Fr" },
-                              { id: row.currentCm3Id, label: "3" }
-                            ].map(({ id, label }) => {
-                              const name = getContactName(id);
-                              return name ? (
-                                <span key={label} className="inline-flex items-center bg-blue-100 text-blue-800 px-1 py-0 rounded text-xs">
-                                  {label}:{name.split(' ')[0]}
-                                </span>
-                              ) : null;
-                            }).filter(Boolean)}
-                            
-                            {/* Trade Contacts */}
-                            {[
-                              { id: row.concreteContactId, label: "C" },
-                              { id: row.framingContactId, label: "Fr" },
-                              { id: row.drywallContactId, label: "D" },
-                              { id: row.plumbingContactId, label: "P" },
-                              { id: row.hvacContactId, label: "H" }
-                            ].map(({ id, label }) => {
-                              const name = getContactName(id);
-                              return name ? (
-                                <span key={label} className="inline-flex items-center bg-green-100 text-green-800 px-1 py-0 rounded text-xs">
-                                  {label}:{name.split(' ')[0]}
-                                </span>
-                              ) : null;
-                            }).filter(Boolean)}
-                            
-                            {/* Show product-range-specific CMs if they exist and are different */}
-                            {row.hasProductLines && row.constructionManagerIds && row.constructionManagerIds.length > 0 && (
+                          {row.isProductLine ? (
+                            // For product lines, show CMs from the ranges
+                            row.constructionManagerIds && row.constructionManagerIds.length > 0 ? (
                               Array.from(new Set(row.constructionManagerIds.filter(Boolean))).map((cmId: any, index: number) => {
                                 const name = getContactName(cmId);
                                 return name ? (
-                                  <span key={`range-cm-${cmId}-${index}`} className="inline-flex items-center bg-purple-100 text-purple-800 px-1 py-0 rounded text-xs">
-                                    Range:{name.split(' ')[0]}
+                                  <span key={`${cmId}-${index}`} className="inline-flex items-center bg-blue-100 text-blue-800 px-1 py-0 rounded text-xs">
+                                    {name.split(' ')[0]}
                                   </span>
                                 ) : null;
                               }).filter(Boolean)
-                            )}
-                          </>
+                            ) : (
+                              <span className="text-muted-foreground">No CM assigned</span>
+                            )
+                          ) : (
+                            // For subdivision rows, show subdivision-level contacts
+                            <>
+                              {/* Construction Managers */}
+                              {[
+                                { id: row.currentCm1Id, label: "F" },
+                                { id: row.currentCm2Id, label: "Fr" },
+                                { id: row.currentCm3Id, label: "3" }
+                              ].map(({ id, label }) => {
+                                const name = getContactName(id);
+                                return name ? (
+                                  <span key={label} className="inline-flex items-center bg-blue-100 text-blue-800 px-1 py-0 rounded text-xs">
+                                    {label}:{name.split(' ')[0]}
+                                  </span>
+                                ) : null;
+                              }).filter(Boolean)}
+                              
+                              {/* Trade Contacts */}
+                              {[
+                                { id: row.concreteContactId, label: "C" },
+                                { id: row.framingContactId, label: "Fr" },
+                                { id: row.drywallContactId, label: "D" },
+                                { id: row.plumbingContactId, label: "P" },
+                                { id: row.hvacContactId, label: "H" }
+                              ].map(({ id, label }) => {
+                                const name = getContactName(id);
+                                return name ? (
+                                  <span key={label} className="inline-flex items-center bg-green-100 text-green-800 px-1 py-0 rounded text-xs">
+                                    {label}:{name.split(' ')[0]}
+                                  </span>
+                                ) : null;
+                              }).filter(Boolean)}
+                            </>
+                          )}
                         </div>
                       </TableCell>
                       <TableCell className="p-2 w-24">
