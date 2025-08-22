@@ -1193,7 +1193,7 @@ export default function SubdivisionsPage() {
                           >
                             <Pencil className="h-3 w-3" />
                           </Button>
-                          {!row.isProductLine && !row.hasProductLines && (
+                          {!row.isProductLine && (
                             <Button
                               variant="outline"
                               size="sm"
