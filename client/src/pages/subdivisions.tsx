@@ -145,7 +145,13 @@ export default function SubdivisionsPage() {
       apiRequest(`/api/subdivisions/${id}`, "PUT", data),
     onSuccess: async () => {
       console.log("Subdivision update successful");
+      // Invalidate all related queries to force refresh
       await queryClient.invalidateQueries({ queryKey: ["/api/subdivisions"] });
+      await queryClient.invalidateQueries({ queryKey: ["/api/subdivision-product-ranges"] });
+      await queryClient.invalidateQueries({ queryKey: ["/api/product-types"] });
+      await queryClient.invalidateQueries({ queryKey: ["/api/contacts"] });
+      await queryClient.refetchQueries({ queryKey: ["/api/subdivisions"] });
+      await queryClient.refetchQueries({ queryKey: ["/api/subdivision-product-ranges"] });
       setIsDialogOpen(false);
       setEditingSubdivision(null);
       form.reset();
@@ -200,9 +206,11 @@ export default function SubdivisionsPage() {
         });
 
         // Invalidate caches to refresh the UI
-        queryClient.invalidateQueries({ queryKey: ["/api/product-types"] });
-        queryClient.invalidateQueries({ queryKey: ["/api/subdivision-product-ranges"] });
-        queryClient.invalidateQueries({ queryKey: ["/api/subdivisions"] });
+        await queryClient.invalidateQueries({ queryKey: ["/api/product-types"] });
+        await queryClient.invalidateQueries({ queryKey: ["/api/subdivision-product-ranges"] });
+        await queryClient.invalidateQueries({ queryKey: ["/api/subdivisions"] });
+        await queryClient.refetchQueries({ queryKey: ["/api/subdivisions"] });
+        await queryClient.refetchQueries({ queryKey: ["/api/subdivision-product-ranges"] });
         
         setIsDialogOpen(false);
         setEditingSubdivision(null);
@@ -230,8 +238,9 @@ export default function SubdivisionsPage() {
               description: productType.description
             });
             // Invalidate product types cache
-            queryClient.invalidateQueries({ queryKey: ["/api/product-types"] });
-            queryClient.invalidateQueries({ queryKey: ["/api/subdivision-product-ranges"] });
+            await queryClient.invalidateQueries({ queryKey: ["/api/product-types"] });
+            await queryClient.invalidateQueries({ queryKey: ["/api/subdivision-product-ranges"] });
+            await queryClient.refetchQueries({ queryKey: ["/api/subdivision-product-ranges"] });
           }
         }
       } catch (error) {
