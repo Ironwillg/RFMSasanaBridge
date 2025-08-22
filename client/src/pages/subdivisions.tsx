@@ -399,11 +399,7 @@ export default function SubdivisionsPage() {
             productType: productType?.name || 'Unknown',
             lotRanges: sortedRanges.map((r: any) => `${r.startLot}-${r.endLot}`),
             constructionManagerIds: sortedRanges.map((r: any) => r.constructionManagerId).filter(Boolean),
-            rangeIds: sortedRanges.map((r: any) => r.id),
-            // Use first range's CM if they're all the same, otherwise show multiple
-            constructionManagerId: sortedRanges.length === 1 ? sortedRanges[0].constructionManagerId : 
-              (new Set(sortedRanges.map((r: any) => r.constructionManagerId)).size === 1 ? 
-                sortedRanges[0].constructionManagerId : null)
+            rangeIds: sortedRanges.map((r: any) => r.id)
           });
         });
       }
@@ -1129,17 +1125,17 @@ export default function SubdivisionsPage() {
                       <TableCell className="p-2 w-32">
                         <div className="flex flex-wrap gap-0.5 text-xs">
                           {row.isProductLine ? (
-                            row.constructionManagerId ? (
-                              <span className="inline-flex items-center bg-blue-100 text-blue-800 px-1 py-0 rounded text-xs">
-                                {getContactName(row.constructionManagerId)?.split(' ')[0] || 'Unknown'}
-                              </span>
-                            ) : (
-                              Array.from(new Set(row.constructionManagerIds.filter(Boolean))).map((cmId: string, index: number) => (
-                                <span key={`${cmId}-${index}`} className="inline-flex items-center bg-blue-100 text-blue-800 px-1 py-0 rounded text-xs">
-                                  {getContactName(cmId)?.split(' ')[0] || 'Unknown'}
-                                </span>
-                              ))
-                            )
+                            // For product lines, show CMs from the ranges
+                            row.constructionManagerIds && row.constructionManagerIds.length > 0 ? (
+                              Array.from(new Set(row.constructionManagerIds.filter(Boolean))).map((cmId: any, index: number) => {
+                                const name = getContactName(cmId);
+                                return name ? (
+                                  <span key={`${cmId}-${index}`} className="inline-flex items-center bg-blue-100 text-blue-800 px-1 py-0 rounded text-xs">
+                                    {name.split(' ')[0]}
+                                  </span>
+                                ) : null;
+                              }).filter(Boolean)
+                            ) : null
                           ) : (
                             <>
                               {/* Construction Managers */}

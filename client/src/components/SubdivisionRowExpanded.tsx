@@ -41,7 +41,7 @@ export default function SubdivisionRowExpanded({ subdivision, contacts }: Subdiv
       productTypeId: "",
       startLot: 1,
       endLot: 1,
-      constructionManagerId: undefined,
+      constructionManagerId: subdivision.currentCm1Id || undefined, // Inherit subdivision's primary CM
     },
   });
 
@@ -187,12 +187,25 @@ export default function SubdivisionRowExpanded({ subdivision, contacts }: Subdiv
             <DialogTrigger asChild>
               <Button size="sm" onClick={() => {
                 setEditingRange(null);
+                // Parse subdivision lot ranges to get intelligent defaults
+                const lotRanges = subdivision.lotRanges || "";
+                const ranges = lotRanges.split(/[,\s]+/).filter(Boolean);
+                const firstRange = ranges[0];
+                let startLot = 1;
+                let endLot = 100;
+                
+                if (firstRange && firstRange.includes('-')) {
+                  const [start, end] = firstRange.split('-');
+                  startLot = parseInt(start) || 1;
+                  endLot = parseInt(end) || 100;
+                }
+                
                 productForm.reset({
                   subdivisionId: subdivision.id,
                   productTypeId: "",
-                  startLot: 1,
-                  endLot: 1,
-                  constructionManagerId: undefined,
+                  startLot: startLot,
+                  endLot: endLot,
+                  constructionManagerId: subdivision.currentCm1Id || undefined, // Inherit subdivision's primary CM
                 });
               }}>
                 <Plus className="h-4 w-4 mr-1" />
