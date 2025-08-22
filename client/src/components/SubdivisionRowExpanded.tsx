@@ -33,14 +33,33 @@ export default function SubdivisionRowExpanded({ subdivision, contacts }: Subdiv
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
+  // Parse subdivision lot ranges to get intelligent defaults
+  const getIntelligentLotDefaults = () => {
+    const lotRanges = subdivision.lotRanges || "";
+    const ranges = lotRanges.split(/[,\s]+/).filter(Boolean);
+    const firstRange = ranges[0];
+    let startLot = 1;
+    let endLot = 100;
+    
+    if (firstRange && firstRange.includes('-')) {
+      const [start, end] = firstRange.split('-');
+      startLot = parseInt(start) || 1;
+      endLot = parseInt(end) || 100;
+    }
+    
+    return { startLot, endLot };
+  };
+
+  const { startLot: defaultStartLot, endLot: defaultEndLot } = getIntelligentLotDefaults();
+
   // Product range form
   const productForm = useForm<ProductRangeFormData>({
     resolver: zodResolver(productRangeFormSchema),
     defaultValues: {
       subdivisionId: subdivision.id,
       productTypeId: "",
-      startLot: 1,
-      endLot: 1,
+      startLot: defaultStartLot,
+      endLot: defaultEndLot,
       constructionManagerId: subdivision.currentCm1Id || undefined, // Inherit subdivision's primary CM
     },
   });
@@ -187,19 +206,7 @@ export default function SubdivisionRowExpanded({ subdivision, contacts }: Subdiv
             <DialogTrigger asChild>
               <Button size="sm" onClick={() => {
                 setEditingRange(null);
-                // Parse subdivision lot ranges to get intelligent defaults
-                const lotRanges = subdivision.lotRanges || "";
-                const ranges = lotRanges.split(/[,\s]+/).filter(Boolean);
-                const firstRange = ranges[0];
-                let startLot = 1;
-                let endLot = 100;
-                
-                if (firstRange && firstRange.includes('-')) {
-                  const [start, end] = firstRange.split('-');
-                  startLot = parseInt(start) || 1;
-                  endLot = parseInt(end) || 100;
-                }
-                
+                const { startLot, endLot } = getIntelligentLotDefaults();
                 productForm.reset({
                   subdivisionId: subdivision.id,
                   productTypeId: "",
