@@ -262,7 +262,10 @@ export class RFMSApiService {
     } catch (error) {
       console.error('Failed to get jobs from database:', error);
       // Fallback to direct API call if database fails
-      return await this.getJobs();
+      const today = new Date();
+      const startDate = today.toISOString().split('T')[0];
+      const endDate = new Date(Date.now() + 6 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+      return await this.getScheduledJobs(startDate, endDate);
     }
   }
 
@@ -270,8 +273,11 @@ export class RFMSApiService {
     try {
       console.log('Starting background RFMS job sync...');
       
-      // Get fresh data from RFMS API
-      const freshJobs = await this.getJobs();
+      // Get fresh data from RFMS API for current week
+      const today = new Date();
+      const startDate = today.toISOString().split('T')[0];
+      const endDate = new Date(Date.now() + 6 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+      const freshJobs = await this.getScheduledJobs(startDate, endDate);
       console.log(`Retrieved ${freshJobs.length} fresh jobs from RFMS API`);
 
       // Transform jobs for database storage
@@ -288,7 +294,10 @@ export class RFMSApiService {
 
   async forceSync(): Promise<RFMSJob[]> {
     console.log('Force syncing jobs...');
-    const freshJobs = await this.getJobs();
+    const today = new Date();
+    const startDate = today.toISOString().split('T')[0];
+    const endDate = new Date(Date.now() + 6 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+    const freshJobs = await this.getScheduledJobs(startDate, endDate);
     const jobsForDb = freshJobs.map(job => this.transformJobForDatabase(job));
     await rfmsJobsService.upsertManyJobs(jobsForDb);
     return freshJobs;
