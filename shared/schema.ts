@@ -172,6 +172,39 @@ export const changeLog = pgTable("change_log", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// RFMS Jobs persistence table
+export const rfmsJobs = pgTable("rfms_jobs", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  jobId: integer("job_id").notNull().unique(), // RFMS job ID
+  jobName: text("job_name"),
+  customerName: text("customer_name"),
+  documentNumber: text("document_number"),
+  address: text("address"),
+  address2: text("address2"),
+  city: text("city"),
+  state: text("state"),
+  zip: text("zip"),
+  phone1: text("phone1"),
+  phone2: text("phone2"),
+  salesperson: text("salesperson"),
+  jobStatus: text("job_status"),
+  jobType: text("job_type"),
+  availableStatuses: jsonb("available_statuses"),
+  crewName: text("crew_name"),
+  secondaryCrewName: text("secondary_crew_name"),
+  scheduledStart: text("scheduled_start"), // YYYYMMDD format from RFMS
+  scheduledEnd: text("scheduled_end"), // YYYYMMDD format from RFMS  
+  startTime: text("start_time"), // HH:MM:SS format
+  endTime: text("end_time"), // HH:MM:SS format
+  laborTotal: integer("labor_total").default(0),
+  storeNumber: integer("store_number").default(0),
+  skipSaturday: boolean("skip_saturday").default(false),
+  skipSunday: boolean("skip_sunday").default(false),
+  lastSyncedAt: timestamp("last_synced_at").defaultNow(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // Relations
 export const companiesRelations = relations(companies, ({ many }) => ({
   subdivisions: many(subdivisions),
@@ -321,6 +354,13 @@ export const insertChangeLogSchema = createInsertSchema(changeLog).omit({
   createdAt: true,
 });
 
+export const insertRfmsJobSchema = createInsertSchema(rfmsJobs).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+  lastSyncedAt: true,
+});
+
 // Types
 export type User = typeof users.$inferSelect;
 export type InsertUser = z.infer<typeof insertUserSchema>;
@@ -360,3 +400,6 @@ export type InsertSubdivisionProductRange = z.infer<typeof insertSubdivisionProd
 
 export type ChangeLog = typeof changeLog.$inferSelect;
 export type InsertChangeLog = z.infer<typeof insertChangeLogSchema>;
+
+export type RfmsJob = typeof rfmsJobs.$inferSelect;
+export type InsertRfmsJob = z.infer<typeof insertRfmsJobSchema>;

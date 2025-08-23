@@ -133,78 +133,43 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const defaultEnd = (typeof endDate === 'string' ? endDate : null) || new Date(Date.now() + 6 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
 
       const { RFMSApiService } = await import("./services/rfmsApi");
-      const { jobsCache } = await import("./jobsCache");
       
       const rfmsApi = new RFMSApiService(
         '171a09030c784fd895ef43789e36d1b3', 
         'store-c11555eaecc94c08b486567f9c6f01ec',
         "https://api.rfms.online"
       );
+
+      let jobs;
+      if (shouldForceRefresh) {
+        // Force fresh sync from RFMS API
+        console.log('Force refreshing RFMS jobs...');
+        jobs = await rfmsApi.forceSync();
+      } else {
+        // Use database persistence with background sync
+        console.log('Getting jobs with database persistence...');
+        jobs = await rfmsApi.getJobsWithPersistence();
+      }
       
-      // Always get basic job list to check for changes
-      const jobs = await rfmsApi.getScheduledJobs(defaultStart, defaultEnd);
-      
-      // Filter out jobs starting with "CG" (Indy branch)
-      const filteredJobs = jobs.filter(job => 
-        !job.description?.startsWith('CG') && 
-        !job.jobType?.startsWith('CG')
-      ).slice(0, 50); // Limit to 50 for performance
-
-      // Cleanup removed jobs from cache
-      const currentJobIds = filteredJobs.map(job => Number(job.id));
-      jobsCache.cleanupRemovedJobs(currentJobIds);
-
-      // Determine which jobs need detailed API calls
-      const jobsNeedingDetails: any[] = [];
-      const enhancedJobs: any[] = [];
-
-      for (const job of filteredJobs) {
-        const crewName = (job as any).crewName?.trim() || (job as any).installer?.trim() || 'Unassigned';
-        const scheduledStart = job.scheduledDate;
-        
-        // Check cache for this job
-        const cachedJobData = jobsCache.getCachedJob(Number(job.id), scheduledStart, crewName);
-        
-        if (cachedJobData && !shouldForceRefresh && !jobsCache.shouldFullRefresh()) {
-          // Use cached data
-          enhancedJobs.push(cachedJobData);
-        } else {
-          // Need to fetch detailed data
-          jobsNeedingDetails.push(job);
+      // Filter out jobs starting with "CG" (Indy branch) and apply date range
+      const filteredJobs = jobs.filter(job => {
+        // Skip CG jobs
+        if (job.description?.startsWith('CG') || job.jobType?.startsWith('CG')) {
+          return false;
         }
-      }
 
-      // Fetch detailed data for jobs that need it
-      console.log(`Cache optimization: Using ${enhancedJobs.length} cached jobs, fetching details for ${jobsNeedingDetails.length} jobs`);
-      
-      const newlyEnhancedJobs = await Promise.all(
-        jobsNeedingDetails.map(async (job) => {
-          try {
-            const detailedJob = await rfmsApi.getJob(job.id.toString());
-            const enhanced = { ...job, enhanced: detailedJob };
-            
-            // Cache this enhanced job
-            const crewName = (job as any).crewName?.trim() || (job as any).installer?.trim() || 'Unassigned';
-            jobsCache.setCachedJob(Number(job.id), job.scheduledDate, crewName, enhanced);
-            
-            return enhanced;
-          } catch (error) {
-            console.log(`Could not enhance job ${job.id}:`, error);
-            // Cache the basic job data to avoid retry on next request
-            const crewName = (job as any).crewName?.trim() || (job as any).installer?.trim() || 'Unassigned';
-            jobsCache.setCachedJob(Number(job.id), job.scheduledDate, crewName, job);
-            return job;
-          }
-        })
-      );
+        // Apply date range filter based on scheduled date
+        const jobDate = job.scheduledDate;
+        if (jobDate) {
+          return jobDate >= defaultStart && jobDate <= defaultEnd;
+        }
 
-      // Combine cached and newly fetched jobs
-      const allEnhancedJobs = [...enhancedJobs, ...newlyEnhancedJobs];
+        return true;
+      }).slice(0, 50); // Limit to 50 for performance
+
+      console.log(`Database persistence: Serving ${filteredJobs.length} jobs from ${shouldForceRefresh ? 'fresh sync' : 'database with background sync'}`);
       
-      // Mark cache refresh if this was a full refresh
-      if (shouldForceRefresh || jobsCache.shouldFullRefresh()) {
-        jobsCache.markFullRefresh();
-      }
+      const allEnhancedJobs = filteredJobs;
       
       // Get subdivisions and contacts for CM lookup
       const subdivisions = await storage.getSubdivisions();
@@ -330,7 +295,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         crews: Object.keys(jobsGrid).sort(),
         jobsGrid,
         totalJobs: allEnhancedJobs.length,
-        cacheStats: jobsCache.getCacheStats(),
+        dbStats: {
+          fromDatabase: !shouldForceRefresh,
+          backgroundSyncRunning: !shouldForceRefresh
+        },
         filteredOut: jobs.length - filteredJobs.length
       });
     } catch (error) {
@@ -341,23 +309,46 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Cache management endpoints
-  app.get("/api/dashboard/cache-status", async (req, res) => {
+  // Database management endpoints  
+  app.get("/api/dashboard/db-status", async (req, res) => {
     try {
-      const { jobsCache } = await import("./jobsCache");
-      res.json(jobsCache.getCacheStats());
+      const { RFMSApiService } = await import("./services/rfmsApi");
+      const rfmsApi = new RFMSApiService(
+        '171a09030c784fd895ef43789e36d1b3', 
+        'store-c11555eaecc94c08b486567f9c6f01ec',
+        "https://api.rfms.online"
+      );
+      
+      const jobsCount = await rfmsApi.getJobsCount();
+      const lastSyncTime = await rfmsApi.getLastSyncTime();
+      
+      res.json({
+        jobsCount,
+        lastSyncTime,
+        persistenceEnabled: true
+      });
     } catch (error) {
-      res.status(500).json({ error: 'Failed to get cache status' });
+      res.status(500).json({ error: 'Failed to get database status' });
     }
   });
 
-  app.post("/api/dashboard/clear-cache", async (req, res) => {
+  app.post("/api/dashboard/force-sync", async (req, res) => {
     try {
-      const { jobsCache } = await import("./jobsCache");
-      jobsCache.clearCache();
-      res.json({ success: true, message: 'Cache cleared successfully' });
+      const { RFMSApiService } = await import("./services/rfmsApi");
+      const rfmsApi = new RFMSApiService(
+        '171a09030c784fd895ef43789e36d1b3', 
+        'store-c11555eaecc94c08b486567f9c6f01ec',
+        "https://api.rfms.online"
+      );
+      
+      const freshJobs = await rfmsApi.forceSync();
+      res.json({ 
+        success: true, 
+        message: `Successfully synced ${freshJobs.length} jobs to database`,
+        jobsCount: freshJobs.length
+      });
     } catch (error) {
-      res.status(500).json({ error: 'Failed to clear cache' });
+      res.status(500).json({ error: 'Failed to force sync' });
     }
   });
 
@@ -378,19 +369,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
       let parsedOrder = null;
 
       try {
-        // Import and get job details from cache/service similar to dashboard
-        const { jobsCache } = await import("./jobsCache");
+        // Get job details from database first
+        const { rfmsJobsService } = await import("./services/rfmsJobsService");
         
-        // Try to find the order in recent jobs first
-        const cachedJobs = jobsCache.getCachedJobs();
-        const cachedJob = cachedJobs.find((job: any) => 
+        // Try to find the order by document number or job ID
+        const allJobs = await rfmsJobsService.getAllJobs();
+        const foundJob = allJobs.find((job: any) => 
           job.documentNumber === orderId || job.jobId?.toString() === orderId
         );
 
-        if (cachedJob) {
-          orderData = cachedJob;
+        if (foundJob) {
+          // Transform database job to API format for consistency
+          const { RFMSApiService } = await import("./services/rfmsApi");
+          const rfmsApi = new RFMSApiService(
+            '171a09030c784fd895ef43789e36d1b3', 
+            'store-c11555eaecc94c08b486567f9c6f01ec',
+            "https://api.rfms.online"
+          );
+          orderData = rfmsApi.transformJob(foundJob);
         } else {
-          // If not in cache, try to fetch from RFMS API
+          // If not in database, order might not be in current schedule
           return res.status(404).json({ error: 'Order not found in current schedule' });
         }
       } catch (error) {

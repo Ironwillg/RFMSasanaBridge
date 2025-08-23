@@ -1,4 +1,7 @@
 import axios, { AxiosInstance, AxiosResponse } from 'axios';
+import { format, startOfWeek, endOfWeek } from 'date-fns';
+import { rfmsJobsService } from './rfmsJobsService';
+import type { InsertRfmsJob } from '../../shared/schema';
 
 export interface RFMSJob {
   id: string;
@@ -165,7 +168,7 @@ export class RFMSApiService {
     }
   }
 
-  private transformJob(jobData: any): RFMSJob {
+  transformJob(jobData: any): RFMSJob {
     return {
       id: jobData.jobId || jobData.id,
       jobType: jobData.jobName || jobData.jobType,
@@ -208,5 +211,94 @@ export class RFMSApiService {
     }
     
     return dateStr;
+  }
+
+  // Database persistence methods
+  private transformJobForDatabase(job: any): InsertRfmsJob {
+    return {
+      jobId: job.jobId,
+      jobName: job.jobName?.trim() || null,
+      customerName: job.customerName?.trim() || null,
+      documentNumber: job.documentNumber?.trim() || null,
+      address: job.address?.trim() || null,
+      address2: job.address2?.trim() || null,
+      city: job.city?.trim() || null,
+      state: job.state?.trim() || null,
+      zip: job.ZIP?.trim() || job.zip?.trim() || null,
+      phone1: job.phone1?.trim() || null,
+      phone2: job.phone2?.trim() || null,
+      salesperson: job.salesperson?.trim() || null,
+      jobStatus: job.jobStatus?.trim() || null,
+      jobType: job.jobType?.trim() || null,
+      availableStatuses: job.availableStatuses || null,
+      crewName: job.crewName?.trim() || null,
+      secondaryCrewName: job.secondaryCrewName?.trim() || null,
+      scheduledStart: job.scheduledStart || null,
+      scheduledEnd: job.scheduledEnd || null,
+      startTime: job.startTime || null,
+      endTime: job.endTime || null,
+      laborTotal: job.laborTotal || 0,
+      storeNumber: job.storeNumber || 0,
+      skipSaturday: job.skipSaturday || false,
+      skipSunday: job.skipSunday || false,
+    };
+  }
+
+  async getJobsWithPersistence(): Promise<RFMSJob[]> {
+    try {
+      // First, get cached jobs from database
+      const cachedJobs = await rfmsJobsService.getAllJobs();
+      console.log(`Retrieved ${cachedJobs.length} cached jobs from database`);
+
+      // Transform database jobs to API format for consistency
+      const transformedCachedJobs = cachedJobs.map(job => this.transformJob(job));
+
+      // Start background sync (don't await to avoid blocking)
+      this.syncJobsInBackground().catch(error => {
+        console.error('Background sync failed:', error);
+      });
+
+      return transformedCachedJobs;
+    } catch (error) {
+      console.error('Failed to get jobs from database:', error);
+      // Fallback to direct API call if database fails
+      return await this.getJobs();
+    }
+  }
+
+  private async syncJobsInBackground(): Promise<void> {
+    try {
+      console.log('Starting background RFMS job sync...');
+      
+      // Get fresh data from RFMS API
+      const freshJobs = await this.getJobs();
+      console.log(`Retrieved ${freshJobs.length} fresh jobs from RFMS API`);
+
+      // Transform jobs for database storage
+      const jobsForDb = freshJobs.map(job => this.transformJobForDatabase(job));
+
+      // Upsert to database
+      await rfmsJobsService.upsertManyJobs(jobsForDb);
+      console.log('Background sync completed successfully');
+      
+    } catch (error) {
+      console.error('Background sync failed:', error);
+    }
+  }
+
+  async forceSync(): Promise<RFMSJob[]> {
+    console.log('Force syncing jobs...');
+    const freshJobs = await this.getJobs();
+    const jobsForDb = freshJobs.map(job => this.transformJobForDatabase(job));
+    await rfmsJobsService.upsertManyJobs(jobsForDb);
+    return freshJobs;
+  }
+
+  async getJobsCount(): Promise<number> {
+    return await rfmsJobsService.getJobsCount();
+  }
+
+  async getLastSyncTime(): Promise<Date | null> {
+    return await rfmsJobsService.getLastSyncTime();
   }
 }
