@@ -49,11 +49,16 @@ export function PreWalkStatus({ jobId, compact = false }: PreWalkStatusProps) {
     return null; // Silently fail to avoid cluttering the UI
   }
 
-  const { preWalk } = data;
+  // Handle different API response formats
+  if (data.status === 'not_configured' || data.status === 'no_address') {
+    return null; // Don't show indicators when Asana is not configured or no address
+  }
+
+  const preWalk = data.preWalk || { status: 'not_found' };
   
   // Determine status and styling
   const getStatusConfig = () => {
-    switch (preWalk.status) {
+    switch (preWalk?.status) {
       case 'completed':
         return {
           icon: Check,
@@ -61,7 +66,7 @@ export function PreWalkStatus({ jobId, compact = false }: PreWalkStatusProps) {
           bgColor: 'bg-green-100',
           borderColor: 'border-green-500',
           text: 'Pre-walked',
-          description: `Completed by ${preWalk.assignee || 'Unknown'}`
+          description: `Completed by ${preWalk?.assignee || 'Unknown'}`
         };
       case 'pending':
         return {
@@ -70,7 +75,7 @@ export function PreWalkStatus({ jobId, compact = false }: PreWalkStatusProps) {
           bgColor: 'bg-orange-100',
           borderColor: 'border-orange-500',
           text: 'Pending',
-          description: `Assigned to ${preWalk.assignee || 'Unknown'}${preWalk.dueDate ? ` • Due ${new Date(preWalk.dueDate).toLocaleDateString()}` : ''}`
+          description: `Assigned to ${preWalk?.assignee || 'Unknown'}${preWalk?.dueDate ? ` • Due ${new Date(preWalk.dueDate).toLocaleDateString()}` : ''}`
         };
       case 'not_found':
       default:
@@ -125,7 +130,7 @@ export function PreWalkStatus({ jobId, compact = false }: PreWalkStatusProps) {
         <div className="text-sm">
           <div className="font-medium">{config.text}</div>
           <div className="text-gray-600">{config.description}</div>
-          {preWalk.completedAt && (
+          {preWalk?.completedAt && (
             <div className="text-xs text-gray-500 mt-1">
               Completed: {new Date(preWalk.completedAt).toLocaleDateString()}
             </div>

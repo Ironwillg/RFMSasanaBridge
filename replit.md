@@ -14,6 +14,18 @@ Design preferences: Responsive navigation that works well on mobile devices
 
 ## Recent Changes
 
+**2025-09-02**: Pre-Walk Status Indicator System Completed
+- **NEW FEATURE**: Real-time pre-walk status indicators on dashboard job cards
+- Implemented intelligent Asana task identification with job type matching (LVP, CPT, TILE, etc.)
+- Created visual status system: green dots (completed), orange dots (pending), gray dots (not found)
+- Added backend API endpoint `/api/prewalk/status/:jobId` for pre-walk status checking
+- Built PreWalkStatus React component with compact dot display and detailed tooltips
+- Integrated pre-walk indicators into every job card on the dashboard grid
+- System shows assignee names, completion dates, and due dates in tooltips
+- Graceful handling when Asana API is not configured (indicators hidden)
+- Enhanced Asana API service with `findPreWalkTask()` method for intelligent task matching
+- Pre-walk tasks filtered by address matching and job type indicators from RFMS job names
+
 **2025-01-19**: RFMS Schedule Pro API Integration Completed
 - Successfully connected to RFMS API using HTTP Basic Auth with Store Queue and API Key
 - Implemented correct endpoints discovered through VBA code analysis:
