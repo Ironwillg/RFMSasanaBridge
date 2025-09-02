@@ -10,18 +10,18 @@ export const api = {
   
   // Sync mappings
   getSyncMappings: () => fetch('/api/sync-mappings').then(res => res.json()),
-  createSyncMapping: (data: any) => apiRequest('POST', '/api/sync-mappings', data),
-  updateSyncMapping: (id: string, data: any) => apiRequest('PUT', `/api/sync-mappings/${id}`, data),
-  deleteSyncMapping: (id: string) => apiRequest('DELETE', `/api/sync-mappings/${id}`),
+  createSyncMapping: (data: any) => apiRequest('/api/sync-mappings', 'POST', data),
+  updateSyncMapping: (id: string, data: any) => apiRequest(`/api/sync-mappings/${id}`, 'PUT', data),
+  deleteSyncMapping: (id: string) => apiRequest(`/api/sync-mappings/${id}`, 'DELETE'),
   
   // API configurations
   getConfigurations: () => fetch('/api/configurations').then(res => res.json()),
-  createConfiguration: (data: any) => apiRequest('POST', '/api/configurations', data),
-  updateConfiguration: (id: string, data: any) => apiRequest('PUT', `/api/configurations/${id}`, data),
+  createConfiguration: (data: any) => apiRequest('/api/configurations', 'POST', data),
+  updateConfiguration: (id: string, data: any) => apiRequest(`/api/configurations/${id}`, 'PUT', data),
   
   // Sync operations
-  runManualSync: () => apiRequest('POST', '/api/sync/manual'),
-  testConnections: () => apiRequest('POST', '/api/sync/test-connections'),
+  runManualSync: () => apiRequest('/api/sync/manual', 'POST'),
+  testConnections: () => apiRequest('/api/sync/test-connections', 'POST'),
   
   // Connection status
   getConnectionStatus: () => fetch('/api/connection-status').then(res => res.json()),
@@ -31,8 +31,8 @@ export const api = {
 
   // RFMS API Testing
   testRfmsConnection: (data: { apiKey: string; baseUrl?: string }) =>
-    apiRequest('POST', '/api/rfms/test-connection', data),
+    apiRequest('/api/rfms/test-connection', 'POST', data),
   
   testRfmsJobs: (data: { apiKey: string; baseUrl?: string; startDate?: string; endDate?: string }) =>
-    apiRequest('POST', '/api/rfms/test-jobs', data),
+    apiRequest('/api/rfms/test-jobs', 'POST', data),
 };

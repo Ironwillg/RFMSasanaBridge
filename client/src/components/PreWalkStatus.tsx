@@ -26,14 +26,18 @@ export function PreWalkStatus({ jobId, compact = false }: PreWalkStatusProps) {
   const { data, isLoading, error } = useQuery<PreWalkStatusData>({
     queryKey: ['prewalk-status', jobId],
     queryFn: async () => {
-      const response = await fetch(`/api/prewalk/status/${jobId}`);
+      const response = await fetch(`/api/prewalk/status/${jobId}`, {
+        method: 'GET',
+        credentials: 'include'
+      });
       if (!response.ok) {
         throw new Error('Failed to fetch pre-walk status');
       }
       return response.json();
     },
     staleTime: 5 * 60 * 1000, // Cache for 5 minutes
-    retry: 1
+    retry: 1,
+    enabled: !!jobId // Only run query if jobId exists
   });
 
   if (isLoading) {
