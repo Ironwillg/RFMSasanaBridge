@@ -352,6 +352,63 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Pre-walk status endpoint
+  app.get("/api/prewalk/status/:jobId", async (req, res) => {
+    try {
+      const { jobId } = req.params;
+      
+      // Get job details from database
+      const { rfmsJobsService } = await import("./services/rfmsJobsService");
+      const allJobs = await rfmsJobsService.getAllJobs();
+      const job = allJobs.find((j: any) => j.jobId?.toString() === jobId);
+      
+      if (!job) {
+        return res.status(404).json({ error: 'Job not found' });
+      }
+      
+      // Check if Asana is configured
+      const configurations = await storage.getApiConfigurations();
+      const asanaConfig = configurations.find((config: any) => config.type === 'asana');
+      
+      if (!asanaConfig || !asanaConfig.apiKey) {
+        return res.json({
+          status: 'not_configured',
+          message: 'Asana API not configured'
+        });
+      }
+      
+      // Search for pre-walk task
+      const { AsanaApiService } = await import("./services/asanaApi");
+      const asanaApi = new AsanaApiService(asanaConfig.apiKey);
+      
+      const address = job.address?.trim();
+      const jobType = job.jobName || job.documentNumber || '';
+      
+      if (!address) {
+        return res.json({
+          status: 'no_address',
+          message: 'Job has no address for pre-walk lookup'
+        });
+      }
+      
+      const preWalkResult = await asanaApi.findPreWalkTask(address, jobType);
+      
+      res.json({
+        success: true,
+        jobId,
+        address,
+        jobType,
+        preWalk: preWalkResult
+      });
+      
+    } catch (error) {
+      console.error(`Failed to get pre-walk status for job ${req.params.jobId}:`, error);
+      res.status(500).json({ 
+        error: error instanceof Error ? error.message : "Failed to get pre-walk status" 
+      });
+    }
+  });
+
   // Order Details - Comprehensive order information with all related data
   app.get("/api/orders/:orderId", async (req, res) => {
     try {

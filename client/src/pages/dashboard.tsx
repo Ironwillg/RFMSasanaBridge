@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Calendar, RefreshCw, MapPin, Clock, Filter, ExternalLink } from "lucide-react";
+import { PreWalkStatus } from "@/components/PreWalkStatus";
 
 export default function Dashboard() {
   const queryClient = useQueryClient();
@@ -483,6 +484,11 @@ export default function Dashboard() {
                                     CM: {job.cm1Name}
                                   </div>
                                 )}
+                                
+                                {/* Pre-Walk Status */}
+                                <div className="mt-2 flex justify-end">
+                                  <PreWalkStatus jobId={job.jobId?.toString()} compact={true} />
+                                </div>
                                 
                                 {/* Crew info - only show if different from row crew or secondary crew exists */}
                                 {(job.secondaryCrewName || (job.crewName && job.crewName !== crew)) && (

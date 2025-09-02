@@ -197,7 +197,7 @@ export class AsanaApiService {
             
             const response = await this.client.get(`/projects/${project.gid}/tasks`, { params });
             const tasks = response.data || [];
-            const nextPage = response.next_page;
+            const nextPage = (response as any).next_page;
             
             // Filter tasks with exact address matching
             tasks.forEach((task: AsanaTask) => {
@@ -256,5 +256,108 @@ export class AsanaApiService {
       console.error('Failed to delete Asana task:', error);
       return false;
     }
+  }
+
+  async findPreWalkTask(address: string, jobType: string): Promise<{
+    task: AsanaTask | null;
+    status: 'completed' | 'pending' | 'not_found';
+    assignee?: string;
+    completedAt?: string;
+    dueDate?: string;
+  }> {
+    try {
+      // Get all tasks matching the address
+      const addressTasks = await this.searchTasksByAddress(address);
+      
+      // Pre-walk keywords to identify pre-walk tasks
+      const preWalkKeywords = [
+        'pre-walk', 'prewalk', 'pre walk', 'pre-inspection', 
+        'walkthrough', 'walk-through', 'inspection', 'pre check'
+      ];
+      
+      // Extract job type indicators from RFMS job name
+      const jobTypeIndicators = this.extractJobTypeIndicators(jobType);
+      
+      // Filter for pre-walk tasks
+      const preWalkTasks = addressTasks.filter((task: any) => {
+        const taskName = task.name.toLowerCase();
+        
+        // Must contain pre-walk keywords
+        const hasPreWalkKeyword = preWalkKeywords.some(keyword => 
+          taskName.includes(keyword.toLowerCase())
+        );
+        
+        if (!hasPreWalkKeyword) return false;
+        
+        // Must match job type indicators (LVP, CPT, TILE, etc.)
+        if (jobTypeIndicators.length > 0) {
+          const hasJobTypeMatch = jobTypeIndicators.some(indicator => 
+            taskName.includes(indicator.toLowerCase())
+          );
+          return hasJobTypeMatch;
+        }
+        
+        // If no job type indicators found, include all pre-walk tasks
+        return true;
+      });
+      
+      if (preWalkTasks.length === 0) {
+        return {
+          task: null,
+          status: 'not_found'
+        };
+      }
+      
+      // Sort by most recent (by creation or due date)
+      preWalkTasks.sort((a: any, b: any) => {
+        const aDate = new Date(a.due_on || a.completed_at || 0).getTime();
+        const bDate = new Date(b.due_on || b.completed_at || 0).getTime();
+        return bDate - aDate; // Most recent first
+      });
+      
+      const mostRecentTask = preWalkTasks[0];
+      
+      return {
+        task: mostRecentTask,
+        status: mostRecentTask.completed ? 'completed' : 'pending',
+        assignee: mostRecentTask.assignee?.name,
+        completedAt: (mostRecentTask as any).completed_at,
+        dueDate: mostRecentTask.due_on || mostRecentTask.due_at
+      };
+      
+    } catch (error) {
+      console.error('Failed to find pre-walk task:', error);
+      return {
+        task: null,
+        status: 'not_found'
+      };
+    }
+  }
+
+  private extractJobTypeIndicators(jobType: string): string[] {
+    if (!jobType) return [];
+    
+    const indicators: string[] = [];
+    const jobTypeUpper = jobType.toUpperCase();
+    
+    // Common job type indicators
+    const jobTypePatterns = [
+      'LVP', 'CPT', 'CARPET', 'TILE', 'HARDWOOD', 'LAMINATE', 
+      'VINYL', 'PLANK', 'CERAMIC', 'PORCELAIN', 'STONE'
+    ];
+    
+    jobTypePatterns.forEach(pattern => {
+      if (jobTypeUpper.includes(pattern)) {
+        indicators.push(pattern);
+      }
+    });
+    
+    // Extract abbreviations from job name (like "BSMT-LVP" -> "LVP")
+    const abbreviationMatch = jobType.match(/([A-Z]{2,4})\b/g);
+    if (abbreviationMatch) {
+      indicators.push(...abbreviationMatch);
+    }
+    
+    return Array.from(new Set(indicators)); // Remove duplicates
   }
 }
