@@ -9,7 +9,7 @@ import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
-import { queryClient, apiRequest } from "@/lib/queryClient";
+import { queryClient } from "@/lib/queryClient";
 import { 
   AlertCircle,
   CheckCircle,
@@ -17,11 +17,9 @@ import {
   Database,
   Play,
   RefreshCw,
-  Calendar,
   User,
   Target,
-  AlertTriangle,
-  Settings
+  AlertTriangle
 } from "lucide-react";
 
 interface SyncJobResult {
@@ -85,10 +83,6 @@ export default function Configuration() {
   });
   const [syncPreview, setSyncPreview] = useState<SyncPreview | null>(null);
 
-  const { data: configurations } = useQuery({
-    queryKey: ['/api/configurations'],
-    queryFn: api.getConfigurations,
-  });
 
 
   // Sync statistics query
@@ -178,23 +172,6 @@ export default function Configuration() {
     }
   });
 
-  const createConfigMutation = useMutation({
-    mutationFn: api.createConfiguration,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/configurations'] });
-      toast({
-        title: "Success",
-        description: "Configuration saved successfully",
-      });
-    },
-    onError: () => {
-      toast({
-        title: "Error",
-        description: "Failed to save configuration",
-        variant: "destructive",
-      });
-    },
-  });
 
   // Removed test mutations - functionality proven by working dashboard
 
@@ -222,7 +199,7 @@ export default function Configuration() {
         <div>
           <h1 className="text-3xl font-bold">Configuration & Sync</h1>
           <p className="text-muted-foreground">
-            Manage API credentials, monitor connections, and control sync automation
+            View credential status and control sync automation
           </p>
         </div>
       </div>
@@ -504,63 +481,6 @@ export default function Configuration() {
           </CardContent>
         </Card>
 
-        {/* Sync Settings */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Sync Settings</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <Label>Automatic Sync</Label>
-                <p className="text-sm text-gray-500">
-                  Enable automatic synchronization every 15 minutes
-                </p>
-              </div>
-              <Switch defaultChecked />
-            </div>
-            
-            <Separator />
-            
-            <div>
-              <Label htmlFor="due-date-offset">Default Due Date Offset (days)</Label>
-              <Input
-                id="due-date-offset"
-                type="number"
-                defaultValue="2"
-                className="w-24"
-              />
-              <p className="text-sm text-gray-500 mt-1">
-                Number of days to add to RFMS scheduled date for Asana due date
-              </p>
-            </div>
-            
-            <div>
-              <Label htmlFor="retry-attempts">Retry Attempts</Label>
-              <Input
-                id="retry-attempts"
-                type="number"
-                defaultValue="3"
-                className="w-24"
-              />
-              <p className="text-sm text-gray-500 mt-1">
-                Number of retry attempts for failed API calls
-              </p>
-            </div>
-
-            <div className="flex items-center justify-between">
-              <div>
-                <Label>Error Notifications</Label>
-                <p className="text-sm text-gray-500">
-                  Send email notifications for sync errors
-                </p>
-              </div>
-              <Switch defaultChecked />
-            </div>
-
-            <Button className="w-full">Save Sync Settings</Button>
-          </CardContent>
-        </Card>
       </div>
 
       {/* Recent Sync Results */}
