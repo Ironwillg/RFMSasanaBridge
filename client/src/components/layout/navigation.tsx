@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { FolderSync, Database, Settings, FileText, Bell, Cog, Users, Building, RefreshCw } from "lucide-react";
+import { FolderSync, Database, Settings, FileText, Users, Building, Cog } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { MobileNav } from "./mobile-nav";
 
@@ -45,14 +45,6 @@ export function Navigation() {
           </div>
         </div>
         <div className="flex items-center space-x-4">
-          <div className="hidden sm:flex items-center space-x-2">
-            <Button variant="ghost" size="sm" className="text-gray-600 hover:text-gray-900">
-              <Bell size={18} />
-            </Button>
-            <Button variant="ghost" size="sm" className="text-gray-600 hover:text-gray-900">
-              <Cog size={18} />
-            </Button>
-          </div>
           <MobileNav />
         </div>
       </div>
