@@ -78,7 +78,7 @@ interface SyncStats {
 
 export default function Configuration() {
   const { toast } = useToast();
-  const [rfmsCredentials, setRfmsCredentials] = useState({ apiKey: "171a09030c784fd895ef43789e36d1b3" });
+  const [rfmsCredentials, setRfmsCredentials] = useState({ apiKey: "", storeQueue: "" });
   const [asanaCredentials, setAsanaCredentials] = useState({ accessToken: "" });
   const [syncDates, setSyncDates] = useState({
     startDate: "",
@@ -322,7 +322,7 @@ export default function Configuration() {
     createConfigMutation.mutate({
       provider: "rfms",
       credentials: rfmsCredentials,
-      baseUrl: "https://api2docs.rfms.online",
+      baseUrl: "https://api.rfms.online",
       isActive: true,
     });
   };
@@ -740,6 +740,20 @@ export default function Configuration() {
               </p>
             </div>
             <div>
+              <Label htmlFor="rfms-store-queue">Store Queue</Label>
+              <Input
+                id="rfms-store-queue"
+                placeholder="Enter your RFMS store queue ID"
+                value={rfmsCredentials.storeQueue}
+                onChange={(e) =>
+                  setRfmsCredentials({ ...rfmsCredentials, storeQueue: e.target.value })
+                }
+              />
+              <p className="text-sm text-gray-500 mt-1">
+                Your RFMS store queue identifier (e.g., store-c11555eaecc94c08b486567f9c6f01ec).
+              </p>
+            </div>
+            <div>
               <Label htmlFor="rfms-base-url">Base URL</Label>
               <Input
                 id="rfms-base-url"
@@ -752,7 +766,7 @@ export default function Configuration() {
               </p>
             </div>
             <div className="flex gap-2">
-              <Button onClick={saveRfmsConfig} disabled={!rfmsCredentials.apiKey}>
+              <Button onClick={saveRfmsConfig} disabled={!rfmsCredentials.apiKey || !rfmsCredentials.storeQueue}>
                 Save RFMS Configuration
               </Button>
               <Button 

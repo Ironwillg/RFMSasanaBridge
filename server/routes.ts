@@ -132,12 +132,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const defaultStart = (typeof startDate === 'string' ? startDate : null) || today.toISOString().split('T')[0];
       const defaultEnd = (typeof endDate === 'string' ? endDate : null) || new Date(Date.now() + 6 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
 
+      // Get RFMS configuration from database
+      const rfmsConfig = await storage.getApiConfigurationByProvider('rfms');
+      if (!rfmsConfig || !rfmsConfig.credentials) {
+        return res.status(503).json({ 
+          error: 'RFMS API not configured',
+          jobs: []
+        });
+      }
+
       const { RFMSApiService } = await import("./services/rfmsApi");
+      const credentials = rfmsConfig.credentials as any;
       
       const rfmsApi = new RFMSApiService(
-        '171a09030c784fd895ef43789e36d1b3', 
-        'store-c11555eaecc94c08b486567f9c6f01ec',
-        "https://api.rfms.online"
+        credentials.apiKey, 
+        credentials.storeQueue || 'store-c11555eaecc94c08b486567f9c6f01ec',
+        rfmsConfig.baseUrl || "https://api.rfms.online"
       );
 
       let jobs;
@@ -387,19 +397,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       // Check if Asana is configured
-      const configurations = await storage.getApiConfigurations();
-      const asanaConfig = configurations.find((config: any) => config.type === 'asana');
+      const asanaConfig = await storage.getApiConfigurationByProvider('asana');
       
-      if (!asanaConfig || !asanaConfig.apiKey) {
+      if (!asanaConfig || !asanaConfig.credentials) {
         return res.json({
           status: 'not_configured',
           message: 'Asana API not configured'
         });
       }
+
+      const credentials = asanaConfig.credentials as { accessToken?: string };
+      if (!credentials.accessToken) {
+        return res.json({
+          status: 'not_configured',
+          message: 'Asana access token not found'
+        });
+      }
       
       // Search for pre-walk task
       const { AsanaApiService } = await import("./services/asanaApi");
-      const asanaApi = new AsanaApiService(asanaConfig.apiKey);
+      const asanaApi = new AsanaApiService(credentials.accessToken);
       
       const address = job.address?.trim();
       const jobType = job.jobName || job.documentNumber || '';
