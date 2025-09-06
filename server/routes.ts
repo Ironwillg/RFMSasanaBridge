@@ -142,11 +142,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const { RFMSApiService } = await import("./services/rfmsApi");
-      const credentials = rfmsConfig.credentials as any;
+      const credentials = rfmsConfig.credentials as { apiKey?: string; storeQueue?: string };
       
+      if (!credentials.apiKey || !credentials.storeQueue) {
+        return res.status(503).json({ 
+          error: 'RFMS credentials incomplete - missing API key or store queue',
+          jobs: []
+        });
+      }
+
       const rfmsApi = new RFMSApiService(
-        credentials.apiKey, 
-        credentials.storeQueue || 'store-c11555eaecc94c08b486567f9c6f01ec',
+        credentials.apiKey,
+        credentials.storeQueue,
         rfmsConfig.baseUrl || "https://api.rfms.online"
       );
 
