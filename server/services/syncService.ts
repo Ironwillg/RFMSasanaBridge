@@ -53,12 +53,9 @@ export interface SyncPreview {
 export class SyncService {
   private rfmsApi: RFMSApiService;
 
-  constructor() {
-    // Initialize with default API key and store queue from environment
-    this.rfmsApi = new RFMSApiService(
-      process.env.RFMS_API_KEY || '171a09030c784fd895ef43789e36d1b3',
-      process.env.RFMS_STORE_QUEUE || 'store-c11555eaecc94c08b486567f9c6f01ec'
-    );
+  constructor(apiKey: string, storeQueue: string, baseUrl: string = 'https://api.rfms.online') {
+    // Initialize with provided credentials
+    this.rfmsApi = new RFMSApiService(apiKey, storeQueue, baseUrl);
   }
 
   /**

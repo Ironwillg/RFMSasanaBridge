@@ -23,7 +23,7 @@ export class RFMSApiService {
   private sessionToken?: string;
   private storeQueue: string;
 
-  constructor(apiKey: string, storeQueue: string = 'store-c11555eaecc94c08b486567f9c6f01ec', baseUrl: string = 'https://api.rfms.online') {
+  constructor(apiKey: string, storeQueue: string, baseUrl: string = 'https://api.rfms.online') {
     this.apiKey = apiKey;
     this.storeQueue = storeQueue;
     this.baseUrl = baseUrl;

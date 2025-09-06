@@ -19,7 +19,7 @@ import {
 import { z } from "zod";
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  const syncService = new SyncService();
+  // SyncService now requires credentials - will be initialized when needed
   const nsOrderService = new NSOrderService();
   const productTypeService = new ProductTypeService();
 
@@ -342,11 +342,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Database management endpoints  
   app.get("/api/dashboard/db-status", async (req, res) => {
     try {
+      // Get RFMS configuration from database
+      const rfmsConfig = await storage.getApiConfigurations()
+        .then(configs => configs.find(c => c.provider === 'rfms' && c.isActive));
+      
+      if (!rfmsConfig) {
+        return res.status(400).json({ error: 'RFMS API not configured' });
+      }
+
+      const credentials = rfmsConfig.credentials as { apiKey?: string; storeQueue?: string };
+      if (!credentials.apiKey || !credentials.storeQueue) {
+        return res.status(400).json({ error: 'RFMS credentials missing' });
+      }
+
       const { RFMSApiService } = await import("./services/rfmsApi");
       const rfmsApi = new RFMSApiService(
-        '171a09030c784fd895ef43789e36d1b3', 
-        'store-c11555eaecc94c08b486567f9c6f01ec',
-        "https://api.rfms.online"
+        credentials.apiKey,
+        credentials.storeQueue,
+        rfmsConfig.baseUrl || "https://api.rfms.online"
       );
       
       const jobsCount = await rfmsApi.getJobsCount();
@@ -364,11 +377,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/dashboard/force-sync", async (req, res) => {
     try {
+      // Get RFMS configuration from database
+      const rfmsConfig = await storage.getApiConfigurations()
+        .then(configs => configs.find(c => c.provider === 'rfms' && c.isActive));
+      
+      if (!rfmsConfig) {
+        return res.status(400).json({ error: 'RFMS API not configured' });
+      }
+
+      const credentials = rfmsConfig.credentials as { apiKey?: string; storeQueue?: string };
+      if (!credentials.apiKey || !credentials.storeQueue) {
+        return res.status(400).json({ error: 'RFMS credentials missing' });
+      }
+
       const { RFMSApiService } = await import("./services/rfmsApi");
       const rfmsApi = new RFMSApiService(
-        '171a09030c784fd895ef43789e36d1b3', 
-        'store-c11555eaecc94c08b486567f9c6f01ec',
-        "https://api.rfms.online"
+        credentials.apiKey,
+        credentials.storeQueue,
+        rfmsConfig.baseUrl || "https://api.rfms.online"
       );
       
       const freshJobs = await rfmsApi.forceSync();
@@ -519,13 +545,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
         if (foundJob) {
           // Transform database job to API format for consistency
-          const { RFMSApiService } = await import("./services/rfmsApi");
-          const rfmsApi = new RFMSApiService(
-            '171a09030c784fd895ef43789e36d1b3', 
-            'store-c11555eaecc94c08b486567f9c6f01ec',
-            "https://api.rfms.online"
-          );
-          orderData = rfmsApi.transformJob(foundJob);
+          const rfmsConfig = await storage.getApiConfigurations()
+            .then(configs => configs.find(c => c.provider === 'rfms' && c.isActive));
+          
+          if (rfmsConfig) {
+            const credentials = rfmsConfig.credentials as { apiKey?: string; storeQueue?: string };
+            if (credentials.apiKey && credentials.storeQueue) {
+              const { RFMSApiService } = await import("./services/rfmsApi");
+              const rfmsApi = new RFMSApiService(
+                credentials.apiKey,
+                credentials.storeQueue,
+                rfmsConfig.baseUrl || "https://api.rfms.online"
+              );
+              orderData = rfmsApi.transformJob(foundJob);
+            }
+          }
         } else {
           // If not in database, order might not be in current schedule
           return res.status(404).json({ error: 'Order not found in current schedule' });
@@ -604,6 +638,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Helper function to get RFMS credentials
+  const getRfmsCredentials = async () => {
+    const rfmsConfig = await storage.getApiConfigurations()
+      .then(configs => configs.find(c => c.provider === 'rfms' && c.isActive));
+    
+    if (!rfmsConfig) {
+      throw new Error('RFMS API not configured');
+    }
+
+    const credentials = rfmsConfig.credentials as { apiKey?: string; storeQueue?: string };
+    if (!credentials.apiKey || !credentials.storeQueue) {
+      throw new Error('RFMS credentials missing');
+    }
+
+    return {
+      apiKey: credentials.apiKey,
+      storeQueue: credentials.storeQueue,
+      baseUrl: rfmsConfig.baseUrl || "https://api.rfms.online"
+    };
+  };
+
   // Sync Operations - New automation endpoints
   app.post("/api/sync/run", async (req, res) => {
     try {
@@ -619,6 +674,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         maxJobs: maxJobs ? parseInt(maxJobs) : null
       };
 
+      const rfmsCredentials = await getRfmsCredentials();
+      const { SyncService } = await import("./services/syncService");
+      const syncService = new SyncService(rfmsCredentials.apiKey, rfmsCredentials.storeQueue, rfmsCredentials.baseUrl);
+      
       const summary = await syncService.syncPrewalkTasks(dateRange, syncOptions);
       res.json(summary);
     } catch (error) {
@@ -638,6 +697,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         endDate: new Date(endDate)
       } : undefined;
 
+      const rfmsCredentials = await getRfmsCredentials();
+      const { SyncService } = await import("./services/syncService");
+      const syncService = new SyncService(rfmsCredentials.apiKey, rfmsCredentials.storeQueue, rfmsCredentials.baseUrl);
+
       const preview = await syncService.previewSync(dateRange, parseInt(maxJobs));
       res.json(preview);
     } catch (error) {
@@ -650,6 +713,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get("/api/sync/status", async (req, res) => {
     try {
+      const rfmsCredentials = await getRfmsCredentials();
+      const { SyncService } = await import("./services/syncService");
+      const syncService = new SyncService(rfmsCredentials.apiKey, rfmsCredentials.storeQueue, rfmsCredentials.baseUrl);
+      
       const health = await syncService.healthCheck();
       res.json(health);
     } catch (error) {
@@ -660,6 +727,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/sync/stats", async (req, res) => {
     try {
       const days = req.query.days ? parseInt(req.query.days as string) : 7;
+      const rfmsCredentials = await getRfmsCredentials();
+      const { SyncService } = await import("./services/syncService");
+      const syncService = new SyncService(rfmsCredentials.apiKey, rfmsCredentials.storeQueue, rfmsCredentials.baseUrl);
+      
       const stats = await syncService.getSyncStats(days);
       res.json(stats);
     } catch (error) {
@@ -723,6 +794,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Manual sync trigger
   app.post("/api/sync/manual", async (req, res) => {
     try {
+      const rfmsCredentials = await getRfmsCredentials();
+      const { SyncService } = await import("./services/syncService");
+      const syncService = new SyncService(rfmsCredentials.apiKey, rfmsCredentials.storeQueue, rfmsCredentials.baseUrl);
+      
       const result = await syncService.syncPrewalkTasks();
       res.json(result);
     } catch (error) {
