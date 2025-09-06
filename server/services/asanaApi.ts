@@ -303,7 +303,7 @@ export class AsanaApiService {
         }
       }
       
-      // Get all tasks matching the address, with subdivision context
+      // Use the same search logic that works in the order details page
       const addressTasks = await this.searchTasksByAddress(address, subdivisionName);
       
       // Pre-walk keywords to identify pre-walk tasks
