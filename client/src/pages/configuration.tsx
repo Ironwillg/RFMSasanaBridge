@@ -463,23 +463,6 @@ export default function Configuration() {
       <div className="space-y-8">
 
 
-        {/* Asana Configuration - Environment-Based */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Asana API</CardTitle>
-            <CardDescription>
-              Credentials managed via Replit environment variables
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="flex items-center space-x-2 p-3 bg-green-50 border border-green-200 rounded-md">
-              <CheckCircle className="h-4 w-4 text-green-600" />
-              <span className="text-sm text-green-800">
-                Asana credentials loaded from environment variable (Asana_Pat)
-              </span>
-            </div>
-          </CardContent>
-        </Card>
 
       </div>
 
