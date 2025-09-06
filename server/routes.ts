@@ -76,28 +76,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: 'Address parameter is required' });
       }
 
-      // Get Asana configuration
-      const configs = await storage.getApiConfigurations();
-      const asanaConfig = configs.find(c => c.provider === 'asana');
-      
-      if (!asanaConfig || !asanaConfig.credentials) {
-        return res.status(503).json({ 
-          error: 'Asana API not configured',
-          tasks: []
-        });
-      }
-
-      const credentials = asanaConfig.credentials as { accessToken?: string };
-      if (!credentials.accessToken) {
-        return res.status(503).json({ 
-          error: 'Asana access token not found',
-          tasks: []
-        });
-      }
+      // Get Asana credentials (prioritizing environment variables)
+      const asanaCredentials = await getAsanaCredentials();
 
       // Import AsanaApiService dynamically to avoid circular dependency
       const { AsanaApiService } = await import('./services/asanaApi');
-      const asanaService = new AsanaApiService(credentials.accessToken);
+      const asanaService = new AsanaApiService(asanaCredentials.accessToken);
       
       // Search for tasks containing the address, with subdivision context if available
       const tasks = await asanaService.searchTasksByAddress(
@@ -132,29 +116,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const defaultStart = (typeof startDate === 'string' ? startDate : null) || today.toISOString().split('T')[0];
       const defaultEnd = (typeof endDate === 'string' ? endDate : null) || new Date(Date.now() + 6 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
 
-      // Get RFMS configuration from database
-      const rfmsConfig = await storage.getApiConfigurationByProvider('rfms');
-      if (!rfmsConfig || !rfmsConfig.credentials) {
-        return res.status(503).json({ 
-          error: 'RFMS API not configured',
-          jobs: []
-        });
-      }
+      // Get RFMS credentials (prioritizing environment variables)
+      const rfmsCredentials = await getRfmsCredentials();
 
       const { RFMSApiService } = await import("./services/rfmsApi");
-      const credentials = rfmsConfig.credentials as { apiKey?: string; storeQueue?: string };
-      
-      if (!credentials.apiKey || !credentials.storeQueue) {
-        return res.status(503).json({ 
-          error: 'RFMS credentials incomplete - missing API key or store queue',
-          jobs: []
-        });
-      }
-
       const rfmsApi = new RFMSApiService(
-        credentials.apiKey,
-        credentials.storeQueue,
-        rfmsConfig.baseUrl || "https://api.rfms.online"
+        rfmsCredentials.apiKey,
+        rfmsCredentials.storeQueue,
+        rfmsCredentials.baseUrl
       );
 
       let jobs;
@@ -349,24 +318,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Database management endpoints  
   app.get("/api/dashboard/db-status", async (req, res) => {
     try {
-      // Get RFMS configuration from database
-      const rfmsConfig = await storage.getApiConfigurations()
-        .then(configs => configs.find(c => c.provider === 'rfms' && c.isActive));
-      
-      if (!rfmsConfig) {
-        return res.status(400).json({ error: 'RFMS API not configured' });
-      }
-
-      const credentials = rfmsConfig.credentials as { apiKey?: string; storeQueue?: string };
-      if (!credentials.apiKey || !credentials.storeQueue) {
-        return res.status(400).json({ error: 'RFMS credentials missing' });
-      }
+      // Get RFMS credentials (prioritizing environment variables)
+      const rfmsCredentials = await getRfmsCredentials();
 
       const { RFMSApiService } = await import("./services/rfmsApi");
       const rfmsApi = new RFMSApiService(
-        credentials.apiKey,
-        credentials.storeQueue,
-        rfmsConfig.baseUrl || "https://api.rfms.online"
+        rfmsCredentials.apiKey,
+        rfmsCredentials.storeQueue,
+        rfmsCredentials.baseUrl
       );
       
       const jobsCount = await rfmsApi.getJobsCount();
@@ -384,24 +343,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/dashboard/force-sync", async (req, res) => {
     try {
-      // Get RFMS configuration from database
-      const rfmsConfig = await storage.getApiConfigurations()
-        .then(configs => configs.find(c => c.provider === 'rfms' && c.isActive));
-      
-      if (!rfmsConfig) {
-        return res.status(400).json({ error: 'RFMS API not configured' });
-      }
-
-      const credentials = rfmsConfig.credentials as { apiKey?: string; storeQueue?: string };
-      if (!credentials.apiKey || !credentials.storeQueue) {
-        return res.status(400).json({ error: 'RFMS credentials missing' });
-      }
+      // Get RFMS credentials (prioritizing environment variables)  
+      const rfmsCredentials = await getRfmsCredentials();
 
       const { RFMSApiService } = await import("./services/rfmsApi");
       const rfmsApi = new RFMSApiService(
-        credentials.apiKey,
-        credentials.storeQueue,
-        rfmsConfig.baseUrl || "https://api.rfms.online"
+        rfmsCredentials.apiKey,
+        rfmsCredentials.storeQueue,
+        rfmsCredentials.baseUrl
       );
       
       const freshJobs = await rfmsApi.forceSync();
@@ -474,27 +423,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ error: 'Job not found' });
       }
       
-      // Check if Asana is configured
-      const asanaConfig = await storage.getApiConfigurationByProvider('asana');
-      
-      if (!asanaConfig || !asanaConfig.credentials) {
+      // Get Asana credentials (prioritizing environment variables)
+      let asanaCredentials;
+      try {
+        asanaCredentials = await getAsanaCredentials();
+      } catch (error) {
         return res.json({
           status: 'not_configured',
-          message: 'Asana API not configured'
-        });
-      }
-
-      const credentials = asanaConfig.credentials as { accessToken?: string };
-      if (!credentials.accessToken) {
-        return res.json({
-          status: 'not_configured',
-          message: 'Asana access token not found'
+          message: 'Asana API not configured - no credentials found'
         });
       }
       
       // Search for pre-walk task
       const { AsanaApiService } = await import("./services/asanaApi");
-      const asanaApi = new AsanaApiService(credentials.accessToken);
+      const asanaApi = new AsanaApiService(asanaCredentials.accessToken);
       
       const address = job.address?.trim();
       const jobType = job.jobName || job.documentNumber || '';
@@ -645,24 +587,68 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Helper function to get RFMS credentials
+  // Helper function to get RFMS credentials - prioritize Replit environment variables
   const getRfmsCredentials = async () => {
+    // First, try to use Replit environment variables
+    const envApiKey = process.env.Rfms_apikey;
+    const envStoreQueue = process.env.Rfms_store;
+    
+    if (envApiKey && envStoreQueue) {
+      return {
+        apiKey: envApiKey,
+        storeQueue: envStoreQueue,
+        baseUrl: "https://api.rfms.online"
+      };
+    }
+
+    // Fallback to database configuration (for development/testing)
     const rfmsConfig = await storage.getApiConfigurations()
       .then(configs => configs.find(c => c.provider === 'rfms' && c.isActive));
     
     if (!rfmsConfig) {
-      throw new Error('RFMS API not configured');
+      throw new Error('RFMS API not configured - neither environment variables nor database config found');
     }
 
     const credentials = rfmsConfig.credentials as { apiKey?: string; storeQueue?: string };
     if (!credentials.apiKey || !credentials.storeQueue) {
-      throw new Error('RFMS credentials missing');
+      throw new Error('RFMS credentials missing in database configuration');
     }
 
     return {
       apiKey: credentials.apiKey,
       storeQueue: credentials.storeQueue,
       baseUrl: rfmsConfig.baseUrl || "https://api.rfms.online"
+    };
+  };
+
+  // Helper function to get Asana credentials - prioritize Replit environment variables
+  const getAsanaCredentials = async () => {
+    // First, try to use Replit environment variables
+    const envAccessToken = process.env.Asana_Pat;
+    
+    if (envAccessToken) {
+      return {
+        accessToken: envAccessToken,
+        baseUrl: "https://app.asana.com/api/1.0"
+      };
+    }
+
+    // Fallback to database configuration (for development/testing)
+    const asanaConfig = await storage.getApiConfigurations()
+      .then(configs => configs.find(c => c.provider === 'asana' && c.isActive));
+    
+    if (!asanaConfig) {
+      throw new Error('Asana API not configured - neither environment variables nor database config found');
+    }
+
+    const credentials = asanaConfig.credentials as { accessToken?: string };
+    if (!credentials.accessToken) {
+      throw new Error('Asana access token missing in database configuration');
+    }
+
+    return {
+      accessToken: credentials.accessToken,
+      baseUrl: asanaConfig.baseUrl || "https://app.asana.com/api/1.0"
     };
   };
 

@@ -73,8 +73,7 @@ interface SyncStats {
 
 export default function Configuration() {
   const { toast } = useToast();
-  const [rfmsCredentials, setRfmsCredentials] = useState({ apiKey: "", storeQueue: "store-c11555eaecc94c08b486567f9c6f01ec" });
-  const [asanaCredentials, setAsanaCredentials] = useState({ accessToken: "" });
+  // Credentials are now managed via Replit environment variables - no longer need state
   const [syncDates, setSyncDates] = useState({
     startDate: "",
     endDate: ""
@@ -294,23 +293,7 @@ export default function Configuration() {
   };
 
 
-  const saveRfmsConfig = () => {
-    createConfigMutation.mutate({
-      provider: "rfms",
-      credentials: rfmsCredentials,
-      baseUrl: "https://api.rfms.online",
-      isActive: true,
-    });
-  };
-
-  const saveAsanaConfig = () => {
-    createConfigMutation.mutate({
-      provider: "asana",
-      credentials: asanaCredentials,
-      baseUrl: "https://app.asana.com/api/1.0",
-      isActive: true,
-    });
-  };
+  // Credential saving functions removed - now using environment variables
 
   return (
     <div className="container mx-auto p-4 sm:p-6">
@@ -644,77 +627,37 @@ export default function Configuration() {
             <CardTitle>RFMS Schedule Pro API</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div>
-              <Label htmlFor="rfms-api-key">API Key</Label>
-              <Input
-                id="rfms-api-key"
-                type="password"
-                placeholder="Enter your RFMS API key"
-                value={rfmsCredentials.apiKey}
-                onChange={(e) =>
-                  setRfmsCredentials({ ...rfmsCredentials, apiKey: e.target.value })
-                }
-              />
-              <p className="text-sm text-gray-500 mt-1">
-                Contact your RFMS Client Success Manager for API credentials.
-              </p>
-            </div>
-            <div>
-              <Label htmlFor="rfms-store-queue">Store Queue</Label>
-              <Input
-                id="rfms-store-queue"
-                placeholder="Enter your RFMS store queue ID"
-                value={rfmsCredentials.storeQueue}
-                onChange={(e) =>
-                  setRfmsCredentials({ ...rfmsCredentials, storeQueue: e.target.value })
-                }
-              />
-              <p className="text-sm text-gray-500 mt-1">
-                Your RFMS store queue identifier (e.g., store-c11555eaecc94c08b486567f9c6f01ec).
-              </p>
-            </div>
-            <div>
-              <Label htmlFor="rfms-base-url">Base URL</Label>
-              <Input
-                id="rfms-base-url"
-                placeholder="Contact RFMS for your store's API URL"
-                className="text-gray-500"
-                disabled
-              />
-              <p className="text-sm text-gray-500 mt-1">
-                The API URL will be specific to your RFMS installation. Common formats: api.yourstore.rfms.com or custom subdomain.
-              </p>
+            <div className="flex items-center space-x-2 p-3 bg-green-50 border border-green-200 rounded-md">
+              <CheckCircle className="h-4 w-4 text-green-600" />
+              <span className="text-sm text-green-800">
+                RFMS credentials loaded from environment variables (Rfms_apikey, Rfms_store)
+              </span>
             </div>
             <div className="flex gap-2">
-              <Button onClick={saveRfmsConfig} disabled={!rfmsCredentials.apiKey || !rfmsCredentials.storeQueue}>
-                Save RFMS Configuration
-              </Button>
               <Button 
                 variant="outline" 
-                onClick={() => testConnectionMutation.mutate({ apiKey: rfmsCredentials.apiKey })}
-                disabled={!rfmsCredentials.apiKey || testConnectionMutation.isPending}
+                onClick={() => testConnectionMutation.mutate({})}
+                disabled={testConnectionMutation.isPending}
               >
                 {testConnectionMutation.isPending ? "Testing..." : "Test Connection"}
               </Button>
               <Button 
                 variant="outline" 
-                onClick={() => testJobsMutation.mutate({ 
-                  apiKey: rfmsCredentials.apiKey,
+                onClick={() => testJobsMutation.mutate({
                   startDate: new Date().toISOString().split('T')[0],
                   endDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
                 })}
-                disabled={!rfmsCredentials.apiKey || testJobsMutation.isPending}
+                disabled={testJobsMutation.isPending}
               >
                 {testJobsMutation.isPending ? "Testing..." : "Test Pull Jobs"}
               </Button>
               <Button 
                 variant="outline" 
-                onClick={() => testDatesMutation.mutate({ 
-                  apiKey: rfmsCredentials.apiKey,
+                onClick={() => testDatesMutation.mutate({
                   startDate: new Date().toISOString().split('T')[0],
                   endDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
                 })}
-                disabled={!rfmsCredentials.apiKey || testDatesMutation.isPending}
+                disabled={testDatesMutation.isPending}
               >
                 {testDatesMutation.isPending ? "Testing..." : "🗓️ Test Live Date Pulling"}
               </Button>
@@ -771,38 +714,21 @@ export default function Configuration() {
           </CardContent>
         </Card>
 
-        {/* Asana Configuration */}
+        {/* Asana Configuration - Environment-Based */}
         <Card>
           <CardHeader>
             <CardTitle>Asana API</CardTitle>
+            <CardDescription>
+              Credentials managed via Replit environment variables
+            </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div>
-              <Label htmlFor="asana-token">Personal Access Token</Label>
-              <Input
-                id="asana-token"
-                type="password"
-                placeholder="Enter your Asana personal access token"
-                value={asanaCredentials.accessToken}
-                onChange={(e) =>
-                  setAsanaCredentials({ ...asanaCredentials, accessToken: e.target.value })
-                }
-              />
-              <p className="text-sm text-gray-500 mt-1">
-                Generate a personal access token in your Asana account settings.
-              </p>
+            <div className="flex items-center space-x-2 p-3 bg-green-50 border border-green-200 rounded-md">
+              <CheckCircle className="h-4 w-4 text-green-600" />
+              <span className="text-sm text-green-800">
+                Asana credentials loaded from environment variable (Asana_Pat)
+              </span>
             </div>
-            <div>
-              <Label htmlFor="asana-base-url">Base URL</Label>
-              <Input
-                id="asana-base-url"
-                defaultValue="https://app.asana.com/api/1.0"
-                disabled
-              />
-            </div>
-            <Button onClick={saveAsanaConfig} disabled={!asanaCredentials.accessToken}>
-              Save Asana Configuration
-            </Button>
           </CardContent>
         </Card>
 
