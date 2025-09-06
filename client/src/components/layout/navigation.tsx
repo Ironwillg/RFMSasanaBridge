@@ -1,20 +1,11 @@
 import { Link, useLocation } from "wouter";
 import { FolderSync, Database, Settings, FileText, Bell, Cog, Users, Building, Target, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useQuery } from "@tanstack/react-query";
-import { api } from "@/lib/api";
 import { MobileNav } from "./mobile-nav";
 
 export function Navigation() {
   const [location] = useLocation();
   
-  const { data: connectionStatus } = useQuery({
-    queryKey: ['/api/connection-status'],
-    queryFn: api.getConnectionStatus,
-    refetchInterval: 30000, // Check every 30 seconds
-  });
-
-  const isConnected = connectionStatus?.rfms?.connected && connectionStatus?.asana?.connected;
 
   const navItems = [
     { path: "/", label: "Dashboard", icon: Database },
@@ -55,10 +46,6 @@ export function Navigation() {
           </div>
         </div>
         <div className="flex items-center space-x-4">
-          <div className="hidden sm:flex items-center space-x-2 text-sm text-gray-600">
-            <div className={`w-2 h-2 rounded-full ${isConnected ? 'bg-green-500' : 'bg-red-500'}`} />
-            <span className="hidden md:inline">{isConnected ? 'Connected' : 'Disconnected'}</span>
-          </div>
           <div className="hidden sm:flex items-center space-x-2">
             <Button variant="ghost" size="sm" className="text-gray-600 hover:text-gray-900">
               <Bell size={18} />
