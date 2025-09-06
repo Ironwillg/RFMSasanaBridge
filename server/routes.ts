@@ -192,10 +192,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const contacts = await storage.getContacts();
       
       // Group enhanced jobs by crew and date
+      console.log(`Grouping ${allEnhancedJobs.length} jobs by crew and date`);
+      
       const jobsGrid = allEnhancedJobs.reduce((grid, job) => {
         const crewName = (job as any).crewName?.trim() || job.installer?.trim() || 'Unassigned';
         const date = job.scheduledDate;
         
+        // Log Monday jobs specifically
+        if (date === '2025-09-08') {
+          console.log(`Adding Monday job: ${job.description || job.id} to crew ${crewName}`);
+        }
 
         
         if (!grid[crewName]) {
@@ -303,6 +309,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
         dates.push(d.toISOString().split('T')[0]);
       }
+      
+      // Count Monday jobs in final grid
+      let mondayJobsInGrid = 0;
+      Object.values(jobsGrid).forEach(crewDates => {
+        if ((crewDates as any)['2025-09-08']) {
+          mondayJobsInGrid += ((crewDates as any)['2025-09-08'] as any[]).length;
+        }
+      });
+      console.log(`Final grid contains ${mondayJobsInGrid} Monday jobs across ${Object.keys(jobsGrid).length} crews`);
       
       res.json({
         success: true,
