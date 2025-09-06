@@ -9,6 +9,118 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Calendar, RefreshCw, MapPin, Clock, Filter, ExternalLink } from "lucide-react";
 import { PreWalkStatus, usePreWalkBorderClass } from "@/components/PreWalkStatus";
 
+// Helper functions
+function getJobColor(job: any) {
+  const jobName = (job.jobName || '').toLowerCase();
+  const material = (job.material || '').toLowerCase();
+  const jobType = (job.jobType || '').toLowerCase();
+  
+  // Check for CPT (Carpet) - Blue
+  if (jobName.includes('cpt') || material.includes('carpet') || jobType.includes('cpt')) {
+    return 'bg-blue-50 border-blue-200 text-blue-900';
+  }
+  
+  // Check for LVP/Laminate - Red
+  if (jobName.includes('lvp') || jobName.includes('laminate') || 
+      material.includes('lvp') || material.includes('laminate') ||
+      jobType.includes('lvp') || jobType.includes('laminate')) {
+    return 'bg-red-50 border-red-200 text-red-900';
+  }
+  
+  // Check for Tile - Green
+  if (jobName.includes('tile') || material.includes('tile') || jobType.includes('tile')) {
+    return 'bg-green-50 border-green-200 text-green-900';
+  }
+  
+  // Default color
+  return 'bg-gray-50 border-gray-200';
+}
+
+function createGoogleMapsUrl(address: string, city: string, state: string, zip: string) {
+  const fullAddress = [address, city, state, zip].filter(Boolean).join(', ');
+  return `https://maps.google.com/maps?daddr=${encodeURIComponent(fullAddress)}`;
+}
+
+// JobCard component to properly handle hooks inside rendering
+function JobCard({ job, date, onOrderClick, crew }: { job: any; date: string; onOrderClick: () => void; crew: string }) {
+  const preWalkBorderClass = usePreWalkBorderClass(job.jobId?.toString(), date);
+  
+  return (
+    <div
+      data-testid={`card-job-${job.jobId}`}
+      className={`p-1 sm:p-2 rounded border text-xs cursor-pointer hover:shadow-md transition-shadow ${getJobColor(job)} ${preWalkBorderClass}`}
+      onClick={onOrderClick}
+      title="Click to view order details"
+    >
+      <div className="font-medium truncate">
+        <a 
+          data-testid={`link-rfms-${job.documentNumber}`}
+          href={`https://app.rfms.online/#/rfmsorder/${job.documentNumber}/order?isquote=false`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-blue-600 hover:text-blue-800 hover:underline"
+          title={`Open ${job.documentNumber} in RFMS`}
+        >
+          {job.documentNumber}
+        </a>
+      </div>
+      <div className="text-gray-600 truncate" title={job.jobName}>
+        {job.jobName}
+      </div>
+      
+      {/* Customer name if available */}
+      {job.customerName && (
+        <div className="text-gray-500 text-xs truncate mt-1" title={job.customerName}>
+          {job.customerName}
+        </div>
+      )}
+      
+      {/* Address - Clickable Google Maps Link */}
+      {job.address && (
+        <a 
+          data-testid={`link-map-${job.jobId}`}
+          href={createGoogleMapsUrl(job.address, job.city, job.state, job.zip)}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-gray-500 flex items-center mt-1 hover:text-blue-600 hover:underline"
+          title="Open in Google Maps"
+        >
+          <MapPin className="h-3 w-3 mr-1 flex-shrink-0" />
+          <div className="text-xs">
+            <div className="truncate">{job.address}</div>
+            {(job.city || job.state || job.zip) && (
+              <div className="truncate">
+                {[job.city, job.state, job.zip].filter(Boolean).join(', ')}
+              </div>
+            )}
+          </div>
+        </a>
+      )}
+      
+      {/* Job type and quantity details */}
+      {(job.material && job.quantity) && (
+        <div className="text-gray-600 text-xs mt-1 font-medium">
+          {job.material} - {job.quantity} {job.units || 'SF'}
+        </div>
+      )}
+      
+      {/* CM1 name - only show if available */}
+      {job.cm1Name && (
+        <div className="text-gray-500 text-xs truncate mt-1" title={`Construction Manager: ${job.cm1Name}`}>
+          CM: {job.cm1Name}
+        </div>
+      )}
+      
+      {/* Crew info - only show if different from row crew or secondary crew exists */}
+      {(job.secondaryCrewName || (job.crewName && job.crewName !== crew)) && (
+        <div className="text-gray-500 text-xs truncate mt-1" title={`Primary: ${job.crewName}${job.secondaryCrewName ? ', Secondary: ' + job.secondaryCrewName : ''}`}>
+          {job.secondaryCrewName && <span>+{job.secondaryCrewName.split(' ')[0]}</span>}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function Dashboard() {
   const queryClient = useQueryClient();
   const [, setLocation] = useLocation();
@@ -80,10 +192,6 @@ export default function Dashboard() {
     };
   };
 
-  const createGoogleMapsUrl = (address: string, city: string, state: string, zip: string) => {
-    const fullAddress = [address, city, state, zip].filter(Boolean).join(', ');
-    return `https://maps.google.com/maps?daddr=${encodeURIComponent(fullAddress)}`;
-  };
 
   const calculateCrewSummary = (jobs: any[]) => {
     const summary = jobs.reduce((acc, job) => {
@@ -121,31 +229,6 @@ export default function Dashboard() {
   };
 
 
-  const getJobColor = (job: any) => {
-    const jobName = (job.jobName || '').toLowerCase();
-    const material = (job.material || '').toLowerCase();
-    const jobType = (job.jobType || '').toLowerCase();
-    
-    // Check for CPT (Carpet) - Blue
-    if (jobName.includes('cpt') || material.includes('carpet') || jobType.includes('cpt')) {
-      return 'bg-blue-50 border-blue-200 text-blue-900';
-    }
-    
-    // Check for LVP/Laminate - Red
-    if (jobName.includes('lvp') || jobName.includes('laminate') || 
-        material.includes('lvp') || material.includes('laminate') ||
-        jobType.includes('lvp') || jobType.includes('laminate')) {
-      return 'bg-red-50 border-red-200 text-red-900';
-    }
-    
-    // Check for Tile - Green
-    if (jobName.includes('tile') || material.includes('tile') || jobType.includes('tile')) {
-      return 'bg-green-50 border-green-200 text-green-900';
-    }
-    
-    // Default color
-    return 'bg-gray-50 border-gray-200';
-  };
 
   const navigateWeek = (direction: 'prev' | 'next') => {
     const start = new Date(currentWeek.start);
@@ -421,82 +504,15 @@ export default function Dashboard() {
                                 </div>
                               );
                             })()}
-                            {jobs.map((job: any, idx: number) => {
-                              const preWalkBorderClass = usePreWalkBorderClass(job.jobId?.toString(), date);
-                              return (
-                              <div
+                            {jobs.map((job: any, idx: number) => (
+                              <JobCard 
                                 key={`${job.jobId}-${idx}`}
-                                className={`p-1 sm:p-2 rounded border text-xs cursor-pointer hover:shadow-md transition-shadow ${getJobColor(job)} ${preWalkBorderClass}`}
-                                onClick={() => setLocation(`/order-details/${job.documentNumber}`)}
-                                title="Click to view order details"
-                              >
-                                <div className="font-medium truncate">
-                                  <a 
-                                    href={`https://app.rfms.online/#/rfmsorder/${job.documentNumber}/order?isquote=false`}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="text-blue-600 hover:text-blue-800 hover:underline"
-                                    title={`Open ${job.documentNumber} in RFMS`}
-                                  >
-                                    {job.documentNumber}
-                                  </a>
-                                </div>
-                                <div className="text-gray-600 truncate" title={job.jobName}>
-                                  {job.jobName}
-                                </div>
-                                
-                                {/* Customer name if available */}
-                                {job.customerName && (
-                                  <div className="text-gray-500 text-xs truncate mt-1" title={job.customerName}>
-                                    {job.customerName}
-                                  </div>
-                                )}
-                                
-                                {/* Address - Clickable Google Maps Link */}
-                                {job.address && (
-                                  <a 
-                                    href={createGoogleMapsUrl(job.address, job.city, job.state, job.zip)}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="text-gray-500 flex items-center mt-1 hover:text-blue-600 hover:underline"
-                                    title="Open in Google Maps"
-                                  >
-                                    <MapPin className="h-3 w-3 mr-1 flex-shrink-0" />
-                                    <div className="text-xs">
-                                      <div className="truncate">{job.address}</div>
-                                      {(job.city || job.state || job.zip) && (
-                                        <div className="truncate">
-                                          {[job.city, job.state, job.zip].filter(Boolean).join(', ')}
-                                        </div>
-                                      )}
-                                    </div>
-                                  </a>
-                                )}
-                                
-                                {/* Job type and quantity details */}
-                                {(job.material && job.quantity) && (
-                                  <div className="text-gray-600 text-xs mt-1 font-medium">
-                                    {job.material} - {job.quantity} {job.units || 'SF'}
-                                  </div>
-                                )}
-                                
-                                {/* Construction Manager Information */}
-                                {job.cm1Name && (
-                                  <div className="text-blue-600 text-xs mt-1 font-medium bg-blue-50 px-1 rounded">
-                                    CM: {job.cm1Name}
-                                  </div>
-                                )}
-                                
-                                
-                                {/* Crew info - only show if different from row crew or secondary crew exists */}
-                                {(job.secondaryCrewName || (job.crewName && job.crewName !== crew)) && (
-                                  <div className="text-gray-500 text-xs truncate mt-1" title={`Primary: ${job.crewName}${job.secondaryCrewName ? ', Secondary: ' + job.secondaryCrewName : ''}`}>
-                                    {job.secondaryCrewName && <span>+{job.secondaryCrewName.split(' ')[0]}</span>}
-                                  </div>
-                                )}
-                              </div>
-                              );
-                            })}
+                                job={job}
+                                date={date}
+                                onOrderClick={() => setLocation(`/order-details/${job.documentNumber}`)}
+                                crew={crew}
+                              />
+                            ))}
                           </div>
                         </td>
                         );

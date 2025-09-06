@@ -22,7 +22,7 @@ interface PreWalkStatusData {
   };
 }
 
-// Helper function to get next business day
+// Helper function to get next business day in local time
 const getNextBusinessDay = () => {
   const today = new Date();
   const dayOfWeek = today.getDay();
@@ -35,7 +35,13 @@ const getNextBusinessDay = () => {
   
   const nextBusinessDay = new Date(today);
   nextBusinessDay.setDate(today.getDate() + daysToAdd);
-  return nextBusinessDay.toISOString().split('T')[0]; // Return YYYY-MM-DD format
+  
+  // Format using local time to avoid UTC offset issues
+  const year = nextBusinessDay.getFullYear();
+  const month = String(nextBusinessDay.getMonth() + 1).padStart(2, '0');
+  const day = String(nextBusinessDay.getDate()).padStart(2, '0');
+  
+  return `${year}-${month}-${day}`;
 };
 
 export function PreWalkStatus({ jobId, compact = false, jobDate }: PreWalkStatusProps & { jobDate?: string }) {
