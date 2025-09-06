@@ -484,52 +484,6 @@ export default function Configuration() {
       </div>
 
       <div className="space-y-8">
-        {/* API Testing Information */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Schedule Pro API Testing - Production Readiness</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-
-              <p className="text-sm text-gray-600">
-                Your RFMS Schedule Pro API is fully operational and integrated with the dashboard. Real job data is being displayed in the main dashboard view.
-              </p>
-              
-              <div className="space-y-3">
-                <div className="bg-green-50 border border-green-200 rounded-md p-3">
-                  <div className="text-sm font-medium text-green-800">✓ API Authentication Successful</div>
-                  <div className="text-sm text-green-700 mt-1">
-                    RFMS API connection is working correctly:
-                    <ul className="list-disc list-inside mt-2 space-y-1">
-                      <li>✓ Connected to: <code>api.rfms.online</code></li>
-                      <li>✓ Session authentication working</li>
-                      <li>✓ HTTP Basic Auth with Store Queue and API Key</li>
-                      <li>✓ Session token acquired successfully</li>
-                    </ul>
-                  </div>
-                </div>
-                
-                <div className="bg-green-50 border border-green-200 rounded-md p-3">
-                  <div className="text-sm font-medium text-green-800">✓ RFMS Schedule Pro Integration Complete</div>
-                  <div className="text-sm text-green-700 mt-1">
-                    Successfully connected and retrieving live job data:
-                    <ul className="list-disc list-inside mt-2 space-y-1">
-                      <li>✓ Retrieved 73 scheduled jobs from RFMS</li>
-                      <li>✓ Complete job details: IDs, addresses, crews, dates</li>
-                      <li>✓ Document numbers for order parsing available</li>
-                      <li>✓ Ready for Asana task creation workflow</li>
-                    </ul>
-                    <div className="mt-2 text-xs">
-                      Your RFMS Schedule Pro integration is fully operational and ready for sync automation.
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-            </div>
-          </CardContent>
-        </Card>
 
 
         {/* Asana Configuration - Environment-Based */}
