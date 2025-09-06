@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { FolderSync, Database, Settings, FileText, Bell, Cog, Users, Building, Target, RefreshCw } from "lucide-react";
+import { FolderSync, Database, Settings, FileText, Bell, Cog, Users, Building, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { MobileNav } from "./mobile-nav";
 
@@ -14,7 +14,6 @@ export function Navigation() {
     { path: "/contacts", label: "Contacts", icon: Users },
     { path: "/subdivisions", label: "Subdivisions", icon: Building },
     { path: "/job-types", label: "Job Types", icon: Cog },
-    { path: "/parsing-test", label: "Parser Test", icon: Target },
     { path: "/logs", label: "Logs", icon: FileText },
   ];
 

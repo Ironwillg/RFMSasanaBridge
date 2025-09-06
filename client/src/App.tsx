@@ -12,7 +12,6 @@ import Contacts from "@/pages/contacts";
 import Subdivisions from "@/pages/subdivisions";
 import JobTypes from "@/pages/job-types";
 
-import ParsingTest from "@/pages/parsing-test";
 import OrderDetails from "@/pages/order-details";
 
 import NotFound from "@/pages/not-found";
@@ -30,7 +29,6 @@ function Router() {
         <Route path="/subdivisions" component={Subdivisions} />
         <Route path="/job-types" component={JobTypes} />
 
-        <Route path="/parsing-test" component={ParsingTest} />
         <Route path="/order-details/:orderId" component={OrderDetails} />
 
         <Route component={NotFound} />
