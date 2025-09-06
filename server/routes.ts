@@ -387,10 +387,55 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { jobId } = req.params;
       
-      // Get job details from database
+      // Get job details - try from both database and live RFMS API
       const { rfmsJobsService } = await import("./services/rfmsJobsService");
-      const allJobs = await rfmsJobsService.getAllJobs();
-      const job = allJobs.find((j: any) => j.jobId?.toString() === jobId);
+      let allJobs = await rfmsJobsService.getAllJobs();
+      
+      // Look for job by jobId (numeric) or documentNumber (alphanumeric like L1185LPL)
+      let job = allJobs.find((j: any) => 
+        j.jobId?.toString() === jobId || j.documentNumber === jobId
+      );
+      
+      // If not found in database, try getting fresh data from RFMS API
+      if (!job) {
+        try {
+          const rfmsConfig = await storage.getApiConfigurationByProvider('rfms');
+          if (rfmsConfig && rfmsConfig.credentials) {
+            const { RFMSApiService } = await import("./services/rfmsApi");
+            const credentials = rfmsConfig.credentials as { 
+              apiKey?: string; 
+              storeQueue?: string; 
+              baseUrl?: string; 
+            };
+            
+            if (credentials.apiKey && credentials.storeQueue && credentials.baseUrl) {
+              const rfmsApi = new RFMSApiService(
+                credentials.apiKey,
+                credentials.storeQueue,
+                credentials.baseUrl
+              );
+              
+              // Get fresh jobs from RFMS API
+              const weekStart = new Date();
+              weekStart.setDate(weekStart.getDate() - weekStart.getDay());
+              const weekEnd = new Date(weekStart);
+              weekEnd.setDate(weekStart.getDate() + 6);
+              
+              const freshJobs = await rfmsApi.getScheduledJobs(
+                weekStart.toISOString().split('T')[0],
+                weekEnd.toISOString().split('T')[0]
+              );
+              
+              // Look for job in fresh RFMS data
+              job = freshJobs.find((j: any) => 
+                j.jobId?.toString() === jobId || j.documentNumber === jobId
+              );
+            }
+          }
+        } catch (error) {
+          console.error('Failed to fetch from RFMS API:', error);
+        }
+      }
       
       if (!job) {
         return res.status(404).json({ error: 'Job not found' });

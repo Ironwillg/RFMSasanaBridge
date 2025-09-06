@@ -43,7 +43,9 @@ function createGoogleMapsUrl(address: string, city: string, state: string, zip: 
 
 // JobCard component to properly handle hooks inside rendering
 function JobCard({ job, date, onOrderClick, crew }: { job: any; date: string; onOrderClick: () => void; crew: string }) {
-  const preWalkBorderClass = usePreWalkBorderClass(job.jobId?.toString(), date);
+  // Use documentNumber (e.g., L1185LPL) for pre-walk lookup since that's the visible identifier
+  const jobIdentifier = job.documentNumber || job.jobId?.toString();
+  const preWalkBorderClass = usePreWalkBorderClass(jobIdentifier, date);
   
   return (
     <div

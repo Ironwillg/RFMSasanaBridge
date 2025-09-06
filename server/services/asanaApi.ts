@@ -172,8 +172,8 @@ export class AsanaApiService {
         // Use matching projects first, then fall back to all projects if no matches
         targetProjects = matchingProjects.length > 0 ? matchingProjects : projects.slice(0, 5);
       } else {
-        // Limit to first 5 projects to avoid rate limits when no subdivision provided
-        targetProjects = projects.slice(0, 5);
+        // Search more projects to increase chances of finding the task
+        targetProjects = projects.slice(0, 10);
       }
       
       console.log(`Searching ${targetProjects.length} projects for address: ${address}${subdivisionName ? ` in subdivision: ${subdivisionName}` : ''}`);
@@ -211,13 +211,30 @@ export class AsanaApiService {
                 const [, streetNumber, streetName] = addressMatch;
                 
                 // Look for exact street number + street name combination in task text
-                const exactAddressPattern = new RegExp(`\\b${streetNumber}\\s+${streetName.replace(/\s+/g, '\\s+')}\\b`, 'i');
+                // More flexible pattern that allows for additional text around the address
+                const exactAddressPattern = new RegExp(`\\b${streetNumber}\\s+${streetName.replace(/\s+/g, '\\s+')}(?:\\s+(?:st|street|ave|avenue|blvd|boulevard|rd|road|dr|drive|ln|lane|ct|court|pl|place|way)\.?)?\\b`, 'i');
                 
                 if (exactAddressPattern.test(taskText)) {
                   searchResults.add(task);
                 }
               } else {
-                // Fallback: if we can't parse the address, use full address match
+                // Enhanced fallback: try breaking down the address into smaller components
+                const addressWords = addressLower.split(/\s+/);
+                if (addressWords.length >= 2) {
+                  // Look for the first number and any following words as potential matches
+                  const streetNumber = addressWords.find(word => /^\d+$/.test(word));
+                  if (streetNumber) {
+                    // Create a more flexible search pattern
+                    const addressParts = addressWords.slice(1).join('\\s+');
+                    const flexiblePattern = new RegExp(`\\b${streetNumber}\\s+[\\w\\s]*${addressParts}[\\w\\s]*\\b`, 'i');
+                    
+                    if (flexiblePattern.test(taskText)) {
+                      searchResults.add(task);
+                    }
+                  }
+                }
+                
+                // Original fallback: if we can't parse the address, use full address match
                 if (taskText.includes(addressLower)) {
                   searchResults.add(task);
                 }
@@ -266,8 +283,28 @@ export class AsanaApiService {
     dueDate?: string;
   }> {
     try {
-      // Get all tasks matching the address
-      const addressTasks = await this.searchTasksByAddress(address);
+      // Extract subdivision name from job type if available
+      let subdivisionName = '';
+      // Try multiple patterns to extract subdivision name
+      const patterns = [
+        /\d+\s+([A-Z\s]+?)[-\s](?:SLAB|BSMT|LVP|CPT|TILE)/,  // "1185 LAKEWOOD PRAIRIE-SLAB-LVP"
+        /([A-Z\s]+?)[-\s](?:SLAB|BSMT|LVP|CPT|TILE)/,        // "LAKEWOOD PRAIRIE-SLAB-LVP" 
+        /\d+\s+([A-Z\s]+?)$/,                                 // "1185 LAKEWOOD PRAIRIE"
+        /([A-Z\s]+?)$/                                        // "LAKEWOOD PRAIRIE"
+      ];
+      
+      for (const pattern of patterns) {
+        const match = jobType.match(pattern);
+        if (match && match[1]) {
+          subdivisionName = match[1].trim();
+          if (subdivisionName.length > 3) { // Minimum length check
+            break;
+          }
+        }
+      }
+      
+      // Get all tasks matching the address, with subdivision context
+      const addressTasks = await this.searchTasksByAddress(address, subdivisionName);
       
       // Pre-walk keywords to identify pre-walk tasks
       const preWalkKeywords = [
