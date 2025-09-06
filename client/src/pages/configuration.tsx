@@ -73,7 +73,7 @@ interface SyncStats {
 
 export default function Configuration() {
   const { toast } = useToast();
-  const [rfmsCredentials, setRfmsCredentials] = useState({ apiKey: "", storeQueue: "" });
+  const [rfmsCredentials, setRfmsCredentials] = useState({ apiKey: "", storeQueue: "store-c11555eaecc94c08b486567f9c6f01ec" });
   const [asanaCredentials, setAsanaCredentials] = useState({ accessToken: "" });
   const [syncDates, setSyncDates] = useState({
     startDate: "",
