@@ -64,11 +64,6 @@ interface SyncPreview {
   }>;
 }
 
-interface SyncHealth {
-  rfms: { connected: boolean; error?: string };
-  asana: { connected: boolean; error?: string };
-  database: { connected: boolean; error?: string };
-}
 
 interface SyncStats {
   totalSyncs: number;
@@ -101,11 +96,6 @@ export default function Configuration() {
     queryFn: api.getConfigurations,
   });
 
-  // Health status query
-  const { data: health, isLoading: healthLoading } = useQuery<SyncHealth>({
-    queryKey: ['/api/sync/status'],
-    refetchInterval: 30000 // Refresh every 30 seconds
-  });
 
   // Sync statistics query
   const { data: stats } = useQuery<SyncStats>({
@@ -303,20 +293,6 @@ export default function Configuration() {
     previewSyncMutation.mutate({ dateRange, maxJobs: syncOptions.maxJobs });
   };
 
-  const getHealthIcon = (service: { connected: boolean; error?: string }) => {
-    if (service.connected) {
-      return <CheckCircle className="h-5 w-5 text-green-600" />;
-    }
-    return <AlertCircle className="h-5 w-5 text-red-600" />;
-  };
-
-  const getHealthBadge = (connected: boolean) => {
-    return (
-      <Badge variant={connected ? "default" : "destructive"}>
-        {connected ? "Connected" : "Disconnected"}
-      </Badge>
-    );
-  };
 
   const saveRfmsConfig = () => {
     createConfigMutation.mutate({
@@ -347,56 +323,6 @@ export default function Configuration() {
         </div>
       </div>
 
-      {/* Connection Status Cards */}
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 mb-6">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">RFMS Connection</CardTitle>
-            {health && getHealthIcon(health.rfms)}
-          </CardHeader>
-          <CardContent>
-            <div className="flex justify-between items-center">
-              {health && getHealthBadge(health.rfms.connected)}
-              {healthLoading && <RefreshCw className="h-4 w-4 animate-spin" />}
-            </div>
-            {health?.rfms.error && (
-              <p className="text-xs text-muted-foreground mt-1">{health.rfms.error}</p>
-            )}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Asana Connection</CardTitle>
-            {health && getHealthIcon(health.asana)}
-          </CardHeader>
-          <CardContent>
-            <div className="flex justify-between items-center">
-              {health && getHealthBadge(health.asana.connected)}
-              {healthLoading && <RefreshCw className="h-4 w-4 animate-spin" />}
-            </div>
-            {health?.asana.error && (
-              <p className="text-xs text-muted-foreground mt-1">{health.asana.error}</p>
-            )}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Database</CardTitle>
-            {health && getHealthIcon(health.database)}
-          </CardHeader>
-          <CardContent>
-            <div className="flex justify-between items-center">
-              {health && getHealthBadge(health.database.connected)}
-              {healthLoading && <RefreshCw className="h-4 w-4 animate-spin" />}
-            </div>
-            {health?.database.error && (
-              <p className="text-xs text-muted-foreground mt-1">{health.database.error}</p>
-            )}
-          </CardContent>
-        </Card>
-      </div>
 
       {/* Sync Control and Statistics */}
       <div className="grid gap-6 lg:grid-cols-2 mb-6">
@@ -539,12 +465,6 @@ export default function Configuration() {
                 </div>
               )}
 
-              {(!health?.rfms.connected || !health?.asana.connected) && (
-                <div className="flex items-center text-sm text-red-600 bg-red-50 p-3 rounded-md">
-                  <AlertTriangle className="mr-2 h-4 w-4" />
-                  Both RFMS and Asana connections must be active to run sync
-                </div>
-              )}
             </div>
           </CardContent>
         </Card>
