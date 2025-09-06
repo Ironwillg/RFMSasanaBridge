@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useLocation } from "wouter";
-import { Menu, X, FolderSync, Database, Settings, FileText, Users, Building, Cog, RefreshCw, Target, LucideIcon } from "lucide-react";
+import { Menu, X, FolderSync, Database, Settings, FileText, Users, Building, Cog, RefreshCw, LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 
@@ -16,7 +16,6 @@ const navItems: NavItem[] = [
   { path: "/contacts", label: "Contacts", icon: Users },
   { path: "/subdivisions", label: "Subdivisions", icon: Building },
   { path: "/job-types", label: "Job Types", icon: Cog },
-  { path: "/parsing-test", label: "Parser Test", icon: Target },
   { path: "/logs", label: "Logs", icon: FileText },
 ];
 
