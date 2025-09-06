@@ -22,7 +22,27 @@ interface PreWalkStatusData {
   };
 }
 
-export function PreWalkStatus({ jobId, compact = false }: PreWalkStatusProps) {
+// Helper function to get next business day
+const getNextBusinessDay = () => {
+  const today = new Date();
+  const dayOfWeek = today.getDay();
+  let daysToAdd = 1;
+  
+  // If today is Friday (5), next business day is Monday (+3 days)
+  // If today is Saturday (6), next business day is Monday (+2 days) 
+  if (dayOfWeek === 5) daysToAdd = 3;
+  else if (dayOfWeek === 6) daysToAdd = 2;
+  
+  const nextBusinessDay = new Date(today);
+  nextBusinessDay.setDate(today.getDate() + daysToAdd);
+  return nextBusinessDay.toISOString().split('T')[0]; // Return YYYY-MM-DD format
+};
+
+export function PreWalkStatus({ jobId, compact = false, jobDate }: PreWalkStatusProps & { jobDate?: string }) {
+  // Only check pre-walk status for next business day jobs
+  const nextBusinessDay = getNextBusinessDay();
+  const shouldCheckStatus = jobDate === nextBusinessDay;
+  
   const { data, isLoading, error } = useQuery<PreWalkStatusData>({
     queryKey: ['prewalk-status', jobId],
     queryFn: async () => {
@@ -37,7 +57,7 @@ export function PreWalkStatus({ jobId, compact = false }: PreWalkStatusProps) {
     },
     staleTime: 5 * 60 * 1000, // Cache for 5 minutes
     retry: 1,
-    enabled: !!jobId // Only run query if jobId exists
+    enabled: !!jobId && shouldCheckStatus // Only run query if jobId exists and it's next business day
   });
 
   if (isLoading) {
@@ -49,12 +69,17 @@ export function PreWalkStatus({ jobId, compact = false }: PreWalkStatusProps) {
     );
   }
 
+  // If not checking this job's status, return null
+  if (!shouldCheckStatus) {
+    return null;
+  }
+
   if (error || !data) {
     return null; // Silently fail to avoid cluttering the UI
   }
 
   // Handle different API response formats
-  if (data.status === 'not_configured' || data.status === 'no_address') {
+  if ((data as any).status === 'not_configured' || (data as any).status === 'no_address') {
     return null; // Don't show indicators when Asana is not configured or no address
   }
 
@@ -69,6 +94,7 @@ export function PreWalkStatus({ jobId, compact = false }: PreWalkStatusProps) {
           color: 'text-green-600',
           bgColor: 'bg-green-100',
           borderColor: 'border-green-500',
+          borderClass: 'border-l-4 border-l-green-500',
           text: 'Pre-walked',
           description: `Completed by ${preWalk?.assignee || 'Unknown'}`
         };
@@ -78,6 +104,7 @@ export function PreWalkStatus({ jobId, compact = false }: PreWalkStatusProps) {
           color: 'text-orange-600',
           bgColor: 'bg-orange-100',
           borderColor: 'border-orange-500',
+          borderClass: 'border-l-4 border-l-orange-500',
           text: 'Pending',
           description: `Assigned to ${preWalk?.assignee || 'Unknown'}${preWalk?.dueDate ? ` • Due ${new Date(preWalk.dueDate).toLocaleDateString()}` : ''}`
         };
@@ -85,11 +112,12 @@ export function PreWalkStatus({ jobId, compact = false }: PreWalkStatusProps) {
       default:
         return {
           icon: AlertCircle,
-          color: 'text-gray-500',
-          bgColor: 'bg-gray-100',
-          borderColor: 'border-gray-300',
-          text: 'No pre-walk',
-          description: 'No pre-walk task found'
+          color: 'text-red-600',
+          bgColor: 'bg-red-100',
+          borderColor: 'border-red-500',
+          borderClass: 'border-l-4 border-l-red-500',
+          text: 'Not pre-walked',
+          description: 'No pre-walk task found - needs pre-walk'
         };
     }
   };
@@ -143,6 +171,46 @@ export function PreWalkStatus({ jobId, compact = false }: PreWalkStatusProps) {
       </TooltipContent>
     </Tooltip>
   );
+}
+
+// Hook to get pre-walk border classes for job cards
+export function usePreWalkBorderClass(jobId: string, jobDate?: string) {
+  const nextBusinessDay = getNextBusinessDay();
+  const shouldCheckStatus = jobDate === nextBusinessDay;
+  
+  const { data, isLoading, error } = useQuery<PreWalkStatusData>({
+    queryKey: ['prewalk-border', jobId],
+    queryFn: async () => {
+      const response = await fetch(`/api/prewalk/status/${jobId}`, {
+        method: 'GET',
+        credentials: 'include'
+      });
+      if (!response.ok) {
+        throw new Error('Failed to fetch pre-walk status');
+      }
+      return response.json();
+    },
+    staleTime: 5 * 60 * 1000, // Cache for 5 minutes
+    retry: 1,
+    enabled: !!jobId && shouldCheckStatus
+  });
+
+  // Return border class based on status
+  if (!shouldCheckStatus || isLoading || error || !data || (data as any).status === 'not_configured' || (data as any).status === 'no_address') {
+    return '';
+  }
+
+  const preWalk = data.preWalk || { status: 'not_found' };
+  
+  switch (preWalk?.status) {
+    case 'completed':
+      return 'border-l-4 border-l-green-500';
+    case 'pending':
+      return 'border-l-4 border-l-orange-500';
+    case 'not_found':
+    default:
+      return 'border-l-4 border-l-red-500';
+  }
 }
 
 // Hook for bulk pre-walk status checking (optional optimization)

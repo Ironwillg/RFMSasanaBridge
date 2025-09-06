@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Calendar, RefreshCw, MapPin, Clock, Filter, ExternalLink } from "lucide-react";
-import { PreWalkStatus } from "@/components/PreWalkStatus";
+import { PreWalkStatus, usePreWalkBorderClass } from "@/components/PreWalkStatus";
 
 export default function Dashboard() {
   const queryClient = useQueryClient();
@@ -421,10 +421,12 @@ export default function Dashboard() {
                                 </div>
                               );
                             })()}
-                            {jobs.map((job: any, idx: number) => (
+                            {jobs.map((job: any, idx: number) => {
+                              const preWalkBorderClass = usePreWalkBorderClass(job.jobId?.toString(), date);
+                              return (
                               <div
                                 key={`${job.jobId}-${idx}`}
-                                className={`p-1 sm:p-2 rounded border text-xs cursor-pointer hover:shadow-md transition-shadow ${getJobColor(job)}`}
+                                className={`p-1 sm:p-2 rounded border text-xs cursor-pointer hover:shadow-md transition-shadow ${getJobColor(job)} ${preWalkBorderClass}`}
                                 onClick={() => setLocation(`/order-details/${job.documentNumber}`)}
                                 title="Click to view order details"
                               >
@@ -485,10 +487,6 @@ export default function Dashboard() {
                                   </div>
                                 )}
                                 
-                                {/* Pre-Walk Status */}
-                                <div className="mt-2 flex justify-end">
-                                  <PreWalkStatus jobId={job.jobId?.toString()} compact={true} />
-                                </div>
                                 
                                 {/* Crew info - only show if different from row crew or secondary crew exists */}
                                 {(job.secondaryCrewName || (job.crewName && job.crewName !== crew)) && (
@@ -497,7 +495,8 @@ export default function Dashboard() {
                                   </div>
                                 )}
                               </div>
-                            ))}
+                              );
+                            })}
                           </div>
                         </td>
                         );
