@@ -152,6 +152,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       // Filter out jobs starting with "CG" (Indy branch) and apply date range
+      console.log(`Date range filtering: ${defaultStart} to ${defaultEnd}`);
+      console.log(`Total jobs before filtering: ${jobs.length}`);
+      
+      // Log a few sample jobs to see their date structure
+      if (jobs.length > 0) {
+        console.log('Sample jobs and their dates:');
+        jobs.slice(0, 5).forEach((job, i) => {
+          console.log(`  Job ${i}: ${job.description || job.id} - scheduledDate: ${job.scheduledDate}, scheduledStart: ${(job as any).scheduledStart}`);
+        });
+      }
+      
       const filteredJobs = jobs.filter(job => {
         // Skip CG jobs
         if (job.description?.startsWith('CG') || job.jobType?.startsWith('CG')) {
@@ -161,9 +172,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         // Apply date range filter based on scheduled date
         const jobDate = job.scheduledDate;
         if (jobDate) {
-          return jobDate >= defaultStart && jobDate <= defaultEnd;
+          const inRange = jobDate >= defaultStart && jobDate <= defaultEnd;
+          if (!inRange) {
+            console.log(`Job ${job.description || job.id} with date ${jobDate} filtered out (outside range ${defaultStart} to ${defaultEnd})`);
+          }
+          return inRange;
         }
 
+        console.log(`Job ${job.description || job.id} has no scheduledDate, including it`);
         return true;
       }).slice(0, 50); // Limit to 50 for performance
 
