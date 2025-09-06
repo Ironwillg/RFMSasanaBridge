@@ -83,11 +83,6 @@ export default function Configuration() {
     dryRun: false,
     maxJobs: 5
   });
-  const [testResults, setTestResults] = useState<{
-    connection?: { success: boolean; message: string };
-    jobs?: { success: boolean; jobCount?: number; jobs?: any[]; message: string };
-    dates?: { success: boolean; totalJobs?: number; summary?: any; jobsByDate?: any; message: string };
-  }>({});
   const [syncPreview, setSyncPreview] = useState<SyncPreview | null>(null);
 
   const { data: configurations } = useQuery({
@@ -201,81 +196,7 @@ export default function Configuration() {
     },
   });
 
-  const testConnectionMutation = useMutation({
-    mutationFn: api.testRfmsConnection,
-    onSuccess: (data: any) => {
-      setTestResults(prev => ({ ...prev, connection: { success: data.connected, message: data.message } }));
-      toast({
-        title: data.connected ? "Success" : "Error",
-        description: data.message,
-        variant: data.connected ? "default" : "destructive",
-      });
-    },
-    onError: (error: any) => {
-      const message = error.message || "Connection test failed";
-      setTestResults(prev => ({ ...prev, connection: { success: false, message } }));
-      toast({
-        title: "Error",
-        description: message,
-        variant: "destructive",
-      });
-    },
-  });
-
-  const testJobsMutation = useMutation({
-    mutationFn: api.testRfmsJobs,
-    onSuccess: (data: any) => {
-      setTestResults(prev => ({ 
-        ...prev, 
-        jobs: { 
-          success: true, 
-          jobCount: data.jobCount, 
-          jobs: data.jobs,
-          message: data.message 
-        } 
-      }));
-      toast({
-        title: "Success",
-        description: data.message,
-      });
-    },
-    onError: (error: any) => {
-      const message = error.message || "Failed to fetch jobs";
-      setTestResults(prev => ({ ...prev, jobs: { success: false, message } }));
-      toast({
-        title: "Error",
-        description: message,
-        variant: "destructive",
-      });
-    },
-  });
-
-  const testDatesMutation = useMutation({
-    mutationFn: (credentials: { apiKey: string, startDate?: string, endDate?: string }) => 
-      fetch('/api/rfms/test-dates', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...credentials, baseUrl: 'https://api.rfms.online' })
-      }).then(res => res.json()),
-    onSuccess: (data: any) => {
-      setTestResults(prev => ({ ...prev, dates: data }));
-      toast({
-        title: data.success ? "Success" : "Error",
-        description: data.success ? 
-          `Found ${data.totalJobs} jobs across ${data.summary?.uniqueDates || 0} dates` : 
-          "Failed to retrieve job dates",
-        variant: data.success ? "default" : "destructive",
-      });
-    },
-    onError: (error: any) => {
-      setTestResults(prev => ({ ...prev, dates: { success: false, message: error.message || "Test failed" } }));
-      toast({
-        title: "Error",
-        description: "Failed to test date retrieval",
-        variant: "destructive",
-      });
-    }
-  });
+  // Removed test mutations - functionality proven by working dashboard
 
   const handleRunSync = () => {
     const dateRange = syncDates.startDate && syncDates.endDate ? syncDates : undefined;
@@ -606,113 +527,10 @@ export default function Configuration() {
                 </div>
               </div>
 
-              <div className="bg-blue-50 border border-blue-200 rounded-md p-3">
-                <div className="text-sm font-medium text-blue-800">Next Steps for Production</div>
-                <div className="text-sm text-blue-700">
-                  <ol className="list-decimal list-inside space-y-1">
-                    <li>Contact RFMS support with your store ID: <code className="bg-blue-100 px-1 rounded">store-c11555eaecc94c08b486567f9c6f01ec</code></li>
-                    <li>Request API documentation and correct endpoints for pulling scheduled jobs</li>
-                    <li>Test the endpoints they provide using the buttons below</li>
-                    <li>Once working, proceed to test the full sync workflow</li>
-                  </ol>
-                </div>
-              </div>
             </div>
           </CardContent>
         </Card>
 
-        {/* RFMS Configuration */}
-        <Card>
-          <CardHeader>
-            <CardTitle>RFMS Schedule Pro API</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="flex items-center space-x-2 p-3 bg-green-50 border border-green-200 rounded-md">
-              <CheckCircle className="h-4 w-4 text-green-600" />
-              <span className="text-sm text-green-800">
-                RFMS credentials loaded from environment variables (Rfms_apikey, Rfms_store)
-              </span>
-            </div>
-            <div className="flex gap-2">
-              <Button 
-                variant="outline" 
-                onClick={() => testConnectionMutation.mutate({})}
-                disabled={testConnectionMutation.isPending}
-              >
-                {testConnectionMutation.isPending ? "Testing..." : "Test Connection"}
-              </Button>
-              <Button 
-                variant="outline" 
-                onClick={() => testJobsMutation.mutate({
-                  startDate: new Date().toISOString().split('T')[0],
-                  endDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
-                })}
-                disabled={testJobsMutation.isPending}
-              >
-                {testJobsMutation.isPending ? "Testing..." : "Test Pull Jobs"}
-              </Button>
-              <Button 
-                variant="outline" 
-                onClick={() => testDatesMutation.mutate({
-                  startDate: new Date().toISOString().split('T')[0],
-                  endDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
-                })}
-                disabled={testDatesMutation.isPending}
-              >
-                {testDatesMutation.isPending ? "Testing..." : "🗓️ Test Live Date Pulling"}
-              </Button>
-            </div>
-
-            {/* Test Results */}
-            {testResults.connection && (
-              <div className={`p-3 rounded-md ${testResults.connection.success ? 'bg-green-50 border border-green-200' : 'bg-red-50 border border-red-200'}`}>
-                <div className="text-sm font-medium">Connection Test Result:</div>
-                <div className="text-sm">{testResults.connection.message}</div>
-              </div>
-            )}
-
-            {testResults.jobs && (
-              <div className={`p-3 rounded-md ${testResults.jobs.success ? 'bg-green-50 border border-green-200' : 'bg-red-50 border border-red-200'}`}>
-                <div className="text-sm font-medium">Jobs Test Result:</div>
-                <div className="text-sm">{testResults.jobs.message}</div>
-                {testResults.jobs.success && testResults.jobs.jobs && testResults.jobs.jobs.length > 0 && (
-                  <div className="mt-2">
-                    <div className="text-sm font-medium">Sample Jobs ({testResults.jobs.jobCount} total):</div>
-                    <div className="mt-1 max-h-40 overflow-y-auto">
-                      {testResults.jobs.jobs.map((job, index) => (
-                        <div key={index} className="text-xs bg-white p-2 border rounded mt-1">
-                          <div><strong>ID:</strong> {job.id}</div>
-                          <div><strong>Type:</strong> {job.jobType}</div>
-                          <div><strong>Date:</strong> {job.scheduledDate}</div>
-                          <div><strong>Customer:</strong> {job.customerName}</div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {testResults.dates && (
-              <div className={`p-3 rounded-md ${testResults.dates.success ? 'bg-green-50 border border-green-200' : 'bg-red-50 border border-red-200'}`}>
-                <div className="text-sm font-medium">Live RFMS Date Test Result:</div>
-                <div className="text-sm">{testResults.dates.message}</div>
-                {testResults.dates.success && testResults.dates.summary && (
-                  <div className="mt-2">
-                    <div className="text-sm font-medium">Live Data Summary:</div>
-                    <div className="text-xs bg-white p-2 rounded mt-1">
-                      <div><strong>📅 Total Jobs Found:</strong> {testResults.dates.totalJobs}</div>
-                      <div><strong>📋 Unique Dates:</strong> {testResults.dates.summary.uniqueDates}</div>
-                      {testResults.dates.summary.dateList && (
-                        <div><strong>🗓️ Dates:</strong> {testResults.dates.summary.dateList.join(', ')}</div>
-                      )}
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
-          </CardContent>
-        </Card>
 
         {/* Asana Configuration - Environment-Based */}
         <Card>
