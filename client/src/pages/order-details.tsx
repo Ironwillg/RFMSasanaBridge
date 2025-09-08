@@ -484,6 +484,11 @@ export default function OrderDetails({ params }: OrderDetailsProps) {
                   {relatedOrdersData.searchAddress}
                 </Badge>
               )}
+              {relatedOrdersData?.scheduleProJobsCount > 0 && (
+                <Badge variant="default" className="text-xs bg-green-100 text-green-800">
+                  {relatedOrdersData.scheduleProJobsCount} scheduled job{relatedOrdersData.scheduleProJobsCount !== 1 ? 's' : ''}
+                </Badge>
+              )}
               {isLoadingRelatedOrders && (
                 <div className="text-xs text-gray-500 ml-2">Searching...</div>
               )}
@@ -496,7 +501,8 @@ export default function OrderDetails({ params }: OrderDetailsProps) {
               <div className="space-y-2">
                 {relatedOrdersData.relatedOrders.map((order: any) => (
                   <div key={order.documentNumber || order.databaseId} className="border rounded p-3 bg-gray-50 hover:bg-gray-100 transition-colors">
-                    <div className="flex items-start justify-between gap-3">
+                    {/* Order Header */}
+                    <div className="flex items-start justify-between gap-3 mb-2">
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2 mb-1">
                           <h4 className="font-medium text-sm text-gray-900 truncate">
@@ -508,6 +514,11 @@ export default function OrderDetails({ params }: OrderDetailsProps) {
                           {order.grandTotal && (
                             <Badge variant="secondary" className="text-xs">
                               ${order.grandTotal}
+                            </Badge>
+                          )}
+                          {order.scheduleProJobs?.length > 0 && (
+                            <Badge variant="default" className="text-xs bg-blue-100 text-blue-800">
+                              {order.scheduleProJobs.length} job{order.scheduleProJobs.length !== 1 ? 's' : ''}
                             </Badge>
                           )}
                         </div>
@@ -554,6 +565,92 @@ export default function OrderDetails({ params }: OrderDetailsProps) {
                         </Button>
                       </div>
                     </div>
+
+                    {/* Schedule Pro Jobs Subsection */}
+                    {order.scheduleProJobs && order.scheduleProJobs.length > 0 && (
+                      <div className="mt-3 pt-3 border-t border-gray-200 bg-white rounded p-2">
+                        <div className="flex items-center gap-2 mb-2">
+                          <Clock className="h-3 w-3 text-blue-600" />
+                          <span className="text-xs font-medium text-gray-700">Scheduled Jobs ({order.scheduleProJobs.length})</span>
+                        </div>
+                        <div className="space-y-2">
+                          {order.scheduleProJobs
+                            .sort((a: any, b: any) => {
+                              const dateA = new Date(a.scheduledDate || '1900-01-01');
+                              const dateB = new Date(b.scheduledDate || '1900-01-01');
+                              return dateB.getTime() - dateA.getTime(); // Most recent first
+                            })
+                            .map((job: any, jobIndex: number) => (
+                              <div key={job.id || jobIndex} className="flex items-start justify-between gap-2 p-2 bg-gray-50 rounded text-xs">
+                                <div className="min-w-0 flex-1">
+                                  <div className="flex items-center gap-2 mb-1">
+                                    <div className="flex items-center gap-1">
+                                      <Calendar className="h-3 w-3 text-blue-500" />
+                                      <span className="font-medium text-gray-900">
+                                        {job.scheduledDate ? 
+                                          new Date(job.scheduledDate).toLocaleDateString('en-US', { 
+                                            month: 'short', 
+                                            day: 'numeric',
+                                            year: 'numeric'
+                                          }) : 
+                                          'No date'
+                                        }
+                                      </span>
+                                    </div>
+                                    {job.status && (
+                                      <Badge 
+                                        variant={job.status?.toLowerCase() === 'completed' ? 'default' : 'secondary'} 
+                                        className="text-xs"
+                                      >
+                                        {job.status}
+                                      </Badge>
+                                    )}
+                                  </div>
+                                  <div className="text-gray-700 font-medium mb-1">
+                                    {job.jobType || job.description || 'Installation Job'}
+                                  </div>
+                                  <div className="flex items-center gap-3 text-gray-500">
+                                    {job.installer && (
+                                      <div className="flex items-center gap-1">
+                                        <Users className="h-3 w-3" />
+                                        <span>{job.installer}</span>
+                                      </div>
+                                    )}
+                                    {job.crewName && job.crewName !== job.installer && (
+                                      <div className="flex items-center gap-1">
+                                        <Users className="h-3 w-3" />
+                                        <span>{job.crewName}</span>
+                                      </div>
+                                    )}
+                                    {job.location && (
+                                      <div className="flex items-center gap-1">
+                                        <MapPin className="h-3 w-3" />
+                                        <span className="truncate">{job.location}</span>
+                                      </div>
+                                    )}
+                                  </div>
+                                </div>
+                                <Button 
+                                  size="sm" 
+                                  variant="ghost"
+                                  onClick={() => setLocation(`/order-details/${order.documentNumber || order.databaseId}`)}
+                                  className="text-xs px-1 py-1 h-5 text-blue-600 hover:bg-blue-50"
+                                >
+                                  <ExternalLink className="h-3 w-3" />
+                                </Button>
+                              </div>
+                            ))
+                          }
+                        </div>
+                      </div>
+                    )}
+
+                    {/* No Schedule Pro Jobs Message */}
+                    {(!order.scheduleProJobs || order.scheduleProJobs.length === 0) && (
+                      <div className="mt-3 pt-3 border-t border-gray-200">
+                        <div className="text-xs text-gray-500 italic">No scheduled jobs found</div>
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>
