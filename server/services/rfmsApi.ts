@@ -341,6 +341,97 @@ export class RFMSApiService {
     }
   }
 
+  async searchScheduleProJobsByOrderNumbers(orderNumbers: string[], address?: string): Promise<RFMSJob[]> {
+    try {
+      // Ensure we have a valid session
+      if (!this.sessionToken) {
+        await this.beginSession();
+      }
+
+      // Build search for jobs based on order numbers (INV_NUM field)
+      // We'll search for jobs that match the order numbers or address
+      const allJobs: RFMSJob[] = [];
+
+      // Primary strategy: Search by individual order numbers
+      for (const orderNumber of orderNumbers) {
+        try {
+          // Search for jobs with this specific order number in job description or INV_NUM
+          const requestBody = {
+            scheduledStartDate: this.formatDateForAPI(new Date(Date.now() - 180 * 24 * 60 * 60 * 1000)), // 6 months ago
+            scheduledEndDate: this.formatDateForAPI(new Date(Date.now() + 180 * 24 * 60 * 60 * 1000)), // 6 months ahead
+            recordStatus: "Both",
+            searchText: orderNumber // Search in job fields for order number
+          };
+
+          const response = await this.client.post('/v2/jobs/find', requestBody, {
+            auth: {
+              username: this.storeQueue,
+              password: this.sessionToken!
+            }
+          });
+
+          const jobs = this.transformJobs(response.data?.result || response.data);
+          
+          // Filter jobs that actually match this order number in description or other fields
+          const matchingJobs = jobs.filter(job => 
+            job.description?.includes(orderNumber) || 
+            job.jobType?.includes(orderNumber) ||
+            job.location?.includes(orderNumber)
+          );
+
+          allJobs.push(...matchingJobs);
+          
+        } catch (error) {
+          console.error(`Failed to search jobs for order ${orderNumber}:`, error);
+        }
+      }
+
+      // Secondary strategy: If address provided and no jobs found, search by address
+      if (allJobs.length === 0 && address) {
+        try {
+          const requestBody = {
+            scheduledStartDate: this.formatDateForAPI(new Date(Date.now() - 90 * 24 * 60 * 60 * 1000)), // 3 months ago
+            scheduledEndDate: this.formatDateForAPI(new Date(Date.now() + 90 * 24 * 60 * 60 * 1000)), // 3 months ahead
+            recordStatus: "Both",
+            searchText: address.trim() // Search by address
+          };
+
+          const response = await this.client.post('/v2/jobs/find', requestBody, {
+            auth: {
+              username: this.storeQueue,
+              password: this.sessionToken!
+            }
+          });
+
+          const addressJobs = this.transformJobs(response.data?.result || response.data);
+          allJobs.push(...addressJobs);
+          
+        } catch (error) {
+          console.error(`Failed to search jobs by address ${address}:`, error);
+        }
+      }
+
+      // Remove duplicates based on job ID
+      const uniqueJobs = Array.from(
+        new Map(allJobs.map(job => [job.id, job])).values()
+      );
+
+      // Sort by scheduled date (upcoming first, then past)
+      uniqueJobs.sort((a, b) => {
+        const dateA = new Date(a.scheduledDate || '1900-01-01');
+        const dateB = new Date(b.scheduledDate || '1900-01-01');
+        return dateB.getTime() - dateA.getTime(); // Most recent first
+      });
+
+      console.log(`Found ${uniqueJobs.length} Schedule Pro jobs for orders: ${orderNumbers.join(', ')}`);
+      return uniqueJobs;
+
+    } catch (error: any) {
+      console.error('Failed to search Schedule Pro jobs by order numbers:', error.message);
+      return []; // Return empty array instead of throwing to handle gracefully
+    }
+  }
+
   async getJobsCount(): Promise<number> {
     return await rfmsJobsService.getJobsCount();
   }

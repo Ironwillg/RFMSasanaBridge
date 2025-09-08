@@ -1,0 +1,112 @@
+Feature Refinement: Add Schedule Pro Jobs to “Related Orders” Section
+Objective
+
+Enhance the Related Orders section on the Order Details screen to also fetch and display scheduled jobs from RFMS Schedule Pro for each related order. Display these items in a format consistent with the Related Asana Tasks panel, with emphasis on the scheduled install date.
+
+Scope
+
+Applies to the existing Order Details → Related Orders panel.
+
+For each related RFMS order (based on the address match we already implemented), fetch Schedule Pro job(s) and display them inline with a dedicated sublist.
+
+Requirements
+
+Data Source
+
+Use RFMS API to query Schedule Pro jobs tied to each related order.
+
+Leverage the same auth/session model already used in the app.
+
+Suggested endpoints (adjust as needed per RFMS API docs):
+
+GET /v2/job/search (filter by INV_NUM / order number or by address fields)
+
+GET /v2/job/{id} for details
+
+Note: In our RFMS API flow, subsequent calls use the session token as the password in Basic Auth with the same username from session begin.
+
+Query Strategy
+
+For each related order:
+
+Primary join key: Order ID / INV_NUM if available.
+
+Fallback: Address match (street, city, state, postal). Normalize whitespace/case; ignore punctuation.
+
+Return only active / scheduled jobs (exclude canceled/completed unless API requires explicit flags).
+
+Displayed Fields (per job)
+
+Scheduled Install Date (required; primary surface)
+
+Crew / Provider (if available)
+
+Job Type / Phase (e.g., install, service, punch)
+
+Status (e.g., Scheduled, Completed, Canceled)
+
+RFMS Order # (link to our internal Order Details route)
+
+Optional: time window, store/location, notes (truncate to 1–2 lines)
+
+UI/UX
+
+In the Related Orders panel, nest a “Scheduled Jobs (Schedule Pro)” sub-section beneath each related order card.
+
+Visual parity with Related Asana Tasks:
+
+Compact list items
+
+Left: icon; Middle: title/status; Right: Scheduled Install Date
+
+Sort jobs by Scheduled Install Date (ascending).
+
+If no Schedule Pro jobs: show “No scheduled jobs found.”
+
+Interactions
+
+Click on a job row → navigate to our Order Details screen for that order (reuse existing route), optionally deep-link to the Schedule Pro sub-tab if present.
+
+If multiple orders share one job, ensure navigation remains consistent with our single-order view.
+
+Performance
+
+Batch or debounce API calls to avoid N+1 issues:
+
+Option A: after fetching related orders, fire a batched job search for all INV_NUMs in one request if supported.
+
+Option B: parallelize with a capped concurrency (e.g., 5 at a time).
+
+Cache results per order for the session to minimize repeated calls when toggling views.
+
+Error & Empty States
+
+API error: inline warning in the sub-section (non-blocking to the rest of the page) with a “Retry” action.
+
+No results: “No scheduled jobs found.”
+
+Partial data (missing crew/time): still render date and available fields.
+
+Validation & Edge Cases
+
+Handle multiple scheduled dates for the same order (show all upcoming; collapse past dates behind a “Show past” toggle).
+
+Respect user permissions if the API returns restricted records—hide or obfuscate fields accordingly.
+
+Ensure timezone handling aligns with app standards (display in user’s local TZ).
+
+Acceptance Criteria
+
+For an order with related orders at the same address, the Related Orders panel shows a “Scheduled Jobs (Schedule Pro)” sublist under each related order.
+
+Each job item displays at least the Scheduled Install Date and links back to our Order Details route for that order.
+
+Sorting by date works; empty and error states render as specified.
+
+Network calls are efficient (no visible UI jank; no excessive requests).
+
+Visual style matches the Related Asana Tasks component.
+
+API Reference
+
+RFMS API Docs: https://api2docs.rfms.online/#8d5193e8-08ae-42f7-b6dd-201464ca914f
