@@ -566,66 +566,56 @@ export default function OrderDetails({ params }: OrderDetailsProps) {
                       </div>
                     </div>
 
-                    {/* Schedule Pro Jobs Subsection */}
+                    {/* Schedule Pro Jobs */}
                     {order.scheduleProJobs && order.scheduleProJobs.length > 0 && (
-                      <div className="mt-3 pt-3 border-t border-gray-200 bg-white rounded p-2">
-                        <div className="flex items-center gap-2 mb-2">
-                          <Clock className="h-3 w-3 text-blue-600" />
-                          <span className="text-xs font-medium text-gray-700">Scheduled Jobs ({order.scheduleProJobs.length})</span>
-                        </div>
-                        <div className="space-y-2">
-                          {order.scheduleProJobs
-                            .sort((a: any, b: any) => {
-                              const dateA = new Date(a.scheduledStart || '1900-01-01');
-                              const dateB = new Date(b.scheduledStart || '1900-01-01');
-                              return dateB.getTime() - dateA.getTime(); // Most recent first
-                            })
-                            .map((job: any, jobIndex: number) => (
-                              <div key={job.id || jobIndex} className="flex items-start justify-between gap-2 p-2 bg-gray-50 rounded text-xs">
-                                <div className="min-w-0 flex-1">
-                                  <div className="flex items-center gap-2 mb-1">
-                                    <div className="flex items-center gap-1">
-                                      <Calendar className="h-3 w-3 text-blue-500" />
-                                      <span className="font-medium text-gray-900">
-                                        {job.scheduledStart ? 
-                                          new Date(
-                                            job.scheduledStart.length === 8 ? 
-                                              `${job.scheduledStart.slice(0,4)}-${job.scheduledStart.slice(4,6)}-${job.scheduledStart.slice(6,8)}` : 
-                                              job.scheduledStart
-                                          ).toLocaleDateString('en-US', { 
-                                            month: 'short', 
-                                            day: 'numeric',
-                                            year: 'numeric'
-                                          }) : 
-                                          'No date'
-                                        }
-                                      </span>
-                                    </div>
-                                  </div>
-                                  <div className="text-gray-700 font-medium mb-1">
-                                    {job.jobName || 'Installation Job'}
-                                  </div>
-                                  <div className="flex items-center gap-3 text-gray-500">
-                                    {job.crewName && (
-                                      <div className="flex items-center gap-1">
-                                        <Users className="h-3 w-3" />
-                                        <span>{job.crewName}</span>
-                                      </div>
-                                    )}
-                                  </div>
+                      <div className="mt-3 pt-3 border-t border-gray-200 space-y-2">
+                        {order.scheduleProJobs
+                          .sort((a: any, b: any) => {
+                            const dateA = new Date(a.scheduledStart || '1900-01-01');
+                            const dateB = new Date(b.scheduledStart || '1900-01-01');
+                            return dateB.getTime() - dateA.getTime(); // Most recent first
+                          })
+                          .map((job: any, jobIndex: number) => (
+                            <div key={job.id || jobIndex} className="flex items-center justify-between gap-3 p-2 bg-blue-50 rounded text-xs">
+                              <div className="flex items-center gap-3">
+                                <div className="flex items-center gap-1">
+                                  <Calendar className="h-3 w-3 text-blue-600" />
+                                  <span className="font-medium text-gray-900">
+                                    {job.scheduledStart ? 
+                                      new Date(
+                                        job.scheduledStart.length === 8 ? 
+                                          `${job.scheduledStart.slice(0,4)}-${job.scheduledStart.slice(4,6)}-${job.scheduledStart.slice(6,8)}` : 
+                                          job.scheduledStart
+                                      ).toLocaleDateString('en-US', { 
+                                        month: 'short', 
+                                        day: 'numeric',
+                                        year: 'numeric'
+                                      }) : 
+                                      'No date'
+                                    }
+                                  </span>
                                 </div>
-                                <Button 
-                                  size="sm" 
-                                  variant="ghost"
-                                  onClick={() => setLocation(`/order-details/${order.documentNumber || order.databaseId}`)}
-                                  className="text-xs px-1 py-1 h-5 text-blue-600 hover:bg-blue-50"
-                                >
-                                  <ExternalLink className="h-3 w-3" />
-                                </Button>
+                                <span className="text-gray-700 font-medium">
+                                  {job.jobName || 'Installation Job'}
+                                </span>
+                                {job.crewName && (
+                                  <div className="flex items-center gap-1 text-gray-600">
+                                    <Users className="h-3 w-3" />
+                                    <span>{job.crewName}</span>
+                                  </div>
+                                )}
                               </div>
-                            ))
-                          }
-                        </div>
+                              <Button 
+                                size="sm" 
+                                variant="ghost"
+                                onClick={() => setLocation(`/order-details/${order.documentNumber || order.databaseId}`)}
+                                className="text-xs px-1 py-1 h-5 text-blue-600 hover:bg-blue-100"
+                              >
+                                <ExternalLink className="h-3 w-3" />
+                              </Button>
+                            </div>
+                          ))
+                        }
                       </div>
                     )}
 
