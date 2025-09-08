@@ -64,6 +64,17 @@ export default function OrderDetails({ params }: OrderDetailsProps) {
     enabled: !!orderDetail?.address,
   });
 
+  // Fetch related RFMS orders at the same address
+  const { data: relatedOrdersData, isLoading: isLoadingRelatedOrders } = useQuery({
+    queryKey: ['/api/rfms/related-orders', orderId],
+    queryFn: () => {
+      return fetch(`/api/rfms/related-orders/${orderId}`)
+        .then(res => res.json())
+        .catch(() => ({ success: false, relatedOrders: [], error: 'Failed to fetch related orders' }));
+    },
+    enabled: !!orderId,
+  });
+
   if (isLoading) {
     return (
       <div className="container mx-auto py-6">
@@ -457,6 +468,102 @@ export default function OrderDetails({ params }: OrderDetailsProps) {
             ) : (
               <div className="text-sm text-gray-500 py-4">
                 No Asana tasks found for address: {orderDetail?.address}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Related RFMS Orders Section - Full Width */}
+        <Card className="mt-3 w-full">
+          <CardHeader className="pb-2">
+            <CardTitle className="flex items-center gap-2 text-sm">
+              <FileText className="h-4 w-4" />
+              Related Orders
+              {relatedOrdersData?.searchAddress && (
+                <Badge variant="outline" className="text-xs">
+                  {relatedOrdersData.searchAddress}
+                </Badge>
+              )}
+              {isLoadingRelatedOrders && (
+                <div className="text-xs text-gray-500 ml-2">Searching...</div>
+              )}
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="pt-0">
+            {isLoadingRelatedOrders ? (
+              <div className="text-sm text-gray-500 py-4">Loading related orders...</div>
+            ) : relatedOrdersData?.success && relatedOrdersData.relatedOrders?.length > 0 ? (
+              <div className="space-y-2">
+                {relatedOrdersData.relatedOrders.map((order: any) => (
+                  <div key={order.documentNumber || order.databaseId} className="border rounded p-3 bg-gray-50 hover:bg-gray-100 transition-colors">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2 mb-1">
+                          <h4 className="font-medium text-sm text-gray-900 truncate">
+                            {order.documentNumber || `Order ${order.databaseId}`}
+                          </h4>
+                          <Badge variant="outline" className="text-xs">
+                            {order.status}
+                          </Badge>
+                          {order.grandTotal && (
+                            <Badge variant="secondary" className="text-xs">
+                              ${order.grandTotal}
+                            </Badge>
+                          )}
+                        </div>
+                        {order.description && (
+                          <p className="text-xs text-gray-600 line-clamp-2">{order.description}</p>
+                        )}
+                        <div className="flex items-center gap-4 mt-2 text-xs text-gray-500">
+                          {order.customerFirst && order.customerLast && (
+                            <div className="flex items-center gap-1">
+                              <User className="h-3 w-3" />
+                              {order.customerFirst} {order.customerLast}
+                            </div>
+                          )}
+                          {order.createdDate && (
+                            <div className="flex items-center gap-1">
+                              <Calendar className="h-3 w-3" />
+                              {new Date(order.createdDate).toLocaleDateString()}
+                            </div>
+                          )}
+                          {order.salesperson1 && (
+                            <div className="flex items-center gap-1">
+                              <Users className="h-3 w-3" />
+                              {order.salesperson1}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                      <div className="flex gap-1">
+                        <Button 
+                          size="sm" 
+                          variant="outline"
+                          onClick={() => setLocation(`/order-details/${order.documentNumber || order.databaseId}`)}
+                          className="text-xs px-2 py-1 h-6"
+                        >
+                          View
+                        </Button>
+                        <Button 
+                          size="sm" 
+                          variant="outline"
+                          onClick={() => window.open(`https://app.rfms.online/#/rfmsorder/${order.documentNumber || order.databaseId}/order?isquote=false`, '_blank')}
+                          className="text-xs px-2 py-1 h-6"
+                        >
+                          <ExternalLink className="h-3 w-3" />
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : relatedOrdersData?.error ? (
+              <div className="text-sm text-amber-600 py-4 bg-amber-50 rounded border border-amber-200 px-3">
+                <span className="font-medium">Search failed:</span> {relatedOrdersData.error}
+              </div>
+            ) : (
+              <div className="text-sm text-gray-500 py-4">
+                No related orders found at this address.
               </div>
             )}
           </CardContent>
