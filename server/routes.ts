@@ -642,39 +642,39 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       console.log(`Found ${filteredOrders.length} related orders for ${orderId} at address: ${searchAddress}`);
 
-      // Enhance orders with Schedule Pro jobs
+      // Enhance orders with Schedule Pro jobs using existing job data
       const orderNumbers = filteredOrders
         .map((order: any) => order.documentNumber)
         .filter((num: string) => num); // Remove any undefined/null order numbers
 
-      console.log(`Searching for Schedule Pro jobs for orders: ${orderNumbers.join(', ')}`);
+      console.log(`Looking for Schedule Pro jobs for orders: ${orderNumbers.join(', ')}`);
 
-      // Fetch Schedule Pro jobs for all related orders (batch request)
+      // Get Schedule Pro jobs from existing job data (much faster than API calls)
       let scheduleProJobs: any[] = [];
       try {
         if (orderNumbers.length > 0) {
-          scheduleProJobs = await rfmsApi.searchScheduleProJobsByOrderNumbers(orderNumbers, searchAddress);
-          console.log(`Found ${scheduleProJobs.length} Schedule Pro jobs for related orders`);
+          // Use existing job data from rfmsJobsService instead of making new API calls
+          scheduleProJobs = allJobs.filter((job: any) => 
+            orderNumbers.includes(job.documentNumber) && 
+            job.scheduledDate // Only include jobs that have a scheduled date
+          );
+          console.log(`Found ${scheduleProJobs.length} Schedule Pro jobs in existing data for related orders`);
         }
       } catch (error) {
-        console.error('Failed to fetch Schedule Pro jobs:', error);
+        console.error('Failed to fetch Schedule Pro jobs from existing data:', error);
         // Continue without Schedule Pro jobs rather than failing the whole request
       }
 
       // Group Schedule Pro jobs by order number for easy lookup
       const jobsByOrderNumber: Record<string, any[]> = {};
       scheduleProJobs.forEach(job => {
-        orderNumbers.forEach(orderNum => {
-          // Match jobs to orders by checking if order number appears in job details
-          if (job.description?.includes(orderNum) || 
-              job.jobType?.includes(orderNum) || 
-              job.location?.includes(orderNum)) {
-            if (!jobsByOrderNumber[orderNum]) {
-              jobsByOrderNumber[orderNum] = [];
-            }
-            jobsByOrderNumber[orderNum].push(job);
+        const orderNum = job.documentNumber;
+        if (orderNum && orderNumbers.includes(orderNum)) {
+          if (!jobsByOrderNumber[orderNum]) {
+            jobsByOrderNumber[orderNum] = [];
           }
-        });
+          jobsByOrderNumber[orderNum].push(job);
+        }
       });
 
       // Enhance each order with its Schedule Pro jobs
