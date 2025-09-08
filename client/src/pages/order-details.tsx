@@ -601,14 +601,6 @@ export default function OrderDetails({ params }: OrderDetailsProps) {
                                         }
                                       </span>
                                     </div>
-                                    {job.jobStatus && (
-                                      <Badge 
-                                        variant={job.jobStatus?.toLowerCase() === 'completed' ? 'default' : 'secondary'} 
-                                        className="text-xs"
-                                      >
-                                        {job.jobStatus}
-                                      </Badge>
-                                    )}
                                   </div>
                                   <div className="text-gray-700 font-medium mb-1">
                                     {job.jobName || 'Installation Job'}
@@ -618,18 +610,6 @@ export default function OrderDetails({ params }: OrderDetailsProps) {
                                       <div className="flex items-center gap-1">
                                         <Users className="h-3 w-3" />
                                         <span>{job.crewName}</span>
-                                      </div>
-                                    )}
-                                    {job.address && (
-                                      <div className="flex items-center gap-1">
-                                        <MapPin className="h-3 w-3" />
-                                        <span className="truncate">{job.address}</span>
-                                      </div>
-                                    )}
-                                    {job.startTime && job.endTime && (
-                                      <div className="flex items-center gap-1">
-                                        <Clock className="h-3 w-3" />
-                                        <span>{job.startTime?.slice(0,5)} - {job.endTime?.slice(0,5)}</span>
                                       </div>
                                     )}
                                   </div>
