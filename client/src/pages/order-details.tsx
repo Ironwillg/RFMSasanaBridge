@@ -500,51 +500,32 @@ export default function OrderDetails({ params }: OrderDetailsProps) {
             ) : relatedOrdersData?.success && relatedOrdersData.relatedOrders?.length > 0 ? (
               <div className="space-y-2">
                 {relatedOrdersData.relatedOrders.map((order: any) => (
-                  <div key={order.documentNumber || order.databaseId} className="border rounded p-3 bg-gray-50 hover:bg-gray-100 transition-colors">
-                    {/* Order Header */}
-                    <div className="flex items-start justify-between gap-3 mb-2">
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2 mb-1">
-                          <h4 className="font-medium text-sm text-gray-900 truncate">
-                            {order.documentNumber || `Order ${order.databaseId}`}
-                          </h4>
-                          <Badge variant="outline" className="text-xs">
-                            {order.status}
+                  <div key={order.documentNumber || order.databaseId} className="border rounded p-2 bg-gray-50 space-y-1">
+                    {/* Order Info */}
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0 flex-1">
+                        <h4 className="font-medium text-sm text-gray-900 truncate">
+                          {order.documentNumber || `Order ${order.databaseId}`}
+                        </h4>
+                        <Badge variant="outline" className="text-xs">
+                          {order.status}
+                        </Badge>
+                        {order.grandTotal && (
+                          <Badge variant="secondary" className="text-xs">
+                            ${order.grandTotal}
                           </Badge>
-                          {order.grandTotal && (
-                            <Badge variant="secondary" className="text-xs">
-                              ${order.grandTotal}
-                            </Badge>
-                          )}
-                          {order.scheduleProJobs?.length > 0 && (
-                            <Badge variant="default" className="text-xs bg-blue-100 text-blue-800">
-                              {order.scheduleProJobs.length} job{order.scheduleProJobs.length !== 1 ? 's' : ''}
-                            </Badge>
-                          )}
-                        </div>
-                        {order.description && (
-                          <p className="text-xs text-gray-600 line-clamp-2">{order.description}</p>
                         )}
-                        <div className="flex items-center gap-4 mt-2 text-xs text-gray-500">
-                          {order.customerFirst && order.customerLast && (
-                            <div className="flex items-center gap-1">
-                              <User className="h-3 w-3" />
-                              {order.customerFirst} {order.customerLast}
-                            </div>
-                          )}
-                          {order.createdDate && (
-                            <div className="flex items-center gap-1">
-                              <Calendar className="h-3 w-3" />
-                              {new Date(order.createdDate).toLocaleDateString()}
-                            </div>
-                          )}
-                          {order.salesperson1 && (
-                            <div className="flex items-center gap-1">
-                              <Users className="h-3 w-3" />
-                              {order.salesperson1}
-                            </div>
-                          )}
-                        </div>
+                        {order.scheduleProJobs?.length > 0 && (
+                          <Badge variant="default" className="text-xs bg-blue-100 text-blue-800">
+                            {order.scheduleProJobs.length} job{order.scheduleProJobs.length !== 1 ? 's' : ''}
+                          </Badge>
+                        )}
+                        {order.salesperson1 && (
+                          <div className="flex items-center gap-1 text-xs text-gray-500">
+                            <Users className="h-3 w-3" />
+                            {order.salesperson1}
+                          </div>
+                        )}
                       </div>
                       <div className="flex gap-1">
                         <Button 
@@ -566,64 +547,54 @@ export default function OrderDetails({ params }: OrderDetailsProps) {
                       </div>
                     </div>
 
-                    {/* Schedule Pro Jobs */}
-                    {order.scheduleProJobs && order.scheduleProJobs.length > 0 && (
-                      <div className="mt-3 pt-3 border-t border-gray-200 space-y-2">
-                        {order.scheduleProJobs
-                          .sort((a: any, b: any) => {
-                            const dateA = new Date(a.scheduledStart || '1900-01-01');
-                            const dateB = new Date(b.scheduledStart || '1900-01-01');
-                            return dateB.getTime() - dateA.getTime(); // Most recent first
-                          })
-                          .map((job: any, jobIndex: number) => (
-                            <div key={job.id || jobIndex} className="flex items-center justify-between gap-3 p-2 bg-blue-50 rounded text-xs">
-                              <div className="flex items-center gap-3">
-                                <div className="flex items-center gap-1">
-                                  <Calendar className="h-3 w-3 text-blue-600" />
-                                  <span className="font-medium text-gray-900">
-                                    {job.scheduledStart ? 
-                                      new Date(
-                                        job.scheduledStart.length === 8 ? 
-                                          `${job.scheduledStart.slice(0,4)}-${job.scheduledStart.slice(4,6)}-${job.scheduledStart.slice(6,8)}` : 
-                                          job.scheduledStart
-                                      ).toLocaleDateString('en-US', { 
-                                        month: 'short', 
-                                        day: 'numeric',
-                                        year: 'numeric'
-                                      }) : 
-                                      'No date'
-                                    }
-                                  </span>
+                    {/* Schedule Pro Jobs (if any) */}
+                    {order.scheduleProJobs && order.scheduleProJobs.length > 0 ? (
+                      order.scheduleProJobs
+                        .sort((a: any, b: any) => {
+                          const dateA = new Date(a.scheduledStart || '1900-01-01');
+                          const dateB = new Date(b.scheduledStart || '1900-01-01');
+                          return dateB.getTime() - dateA.getTime();
+                        })
+                        .map((job: any, jobIndex: number) => (
+                          <div key={job.id || jobIndex} className="flex items-center justify-between gap-2 pl-4 py-1 bg-blue-50 rounded text-xs">
+                            <div className="flex items-center gap-2">
+                              <Calendar className="h-3 w-3 text-blue-600" />
+                              <span className="font-medium text-gray-900">
+                                {job.scheduledStart ? 
+                                  new Date(
+                                    job.scheduledStart.length === 8 ? 
+                                      `${job.scheduledStart.slice(0,4)}-${job.scheduledStart.slice(4,6)}-${job.scheduledStart.slice(6,8)}` : 
+                                      job.scheduledStart
+                                  ).toLocaleDateString('en-US', { 
+                                    month: 'short', 
+                                    day: 'numeric',
+                                    year: 'numeric'
+                                  }) : 
+                                  'No date'
+                                }
+                              </span>
+                              <span className="text-gray-700 font-medium">
+                                {job.jobName || 'Installation Job'}
+                              </span>
+                              {job.crewName && (
+                                <div className="flex items-center gap-1 text-gray-600">
+                                  <Users className="h-3 w-3" />
+                                  <span>{job.crewName}</span>
                                 </div>
-                                <span className="text-gray-700 font-medium">
-                                  {job.jobName || 'Installation Job'}
-                                </span>
-                                {job.crewName && (
-                                  <div className="flex items-center gap-1 text-gray-600">
-                                    <Users className="h-3 w-3" />
-                                    <span>{job.crewName}</span>
-                                  </div>
-                                )}
-                              </div>
-                              <Button 
-                                size="sm" 
-                                variant="ghost"
-                                onClick={() => setLocation(`/order-details/${order.documentNumber || order.databaseId}`)}
-                                className="text-xs px-1 py-1 h-5 text-blue-600 hover:bg-blue-100"
-                              >
-                                <ExternalLink className="h-3 w-3" />
-                              </Button>
+                              )}
                             </div>
-                          ))
-                        }
-                      </div>
-                    )}
-
-                    {/* No Schedule Pro Jobs Message */}
-                    {(!order.scheduleProJobs || order.scheduleProJobs.length === 0) && (
-                      <div className="mt-3 pt-3 border-t border-gray-200">
-                        <div className="text-xs text-gray-500 italic">No scheduled jobs found</div>
-                      </div>
+                            <Button 
+                              size="sm" 
+                              variant="ghost"
+                              onClick={() => setLocation(`/order-details/${order.documentNumber || order.databaseId}`)}
+                              className="text-xs px-1 py-1 h-4 text-blue-600 hover:bg-blue-100"
+                            >
+                              <ExternalLink className="h-3 w-3" />
+                            </Button>
+                          </div>
+                        ))
+                    ) : (
+                      <div className="text-xs text-gray-500 italic pl-4">No scheduled jobs found</div>
                     )}
                   </div>
                 ))}
