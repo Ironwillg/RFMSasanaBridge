@@ -303,6 +303,44 @@ export class RFMSApiService {
     return freshJobs;
   }
 
+  async searchOrdersByAddress(address: string, storeNumbers: number[]): Promise<any[]> {
+    try {
+      // Ensure we have a valid session
+      if (!this.sessionToken) {
+        await this.beginSession();
+      }
+
+      // Build the request body for advanced order search
+      const requestBody = {
+        searchText: address.trim(), // Search in address, customer name, phone, PO, job number
+        stores: storeNumbers, // Required parameter - array of store numbers
+        orderSearchType: "Order" // Focus on orders, not quotes or claims
+      };
+
+      console.log('RFMS Order Search Request:', requestBody);
+
+      // Use the advanced search endpoint
+      const response = await this.client.post('/v2/order/find/advanced', requestBody, {
+        auth: {
+          username: this.storeQueue,
+          password: this.sessionToken!
+        }
+      });
+      
+      console.log('RFMS Order Search Response:', response.data);
+      
+      // Return the order results (detail section contains full order info)
+      const result = response.data?.result || response.data;
+      const orders = result?.detail || result || [];
+      
+      console.log(`Found ${orders.length} orders matching address: ${address}`);
+      return orders;
+    } catch (error: any) {
+      console.error('Failed to search RFMS orders by address:', error.message);
+      return []; // Return empty array instead of throwing to handle gracefully
+    }
+  }
+
   async getJobsCount(): Promise<number> {
     return await rfmsJobsService.getJobsCount();
   }
