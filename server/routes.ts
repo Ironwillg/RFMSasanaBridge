@@ -587,6 +587,79 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Related Orders endpoint - search for orders at the same address
+  app.get("/api/rfms/related-orders/:orderId", async (req, res) => {
+    try {
+      const orderId = req.params.orderId;
+      
+      // First, get the order details to extract address and store information
+      const { rfmsJobsService } = await import("./services/rfmsJobsService");
+      const allJobs = await rfmsJobsService.getAllJobs();
+      const currentOrder = allJobs.find((job: any) => 
+        job.documentNumber === orderId || job.jobId?.toString() === orderId
+      );
+
+      if (!currentOrder) {
+        return res.status(404).json({ 
+          success: false, 
+          error: 'Current order not found',
+          relatedOrders: []
+        });
+      }
+
+      // Extract address and store information
+      const searchAddress = currentOrder.address;
+      const storeNumber = currentOrder.storeNumber;
+      
+      if (!searchAddress) {
+        return res.json({ 
+          success: true, 
+          relatedOrders: [], 
+          message: 'No address available for search'
+        });
+      }
+
+      // Get RFMS credentials
+      const rfmsCredentials = await getRfmsCredentials();
+      
+      // Import and initialize RFMS API service
+      const { RFMSApiService } = await import("./services/rfmsApi");
+      const rfmsApi = new RFMSApiService(
+        rfmsCredentials.apiKey,
+        rfmsCredentials.storeQueue,
+        rfmsCredentials.baseUrl
+      );
+
+      // Search for related orders by address
+      // Use store number from current order, fallback to store 32 if not available
+      const storeNumbers = storeNumber ? [storeNumber] : [32];
+      const relatedOrders = await rfmsApi.searchOrdersByAddress(searchAddress, storeNumbers);
+      
+      // Filter out the current order from results
+      const filteredOrders = relatedOrders.filter((order: any) => 
+        order.documentNumber !== orderId && order.databaseId?.toString() !== orderId
+      );
+
+      console.log(`Found ${filteredOrders.length} related orders for ${orderId} at address: ${searchAddress}`);
+
+      res.json({
+        success: true,
+        relatedOrders: filteredOrders,
+        searchAddress: searchAddress,
+        currentOrderId: orderId,
+        totalFound: filteredOrders.length
+      });
+
+    } catch (error) {
+      console.error("Related orders search error:", error);
+      res.status(500).json({ 
+        success: false,
+        error: error instanceof Error ? error.message : "Failed to search related orders",
+        relatedOrders: []
+      });
+    }
+  });
+
   // Helper function to get RFMS credentials - prioritize Replit environment variables
   const getRfmsCredentials = async () => {
     // First, try to use Replit environment variables
