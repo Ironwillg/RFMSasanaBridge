@@ -653,12 +653,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
       let scheduleProJobs: any[] = [];
       try {
         if (orderNumbers.length > 0) {
-          // Use existing job data from rfmsJobsService instead of making new API calls
-          scheduleProJobs = allJobs.filter((job: any) => 
-            orderNumbers.includes(job.documentNumber) && 
-            job.scheduledDate // Only include jobs that have a scheduled date
-          );
+          // Debug: Log all jobs to see structure
+          console.log(`All jobs count: ${allJobs.length}`);
+          console.log('Sample job structure:', allJobs[0] ? JSON.stringify(allJobs[0], null, 2) : 'No jobs');
+          
+          // Look for jobs that match order numbers or contain them in jobName
+          scheduleProJobs = allJobs.filter((job: any) => {
+            const hasOrderNumber = orderNumbers.includes(job.documentNumber);
+            const containsOrderNumber = orderNumbers.some(orderNum => 
+              job.jobName?.includes(orderNum) || job.documentNumber?.includes(orderNum)
+            );
+            const hasSchedule = job.scheduledStart || job.scheduledDate; // Check both possible fields
+            
+            return (hasOrderNumber || containsOrderNumber) && hasSchedule;
+          });
+          
           console.log(`Found ${scheduleProJobs.length} Schedule Pro jobs in existing data for related orders`);
+          if (scheduleProJobs.length > 0) {
+            console.log('Sample schedule pro job:', JSON.stringify(scheduleProJobs[0], null, 2));
+          }
         }
       } catch (error) {
         console.error('Failed to fetch Schedule Pro jobs from existing data:', error);
