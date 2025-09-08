@@ -642,59 +642,38 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       console.log(`Found ${filteredOrders.length} related orders for ${orderId} at address: ${searchAddress}`);
 
-      // Enhance orders with Schedule Pro jobs using existing job data
+      // Enhance orders with Schedule Pro jobs using direct API calls
       const orderNumbers = filteredOrders
         .map((order: any) => order.documentNumber)
         .filter((num: string) => num); // Remove any undefined/null order numbers
 
-      console.log(`Looking for Schedule Pro jobs for orders: ${orderNumbers.join(', ')}`);
+      console.log(`Getting Schedule Pro jobs for orders: ${orderNumbers.join(', ')}`);
 
-      // Get Schedule Pro jobs from existing job data (much faster than API calls)
-      let scheduleProJobs: any[] = [];
-      try {
-        if (orderNumbers.length > 0) {
-          // Debug: Log all jobs to see structure
-          console.log(`All jobs count: ${allJobs.length}`);
-          console.log('Sample job structure:', allJobs[0] ? JSON.stringify(allJobs[0], null, 2) : 'No jobs');
-          
-          // Look for jobs that match order numbers or contain them in jobName
-          scheduleProJobs = allJobs.filter((job: any) => {
-            const hasOrderNumber = orderNumbers.includes(job.documentNumber);
-            const containsOrderNumber = orderNumbers.some(orderNum => 
-              job.jobName?.includes(orderNum) || job.documentNumber?.includes(orderNum)
-            );
-            const hasSchedule = job.scheduledStart || job.scheduledDate; // Check both possible fields
-            
-            return (hasOrderNumber || containsOrderNumber) && hasSchedule;
-          });
-          
-          console.log(`Found ${scheduleProJobs.length} Schedule Pro jobs in existing data for related orders`);
-          if (scheduleProJobs.length > 0) {
-            console.log('Sample schedule pro job:', JSON.stringify(scheduleProJobs[0], null, 2));
+      // Get Schedule Pro jobs for each order using dedicated API endpoint
+      const enhancedOrders = await Promise.all(
+        filteredOrders.map(async (order: any) => {
+          try {
+            const scheduleProJobs = await rfmsApi.getScheduledJobsForOrder(order.documentNumber);
+            return {
+              ...order,
+              scheduleProJobs: scheduleProJobs || []
+            };
+          } catch (error) {
+            console.error(`Failed to get scheduled jobs for order ${order.documentNumber}:`, error);
+            return {
+              ...order,
+              scheduleProJobs: []
+            };
           }
-        }
-      } catch (error) {
-        console.error('Failed to fetch Schedule Pro jobs from existing data:', error);
-        // Continue without Schedule Pro jobs rather than failing the whole request
-      }
+        })
+      );
 
-      // Group Schedule Pro jobs by order number for easy lookup
-      const jobsByOrderNumber: Record<string, any[]> = {};
-      scheduleProJobs.forEach(job => {
-        const orderNum = job.documentNumber;
-        if (orderNum && orderNumbers.includes(orderNum)) {
-          if (!jobsByOrderNumber[orderNum]) {
-            jobsByOrderNumber[orderNum] = [];
-          }
-          jobsByOrderNumber[orderNum].push(job);
-        }
-      });
+      // Count total scheduled jobs
+      const totalScheduleProJobs = enhancedOrders.reduce((total, order) => 
+        total + (order.scheduleProJobs?.length || 0), 0
+      );
 
-      // Enhance each order with its Schedule Pro jobs
-      const enhancedOrders = filteredOrders.map((order: any) => ({
-        ...order,
-        scheduleProJobs: jobsByOrderNumber[order.documentNumber] || []
-      }));
+      console.log(`Found ${totalScheduleProJobs} total Schedule Pro jobs across all related orders`);
 
       res.json({
         success: true,
@@ -702,7 +681,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         searchAddress: searchAddress,
         currentOrderId: orderId,
         totalFound: enhancedOrders.length,
-        scheduleProJobsCount: scheduleProJobs.length
+        scheduleProJobsCount: totalScheduleProJobs
       });
 
     } catch (error) {

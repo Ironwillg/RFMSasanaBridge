@@ -576,8 +576,8 @@ export default function OrderDetails({ params }: OrderDetailsProps) {
                         <div className="space-y-2">
                           {order.scheduleProJobs
                             .sort((a: any, b: any) => {
-                              const dateA = new Date(a.scheduledDate || '1900-01-01');
-                              const dateB = new Date(b.scheduledDate || '1900-01-01');
+                              const dateA = new Date(a.scheduledStart || '1900-01-01');
+                              const dateB = new Date(b.scheduledStart || '1900-01-01');
                               return dateB.getTime() - dateA.getTime(); // Most recent first
                             })
                             .map((job: any, jobIndex: number) => (
@@ -587,8 +587,12 @@ export default function OrderDetails({ params }: OrderDetailsProps) {
                                     <div className="flex items-center gap-1">
                                       <Calendar className="h-3 w-3 text-blue-500" />
                                       <span className="font-medium text-gray-900">
-                                        {job.scheduledDate ? 
-                                          new Date(job.scheduledDate).toLocaleDateString('en-US', { 
+                                        {job.scheduledStart ? 
+                                          new Date(
+                                            job.scheduledStart.length === 8 ? 
+                                              `${job.scheduledStart.slice(0,4)}-${job.scheduledStart.slice(4,6)}-${job.scheduledStart.slice(6,8)}` : 
+                                              job.scheduledStart
+                                          ).toLocaleDateString('en-US', { 
                                             month: 'short', 
                                             day: 'numeric',
                                             year: 'numeric'
@@ -597,35 +601,35 @@ export default function OrderDetails({ params }: OrderDetailsProps) {
                                         }
                                       </span>
                                     </div>
-                                    {job.status && (
+                                    {job.jobStatus && (
                                       <Badge 
-                                        variant={job.status?.toLowerCase() === 'completed' ? 'default' : 'secondary'} 
+                                        variant={job.jobStatus?.toLowerCase() === 'completed' ? 'default' : 'secondary'} 
                                         className="text-xs"
                                       >
-                                        {job.status}
+                                        {job.jobStatus}
                                       </Badge>
                                     )}
                                   </div>
                                   <div className="text-gray-700 font-medium mb-1">
-                                    {job.jobType || job.description || 'Installation Job'}
+                                    {job.jobName || 'Installation Job'}
                                   </div>
                                   <div className="flex items-center gap-3 text-gray-500">
-                                    {job.installer && (
-                                      <div className="flex items-center gap-1">
-                                        <Users className="h-3 w-3" />
-                                        <span>{job.installer}</span>
-                                      </div>
-                                    )}
-                                    {job.crewName && job.crewName !== job.installer && (
+                                    {job.crewName && (
                                       <div className="flex items-center gap-1">
                                         <Users className="h-3 w-3" />
                                         <span>{job.crewName}</span>
                                       </div>
                                     )}
-                                    {job.location && (
+                                    {job.address && (
                                       <div className="flex items-center gap-1">
                                         <MapPin className="h-3 w-3" />
-                                        <span className="truncate">{job.location}</span>
+                                        <span className="truncate">{job.address}</span>
+                                      </div>
+                                    )}
+                                    {job.startTime && job.endTime && (
+                                      <div className="flex items-center gap-1">
+                                        <Clock className="h-3 w-3" />
+                                        <span>{job.startTime?.slice(0,5)} - {job.endTime?.slice(0,5)}</span>
                                       </div>
                                     )}
                                   </div>
