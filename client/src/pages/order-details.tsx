@@ -507,9 +507,6 @@ export default function OrderDetails({ params }: OrderDetailsProps) {
                         <h4 className="font-medium text-sm text-gray-900 truncate">
                           {order.documentNumber || `Order ${order.databaseId}`}
                         </h4>
-                        <Badge variant="outline" className="text-xs">
-                          {order.status}
-                        </Badge>
                         {order.grandTotal && (
                           <Badge variant="secondary" className="text-xs">
                             ${order.grandTotal}
@@ -519,12 +516,6 @@ export default function OrderDetails({ params }: OrderDetailsProps) {
                           <Badge variant="default" className="text-xs bg-blue-100 text-blue-800">
                             {order.scheduleProJobs.length} job{order.scheduleProJobs.length !== 1 ? 's' : ''}
                           </Badge>
-                        )}
-                        {order.salesperson1 && (
-                          <div className="flex items-center gap-1 text-xs text-gray-500">
-                            <Users className="h-3 w-3" />
-                            {order.salesperson1}
-                          </div>
                         )}
                       </div>
                       <div className="flex gap-1">
