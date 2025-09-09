@@ -154,8 +154,8 @@ export default function OrderDetails({ params }: OrderDetailsProps) {
         </Button>
       </div>
 
-      {/* Three Column Layout */}
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-2">
+      {/* Responsive Column Layout */}
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2">
         
         {/* LEFT COLUMN - Basic Order Info */}
         <Card className="p-2">
