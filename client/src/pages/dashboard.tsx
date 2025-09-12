@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Calendar, RefreshCw, MapPin, Clock, Filter, ExternalLink } from "lucide-react";
+import { Calendar, RefreshCw, MapPin, Clock, Filter, ExternalLink, Search } from "lucide-react";
 import { PreWalkStatus, usePreWalkBorderClass } from "@/components/PreWalkStatus";
 
 // Helper functions
@@ -127,6 +127,7 @@ export default function Dashboard() {
   const queryClient = useQueryClient();
   const [, setLocation] = useLocation();
   const [isForceRefreshing, setIsForceRefreshing] = useState(false);
+  const [searchValue, setSearchValue] = useState('');
   const [filters, setFilters] = useState({
     state: '',
     city: '',
@@ -180,6 +181,15 @@ export default function Dashboard() {
       console.error('Failed to force refresh:', error);
     } finally {
       setIsForceRefreshing(false);
+    }
+  };
+
+  // Function to handle order search
+  const handleOrderSearch = (e?: React.FormEvent) => {
+    e?.preventDefault();
+    if (searchValue.trim()) {
+      setLocation(`/order-details/${searchValue.trim().toUpperCase()}`);
+      setSearchValue(''); // Clear search after navigation
     }
   };
 
@@ -331,18 +341,46 @@ export default function Dashboard() {
               Upcoming jobs organized by crew and date (CG jobs filtered out)
             </p>
           </div>
-          <div className="flex items-center gap-1">
-            <Button variant="outline" size="sm" className="px-2 py-1 h-7" onClick={forceRefresh} disabled={isForceRefreshing}>
-              <RefreshCw className={`h-3 w-3 ${isForceRefreshing ? 'animate-spin' : ''}`} />
-              <span className="text-xs ml-1">Refresh</span>
-            </Button>
+
+          {/* Search Bar */}
+          <div className="flex items-center gap-2">
+            <form onSubmit={handleOrderSearch} className="flex items-center gap-1">
+              <div className="relative">
+                <Search className="h-3 w-3 absolute left-2 top-1/2 transform -translate-y-1/2 text-gray-500" />
+                <input
+                  type="text"
+                  placeholder="Search order number..."
+                  value={searchValue}
+                  onChange={(e) => setSearchValue(e.target.value)}
+                  className="text-xs h-7 pl-7 pr-2 py-1 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 w-40"
+                  data-testid="input-order-search"
+                />
+              </div>
+              <Button 
+                type="submit" 
+                variant="outline" 
+                size="sm" 
+                className="px-2 py-1 h-7 text-xs"
+                disabled={!searchValue.trim()}
+                data-testid="button-search-order"
+              >
+                Go
+              </Button>
+            </form>
+
             <div className="flex items-center gap-1">
-              <Button variant="outline" size="sm" className="px-2 py-1 h-7" onClick={() => navigateWeek('prev')}>
-                ←
+              <Button variant="outline" size="sm" className="px-2 py-1 h-7" onClick={forceRefresh} disabled={isForceRefreshing}>
+                <RefreshCw className={`h-3 w-3 ${isForceRefreshing ? 'animate-spin' : ''}`} />
+                <span className="text-xs ml-1">Refresh</span>
               </Button>
-              <Button variant="outline" size="sm" className="px-2 py-1 h-7" onClick={() => navigateWeek('next')}>
-                →
-              </Button>
+              <div className="flex items-center gap-1">
+                <Button variant="outline" size="sm" className="px-2 py-1 h-7" onClick={() => navigateWeek('prev')}>
+                  ←
+                </Button>
+                <Button variant="outline" size="sm" className="px-2 py-1 h-7" onClick={() => navigateWeek('next')}>
+                  →
+                </Button>
+              </div>
             </div>
           </div>
         </div>
