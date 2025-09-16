@@ -483,35 +483,97 @@ export async function registerRoutes(app: Express): Promise<Server> {
       let parsedOrder = null;
 
       try {
-        // Get job details from database first
+        // First, try to find the order in the database cache
         const { rfmsJobsService } = await import("./services/rfmsJobsService");
         
-        // Try to find the order by document number or job ID
-        const allJobs = await rfmsJobsService.getAllJobs();
-        const foundJob = allJobs.find((job: any) => 
-          job.documentNumber === orderId || job.jobId?.toString() === orderId
-        );
+        let foundJob = null;
+        
+        try {
+          const allJobs = await rfmsJobsService.getAllJobs();
+          foundJob = allJobs.find((job: any) => 
+            job.documentNumber === orderId || job.jobId?.toString() === orderId
+          );
+        } catch (error) {
+          console.log('Cache lookup failed, will try direct API calls');
+        }
+
+        // If not found in cache, make direct RFMS API calls
+        if (!foundJob) {
+          console.log(`Order ${orderId} not found in cache, trying direct RFMS API calls...`);
+          
+          try {
+            // Get RFMS credentials (prioritizing environment variables)
+            const rfmsCredentials = await getRfmsCredentials();
+            
+            const { RFMSApiService } = await import("./services/rfmsApi");
+            const rfmsApi = new RFMSApiService(
+              rfmsCredentials.apiKey,
+              rfmsCredentials.storeQueue,
+              rfmsCredentials.baseUrl
+            );
+
+            // Try multiple RFMS API methods to find the order
+            console.log(`Trying getScheduledJobsForOrder for: ${orderId}`);
+            const scheduledJobs = await rfmsApi.getScheduledJobsForOrder(orderId);
+            
+            if (scheduledJobs && scheduledJobs.length > 0) {
+              foundJob = scheduledJobs[0]; // Use the first scheduled job as the primary order
+              console.log(`Found order ${orderId} via getScheduledJobsForOrder`);
+            } else {
+              // Try getJob if it looks like a job ID (numeric)
+              if (/^\d+$/.test(orderId)) {
+                console.log(`Trying getJob for: ${orderId}`);
+                const directJob = await rfmsApi.getJob(orderId);
+                if (directJob) {
+                  foundJob = directJob;
+                  console.log(`Found order ${orderId} via getJob`);
+                }
+              }
+            }
+          } catch (apiError) {
+            console.error(`RFMS API error for ${orderId}:`, apiError);
+            return res.status(502).json({ 
+              error: 'Unable to connect to RFMS API', 
+              details: apiError instanceof Error ? apiError.message : 'Unknown API error'
+            });
+          }
+        }
 
         if (foundJob) {
-          // Transform database job to API format for consistency
-          const rfmsConfig = await storage.getApiConfigurations()
-            .then(configs => configs.find(c => c.provider === 'rfms' && c.isActive));
-          
-          if (rfmsConfig) {
-            const credentials = rfmsConfig.credentials as { apiKey?: string; storeQueue?: string };
-            if (credentials.apiKey && credentials.storeQueue) {
-              const { RFMSApiService } = await import("./services/rfmsApi");
-              const rfmsApi = new RFMSApiService(
-                credentials.apiKey,
-                credentials.storeQueue,
-                rfmsConfig.baseUrl || "https://api.rfms.online"
-              );
-              orderData = rfmsApi.transformJob(foundJob);
-            }
+          // Transform job to API format for consistency
+          try {
+            const rfmsCredentials = await getRfmsCredentials();
+            
+            const { RFMSApiService } = await import("./services/rfmsApi");
+            const rfmsApi = new RFMSApiService(
+              rfmsCredentials.apiKey,
+              rfmsCredentials.storeQueue,
+              rfmsCredentials.baseUrl
+            );
+            orderData = rfmsApi.transformJob(foundJob);
+          } catch (transformError) {
+            console.error(`Error transforming job data for ${orderId}:`, transformError);
+            // If transform fails, use raw job data in a normalized format
+            orderData = {
+              id: foundJob.jobId?.toString() || foundJob.id,
+              jobName: foundJob.jobName,
+              documentNumber: foundJob.documentNumber,
+              address: foundJob.address,
+              city: foundJob.city,
+              state: foundJob.state,
+              ZIP: foundJob.ZIP,
+              jobStatus: foundJob.jobStatus,
+              crewName: foundJob.crewName,
+              scheduledStart: foundJob.scheduledStart,
+              scheduledEnd: foundJob.scheduledEnd,
+              startTime: foundJob.startTime,
+              endTime: foundJob.endTime,
+              salesperson: foundJob.salesperson
+            };
           }
         } else {
-          // If not in database, order might not be in current schedule
-          return res.status(404).json({ error: 'Order not found in current schedule' });
+          // If still not found after all attempts
+          return res.status(404).json({ error: 'Order not found' });
         }
       } catch (error) {
         console.error(`Failed to fetch job details for ${orderId}:`, error);
