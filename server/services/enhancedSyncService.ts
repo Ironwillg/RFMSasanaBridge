@@ -23,6 +23,8 @@ export interface SyncTaskResult {
   oldDueDate?: string;
   newDueDate?: string;
   error?: string;
+  taskTitle?: string;
+  taskDescription?: string;
 }
 
 export interface EnhancedSyncSummary {
@@ -404,6 +406,8 @@ export class EnhancedSyncService {
           newDueDate,
           existingLink.asanaCurrentDueDate || '',
           rfmsScheduledDate,
+          taskTitle,
+          taskDescription,
           { dryRun }
         );
       } else {
@@ -414,7 +418,10 @@ export class EnhancedSyncService {
           documentNumber,
           taskType,
           action: 'skipped',
-          asanaTaskId: existingLink.asanaTaskId
+          asanaTaskId: existingLink.asanaTaskId,
+          newDueDate: existingLink.asanaCurrentDueDate || newDueDate,
+          taskTitle,
+          taskDescription
         };
       }
     } else {
@@ -462,6 +469,8 @@ export class EnhancedSyncService {
     newDueDate: string,
     oldDueDate: string,
     rfmsScheduledDate: string,
+    taskTitle: string,
+    taskDescription: string,
     options: { dryRun?: boolean }
   ): Promise<SyncTaskResult> {
     const { dryRun = false } = options;
@@ -476,7 +485,9 @@ export class EnhancedSyncService {
         action: 'updated',
         asanaTaskId: existingLink.asanaTaskId,
         oldDueDate,
-        newDueDate
+        newDueDate,
+        taskTitle,
+        taskDescription
       };
     }
 
@@ -487,7 +498,9 @@ export class EnhancedSyncService {
         documentNumber: existingLink.rfmsDocumentNumber,
         taskType: existingLink.taskType as TaskType,
         action: 'failed',
-        error: 'Asana API not configured'
+        error: 'Asana API not configured',
+        taskTitle,
+        taskDescription
       };
     }
 
@@ -522,7 +535,9 @@ export class EnhancedSyncService {
         action: 'updated',
         asanaTaskId: existingLink.asanaTaskId,
         oldDueDate,
-        newDueDate
+        newDueDate,
+        taskTitle,
+        taskDescription
       };
     } catch (error) {
       console.error(`Failed to update Asana task ${existingLink.asanaTaskId}:`, error);
@@ -532,7 +547,9 @@ export class EnhancedSyncService {
         documentNumber: existingLink.rfmsDocumentNumber,
         taskType: existingLink.taskType as TaskType,
         action: 'failed',
-        error: error instanceof Error ? error.message : 'Failed to update task'
+        error: error instanceof Error ? error.message : 'Failed to update task',
+        taskTitle,
+        taskDescription
       };
     }
   }
@@ -564,7 +581,9 @@ export class EnhancedSyncService {
         taskType,
         action: 'created',
         asanaTaskId: 'DRY_RUN_TASK',
-        newDueDate: dueDate
+        newDueDate: dueDate,
+        taskTitle: title,
+        taskDescription: description
       };
     }
 
@@ -575,7 +594,9 @@ export class EnhancedSyncService {
         documentNumber,
         taskType,
         action: 'failed',
-        error: 'Asana API not configured'
+        error: 'Asana API not configured',
+        taskTitle: title,
+        taskDescription: description
       };
     }
 
@@ -586,7 +607,9 @@ export class EnhancedSyncService {
         documentNumber,
         taskType,
         action: 'failed',
-        error: `No Asana project ID configured for subdivision ${subdivisionData.name}`
+        error: `No Asana project ID configured for subdivision ${subdivisionData.name}`,
+        taskTitle: title,
+        taskDescription: description
       };
     }
 
@@ -621,7 +644,9 @@ export class EnhancedSyncService {
         taskType,
         action: 'created',
         asanaTaskId: task.gid,
-        newDueDate: dueDate
+        newDueDate: dueDate,
+        taskTitle: title,
+        taskDescription: description
       };
     } catch (error) {
       console.error(`Failed to create ${taskType} task for ${documentNumber}:`, error);
@@ -631,7 +656,9 @@ export class EnhancedSyncService {
         documentNumber,
         taskType,
         action: 'failed',
-        error: error instanceof Error ? error.message : 'Failed to create task'
+        error: error instanceof Error ? error.message : 'Failed to create task',
+        taskTitle: title,
+        taskDescription: description
       };
     }
   }

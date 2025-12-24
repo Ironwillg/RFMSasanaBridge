@@ -32,6 +32,8 @@ interface SyncTaskResult {
   newDueDate?: string;
   oldDueDate?: string;
   error?: string;
+  taskTitle?: string;
+  taskDescription?: string;
 }
 
 interface SyncSummary {
@@ -501,47 +503,73 @@ export default function Configuration() {
 
             <Separator className="mb-4" />
 
-            <div className="space-y-3 max-h-96 overflow-y-auto">
+            <div className="space-y-3 max-h-[600px] overflow-y-auto">
               {runSyncMutation.data.results.map((result, index) => (
                 <div 
                   key={index}
-                  className={`flex items-center justify-between p-3 border rounded-lg ${
-                    result.action === 'failed' ? 'border-red-200 bg-red-50' : ''
+                  className={`p-4 border rounded-lg ${
+                    result.action === 'failed' ? 'border-red-200 bg-red-50' : 
+                    result.action === 'skipped' ? 'border-yellow-200 bg-yellow-50' :
+                    result.action === 'updated' ? 'border-blue-200 bg-blue-50' :
+                    'border-green-200 bg-green-50'
                   }`}
                 >
-                  <div className="flex items-center space-x-3">
-                    {result.success ? (
-                      <CheckCircle className="h-4 w-4 text-green-600" />
-                    ) : (
-                      <AlertCircle className="h-4 w-4 text-red-600" />
-                    )}
-                    <div>
-                      <div className="font-medium">{result.documentNumber}</div>
-                      <div className="text-sm text-muted-foreground">
-                        {result.taskType.replace('_', ' ')} • {result.action}
-                        {result.newDueDate && ` • Due: ${result.newDueDate}`}
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="flex items-center space-x-3">
+                      {result.success ? (
+                        <CheckCircle className="h-4 w-4 text-green-600 flex-shrink-0" />
+                      ) : (
+                        <AlertCircle className="h-4 w-4 text-red-600 flex-shrink-0" />
+                      )}
+                      <div>
+                        <div className="font-medium">{result.documentNumber}</div>
+                        <div className="text-sm text-muted-foreground">
+                          {result.taskType.replace('_', ' ')} • {result.action}
+                          {result.newDueDate && ` • Due: ${result.newDueDate}`}
+                        </div>
                       </div>
                     </div>
+                    <div className="text-right flex-shrink-0">
+                      {result.success && result.asanaTaskId && result.action === 'created' && (
+                        <div className="text-sm text-green-600">
+                          <Target className="inline mr-1 h-3 w-3" />
+                          Task created
+                        </div>
+                      )}
+                      {result.success && result.action === 'updated' && (
+                        <div className="text-sm text-blue-600">
+                          <RefreshCw className="inline mr-1 h-3 w-3" />
+                          {result.oldDueDate} → {result.newDueDate}
+                        </div>
+                      )}
+                      {result.action === 'skipped' && (
+                        <div className="text-sm text-yellow-600">
+                          No changes
+                        </div>
+                      )}
+                      {result.error && (
+                        <div className="text-xs text-red-600 max-w-xs truncate">
+                          {result.error}
+                        </div>
+                      )}
+                    </div>
                   </div>
-                  <div className="text-right">
-                    {result.success && result.asanaTaskId && result.action === 'created' && (
-                      <div className="text-sm text-green-600">
-                        <Target className="inline mr-1 h-3 w-3" />
-                        Task created
+                  
+                  {/* Task Title and Description Preview */}
+                  {result.taskTitle && (
+                    <div className="mt-3 pt-3 border-t border-gray-200">
+                      <div className="text-sm">
+                        <span className="font-medium text-gray-700">Task Name: </span>
+                        <span className="text-gray-900">{result.taskTitle}</span>
                       </div>
-                    )}
-                    {result.success && result.action === 'updated' && (
-                      <div className="text-sm text-blue-600">
-                        <RefreshCw className="inline mr-1 h-3 w-3" />
-                        {result.oldDueDate} → {result.newDueDate}
-                      </div>
-                    )}
-                    {result.error && (
-                      <div className="text-xs text-red-600 max-w-xs truncate">
-                        {result.error}
-                      </div>
-                    )}
-                  </div>
+                      {result.taskDescription && (
+                        <div className="text-sm mt-1">
+                          <span className="font-medium text-gray-700">Description: </span>
+                          <span className="text-gray-600">{result.taskDescription}</span>
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
               ))}
             </div>
