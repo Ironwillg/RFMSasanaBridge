@@ -39,6 +39,8 @@ import { z } from "zod";
 const formSchema = insertJobTypeSchema.extend({
   prewalkDaysInAdvance: z.number().min(1).max(30),
   prewalkEstimatedDuration: z.number().min(15).max(480),
+  subfloorPrewalkDaysInAdvance: z.number().min(1).max(30),
+  subfloorPrewalkEstimatedDuration: z.number().min(10).max(240),
   postwalkDaysAfter: z.number().min(0).max(30),
   postwalkEstimatedDuration: z.number().min(10).max(240),
   defaultDueDateOffset: z.number().min(0).max(14),
@@ -73,8 +75,11 @@ export default function JobTypes() {
       prewalkTaskTemplate: "Pre-walk for {jobType} at {subdivision} - Lot {lotNumber}",
       prewalkDescription: "",
       prewalkEstimatedDuration: 30,
+      requiresSubfloorPrewalk: false,
+      subfloorPrewalkDaysInAdvance: 10,
       subfloorPrewalkTaskTemplate: "Subfloor Pre-walk for {jobType} at {subdivision} - Lot {lotNumber}",
       subfloorPrewalkDescription: "",
+      subfloorPrewalkEstimatedDuration: 30,
       requiresPostwalk: false,
       postwalkDaysAfter: 1,
       postwalkTaskTemplate: "Post-walk inspection for {jobType} at {subdivision} - Lot {lotNumber}",
@@ -176,8 +181,11 @@ export default function JobTypes() {
       prewalkTaskTemplate: jobType.prewalkTaskTemplate ?? "Pre-walk for {jobType} at {subdivision} - Lot {lotNumber}",
       prewalkDescription: jobType.prewalkDescription ?? "",
       prewalkEstimatedDuration: jobType.prewalkEstimatedDuration ?? 30,
+      requiresSubfloorPrewalk: jobType.requiresSubfloorPrewalk ?? false,
+      subfloorPrewalkDaysInAdvance: jobType.subfloorPrewalkDaysInAdvance ?? 10,
       subfloorPrewalkTaskTemplate: jobType.subfloorPrewalkTaskTemplate ?? "Subfloor Pre-walk for {jobType} at {subdivision} - Lot {lotNumber}",
       subfloorPrewalkDescription: jobType.subfloorPrewalkDescription ?? "",
+      subfloorPrewalkEstimatedDuration: jobType.subfloorPrewalkEstimatedDuration ?? 30,
       requiresPostwalk: jobType.requiresPostwalk ?? false,
       postwalkDaysAfter: jobType.postwalkDaysAfter ?? 1,
       postwalkTaskTemplate: jobType.postwalkTaskTemplate ?? "Post-walk inspection for {jobType} at {subdivision} - Lot {lotNumber}",
@@ -408,46 +416,110 @@ export default function JobTypes() {
                     )}
                   />
 
-                  <div className="border-t pt-4 mt-4">
-                    <h4 className="text-md font-medium mb-3 text-gray-700">Subfloor Pre-walk (LVP/Laminate)</h4>
-                    <p className="text-sm text-muted-foreground mb-4">
-                      These templates are used for subfloor inspections scheduled 10 business days before LVP/Laminate installs.
-                    </p>
-                    
-                    <FormField
-                      control={form.control}
-                      name="subfloorPrewalkTaskTemplate"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Subfloor Pre-walk Task Title Template</FormLabel>
-                          <FormControl>
-                            <Input {...field} value={field.value || ""} placeholder="Subfloor Pre-walk for {jobType} at {subdivision} - Lot {lotNumber}" />
-                          </FormControl>
-                          <p className="text-xs text-muted-foreground mt-1">
-                            Variables: {"{jobType}"}, {"{subdivision}"}, {"{subdivisionCode}"}, {"{lotNumber}"}, {"{orderNumber}"}, {"{address}"}, {"{town}"}, {"{installDate}"}
-                          </p>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
+                </div>
 
-                    <FormField
-                      control={form.control}
-                      name="subfloorPrewalkDescription"
-                      render={({ field }) => (
-                        <FormItem className="mt-4">
-                          <FormLabel>Subfloor Pre-walk Description</FormLabel>
-                          <FormControl>
-                            <Textarea {...field} value={field.value || ""} placeholder="Subfloor inspection 2 weeks before LVP installation at {address}. Install date: {installDate}" />
-                          </FormControl>
-                          <p className="text-xs text-muted-foreground mt-1">
-                            Variables: {"{jobType}"}, {"{subdivision}"}, {"{subdivisionCode}"}, {"{lotNumber}"}, {"{orderNumber}"}, {"{address}"}, {"{town}"}, {"{installDate}"}
+                <div className="space-y-4 border-t pt-4">
+                  <h3 className="text-lg font-medium flex items-center">
+                    <Wrench size={18} className="mr-2" />
+                    Subfloor Pre-walk Configuration
+                  </h3>
+
+                  <FormField
+                    control={form.control}
+                    name="requiresSubfloorPrewalk"
+                    render={({ field }) => (
+                      <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3">
+                        <div className="space-y-0.5">
+                          <FormLabel>Requires Subfloor Pre-walk</FormLabel>
+                          <p className="text-sm text-muted-foreground">
+                            Create subfloor inspection tasks before install (typically for LVP/Laminate)
                           </p>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  </div>
+                        </div>
+                        <FormControl>
+                          <Switch
+                            checked={field.value ?? false}
+                            onCheckedChange={field.onChange}
+                          />
+                        </FormControl>
+                      </FormItem>
+                    )}
+                  />
+
+                  {form.watch("requiresSubfloorPrewalk") && (
+                    <>
+                      <div className="grid grid-cols-2 gap-4">
+                        <FormField
+                          control={form.control}
+                          name="subfloorPrewalkDaysInAdvance"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Days Before Install</FormLabel>
+                              <FormControl>
+                                <Input 
+                                  type="number" 
+                                  {...field} 
+                                  onChange={(e) => field.onChange(parseInt(e.target.value) || 10)}
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+
+                        <FormField
+                          control={form.control}
+                          name="subfloorPrewalkEstimatedDuration"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Duration (minutes)</FormLabel>
+                              <FormControl>
+                                <Input 
+                                  type="number" 
+                                  {...field} 
+                                  onChange={(e) => field.onChange(parseInt(e.target.value) || 30)}
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+
+                      <FormField
+                        control={form.control}
+                        name="subfloorPrewalkTaskTemplate"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Task Title Template</FormLabel>
+                            <FormControl>
+                              <Input {...field} value={field.value || ""} placeholder="Subfloor Pre-walk for {jobType} at {subdivision} - Lot {lotNumber}" />
+                            </FormControl>
+                            <p className="text-xs text-muted-foreground mt-1">
+                              Variables: {"{jobType}"}, {"{subdivision}"}, {"{subdivisionCode}"}, {"{lotNumber}"}, {"{orderNumber}"}, {"{address}"}, {"{town}"}, {"{installDate}"}
+                            </p>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={form.control}
+                        name="subfloorPrewalkDescription"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Subfloor Pre-walk Description</FormLabel>
+                            <FormControl>
+                              <Textarea {...field} value={field.value || ""} placeholder="Subfloor inspection before LVP installation at {address}. Install date: {installDate}" />
+                            </FormControl>
+                            <p className="text-xs text-muted-foreground mt-1">
+                              Variables: {"{jobType}"}, {"{subdivision}"}, {"{subdivisionCode}"}, {"{lotNumber}"}, {"{orderNumber}"}, {"{address}"}, {"{town}"}, {"{installDate}"}
+                            </p>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </>
+                  )}
                 </div>
 
                 <div className="space-y-4 border-t pt-4">

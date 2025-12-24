@@ -254,8 +254,8 @@ export class EnhancedSyncService {
       results.push(prewalkResult);
     }
 
-    // Process subfloor pre-walk for LVP jobs (code 'L')
-    if (jobTypeData.code === 'L') {
+    // Process subfloor pre-walk if enabled for this job type
+    if (jobTypeData.requiresSubfloorPrewalk) {
       const subfloorResult = await this.processTaskType(
         'subfloor_prewalk',
         rfmsJobId,
@@ -346,8 +346,9 @@ export class EnhancedSyncService {
         break;
 
       case 'subfloor_prewalk':
-        // Subfloor pre-walk: 14 days (2 weeks) before LVP install
-        dueDate = addBusinessDays(installDate, -10); // ~2 weeks accounting for weekends
+        // Subfloor pre-walk: configurable days before install (default 10 business days)
+        const subfloorDays = jobTypeData.subfloorPrewalkDaysInAdvance || 10;
+        dueDate = addBusinessDays(installDate, -subfloorDays);
         taskTitle = this.generateTaskTitle(
           jobTypeData.subfloorPrewalkTaskTemplate || 'Subfloor Pre-walk for {jobType} at {subdivision} - Lot {lotNumber}',
           jobTypeData.name,

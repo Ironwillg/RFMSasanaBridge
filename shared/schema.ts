@@ -129,8 +129,11 @@ export const jobTypes = pgTable("job_types", {
   prewalkDescription: text("prewalk_description"),
   prewalkEstimatedDuration: integer("prewalk_estimated_duration").default(30), // minutes
   // Subfloor pre-walk configuration (for LVP jobs)
+  requiresSubfloorPrewalk: boolean("requires_subfloor_prewalk").default(false),
+  subfloorPrewalkDaysInAdvance: integer("subfloor_prewalk_days_in_advance").default(10), // How many business days before install
   subfloorPrewalkTaskTemplate: text("subfloor_prewalk_task_template").default("Subfloor Pre-walk for {jobType} at {subdivision} - Lot {lotNumber}"),
   subfloorPrewalkDescription: text("subfloor_prewalk_description"),
+  subfloorPrewalkEstimatedDuration: integer("subfloor_prewalk_estimated_duration").default(30), // minutes
   // Post-walk configuration
   requiresPostwalk: boolean("requires_postwalk").default(false),
   postwalkDaysAfter: integer("postwalk_days_after").default(1), // How many days after job completion to assign post-walk
