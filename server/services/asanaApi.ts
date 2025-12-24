@@ -275,6 +275,20 @@ export class AsanaApiService {
     }
   }
 
+  async addComment(taskId: string, text: string): Promise<boolean> {
+    try {
+      await this.client.post(`/tasks/${taskId}/stories`, {
+        data: {
+          text: text
+        }
+      });
+      return true;
+    } catch (error) {
+      console.error('Failed to add comment to Asana task:', error);
+      return false;
+    }
+  }
+
   async findPreWalkTask(address: string, jobType: string): Promise<{
     task: AsanaTask | null;
     status: 'completed' | 'pending' | 'not_found';
