@@ -115,31 +115,63 @@ export const contactSubdivisionAssignments = pgTable("contact_subdivision_assign
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
-// Job type codes for parsing order numbers and pre-walk configuration
+// Job type categories - groups of job types that share walk configuration
+// e.g., "hard_surface" (LVP, Tile, Wood, Sheet Vinyl), "carpet", "backsplash"
+export const jobTypeCategories = pgTable("job_type_categories", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull().unique(), // Hard Surface, Carpet, Backsplash
+  code: text("code").notNull().unique(), // hard_surface, carpet, backsplash
+  description: text("description"),
+  // Pre-walk configuration (shared by all job types in this category)
+  requiresPrewalk: boolean("requires_prewalk").default(true),
+  prewalkDaysInAdvance: integer("prewalk_days_in_advance").default(1),
+  prewalkTaskTemplate: text("prewalk_task_template").default("Pre-walk {jobTypes} at {subdivision} - Lot {lotNumber}"),
+  prewalkCombinedTaskTemplate: text("prewalk_combined_task_template").default("Pre-walk {jobTypes} at {subdivision} - Lot {lotNumber}"),
+  prewalkDescription: text("prewalk_description"),
+  prewalkEstimatedDuration: integer("prewalk_estimated_duration").default(30),
+  // Subfloor pre-walk configuration
+  requiresSubfloorPrewalk: boolean("requires_subfloor_prewalk").default(false),
+  subfloorPrewalkDaysInAdvance: integer("subfloor_prewalk_days_in_advance").default(10),
+  subfloorPrewalkTaskTemplate: text("subfloor_prewalk_task_template").default("Subfloor Pre-walk {jobTypes} at {subdivision} - Lot {lotNumber}"),
+  subfloorPrewalkCombinedTaskTemplate: text("subfloor_prewalk_combined_task_template").default("Subfloor Pre-walk {jobTypes} at {subdivision} - Lot {lotNumber}"),
+  subfloorPrewalkDescription: text("subfloor_prewalk_description"),
+  subfloorPrewalkEstimatedDuration: integer("subfloor_prewalk_estimated_duration").default(30),
+  // Post-walk configuration
+  requiresPostwalk: boolean("requires_postwalk").default(false),
+  postwalkDaysAfter: integer("postwalk_days_after").default(10),
+  postwalkTaskTemplate: text("postwalk_task_template").default("Final Inspection {jobTypes} at {subdivision} - Lot {lotNumber}"),
+  postwalkCombinedTaskTemplate: text("postwalk_combined_task_template").default("Final Inspection {jobTypes} at {subdivision} - Lot {lotNumber}"),
+  postwalkDescription: text("postwalk_description"),
+  postwalkEstimatedDuration: integer("postwalk_estimated_duration").default(20),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Job type codes for parsing order numbers - now references category for walk configuration
 export const jobTypes = pgTable("job_types", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   code: text("code").notNull().unique(), // L, V, W, C, T, B
   name: text("name").notNull(), // LVP/Laminate, Sheet Vinyl, Wood, Carpet, Tile, Backsplash
   description: text("description"),
+  categoryId: varchar("category_id").references(() => jobTypeCategories.id),
+  // Legacy fields kept for backward compatibility - category settings take precedence
   defaultDueDateOffset: integer("default_due_date_offset").default(2),
-  // Pre-walk configuration
   requiresPrewalk: boolean("requires_prewalk").default(true),
-  prewalkDaysInAdvance: integer("prewalk_days_in_advance").default(7), // How many days before job to assign prewalk
+  prewalkDaysInAdvance: integer("prewalk_days_in_advance").default(7),
   prewalkTaskTemplate: text("prewalk_task_template").default("Pre-walk for {jobType} at {subdivision} - Lot {lotNumber}"),
   prewalkDescription: text("prewalk_description"),
-  prewalkEstimatedDuration: integer("prewalk_estimated_duration").default(30), // minutes
-  // Subfloor pre-walk configuration (for LVP jobs)
+  prewalkEstimatedDuration: integer("prewalk_estimated_duration").default(30),
   requiresSubfloorPrewalk: boolean("requires_subfloor_prewalk").default(false),
-  subfloorPrewalkDaysInAdvance: integer("subfloor_prewalk_days_in_advance").default(10), // How many business days before install
+  subfloorPrewalkDaysInAdvance: integer("subfloor_prewalk_days_in_advance").default(10),
   subfloorPrewalkTaskTemplate: text("subfloor_prewalk_task_template").default("Subfloor Pre-walk for {jobType} at {subdivision} - Lot {lotNumber}"),
   subfloorPrewalkDescription: text("subfloor_prewalk_description"),
-  subfloorPrewalkEstimatedDuration: integer("subfloor_prewalk_estimated_duration").default(30), // minutes
-  // Post-walk configuration
+  subfloorPrewalkEstimatedDuration: integer("subfloor_prewalk_estimated_duration").default(30),
   requiresPostwalk: boolean("requires_postwalk").default(false),
-  postwalkDaysAfter: integer("postwalk_days_after").default(1), // How many days after job completion to assign post-walk
+  postwalkDaysAfter: integer("postwalk_days_after").default(1),
   postwalkTaskTemplate: text("postwalk_task_template").default("Post-walk inspection for {jobType} at {subdivision} - Lot {lotNumber}"),
   postwalkDescription: text("postwalk_description"),
-  postwalkEstimatedDuration: integer("postwalk_estimated_duration").default(20), // minutes
+  postwalkEstimatedDuration: integer("postwalk_estimated_duration").default(20),
   isActive: boolean("is_active").default(true),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
@@ -356,6 +388,12 @@ export const insertContactSubdivisionAssignmentSchema = createInsertSchema(conta
   updatedAt: true,
 });
 
+export const insertJobTypeCategorySchema = createInsertSchema(jobTypeCategories).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 export const insertJobTypeSchema = createInsertSchema(jobTypes).omit({
   id: true,
   createdAt: true,
@@ -420,6 +458,9 @@ export type InsertContact = z.infer<typeof insertContactSchema>;
 
 export type ContactSubdivisionAssignment = typeof contactSubdivisionAssignments.$inferSelect;
 export type InsertContactSubdivisionAssignment = z.infer<typeof insertContactSubdivisionAssignmentSchema>;
+
+export type JobTypeCategory = typeof jobTypeCategories.$inferSelect;
+export type InsertJobTypeCategory = z.infer<typeof insertJobTypeCategorySchema>;
 
 export type JobType = typeof jobTypes.$inferSelect;
 export type InsertJobType = z.infer<typeof insertJobTypeSchema>;

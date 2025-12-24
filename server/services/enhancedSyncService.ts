@@ -1,5 +1,5 @@
 import { db } from "../db";
-import { subdivisions, jobTypes, syncTaskLinks } from "@shared/schema";
+import { subdivisions, jobTypes, jobTypeCategories, syncTaskLinks } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
 import { rfmsParser } from "./parsingService";
 import { RFMSApiService } from "./rfmsApi";
@@ -12,6 +12,29 @@ import {
 } from "../utils/businessDays";
 
 export type TaskType = 'prewalk' | 'subfloor_prewalk' | 'postwalk';
+
+// Grouped job context for combined task creation
+export interface JobGroupMember {
+  rfmsJobId: number;
+  documentNumber: string;
+  jobTypeCode: string;
+  jobTypeName: string;
+  categoryId: string | null;
+  rawJob: any;
+  parseResult: any;
+}
+
+export interface JobGroup {
+  key: string; // subdivisionId|normalizedAddress|installDateStr
+  subdivisionData: any;
+  normalizedAddress: string;
+  installDate: Date;
+  installDateStr: string; // YYYYMMDD format for tracking
+  categoryId: string | null;
+  categoryData: any | null;
+  members: JobGroupMember[];
+  jobTypeNames: string[]; // Deduplicated list of job type names for {jobTypes} token
+}
 
 export interface SyncTaskResult {
   success: boolean;
@@ -65,6 +88,7 @@ export class EnhancedSyncService {
 
   /**
    * Main sync method - pulls RFMS jobs and creates/updates Asana tasks
+   * Now groups jobs by address + install date + category for combined task creation
    */
   async runSync(dateRange?: { startDate: Date; endDate: Date }, options: SyncOptions = {}): Promise<EnhancedSyncSummary> {
     const { dryRun = false, maxJobs = null } = options;
@@ -89,12 +113,23 @@ export class EnhancedSyncService {
       
       console.log(`📥 Retrieved ${rfmsJobs.length} jobs from RFMS API`);
 
-      // Step 2: Process each job
-      for (const job of rfmsJobs) {
+      // Step 2: Group jobs by address + install date + category
+      const { groups, errors } = await this.groupJobs(rfmsJobs);
+      
+      // Add grouping errors to results
+      for (const error of errors) {
+        results.push(error);
+        tasksFailed++;
+      }
+
+      console.log(`📊 Grouped ${rfmsJobs.length} jobs into ${groups.length} task groups`);
+
+      // Step 3: Process each group (creates combined tasks)
+      for (const group of groups) {
         try {
-          const taskResults = await this.processJob(job, { dryRun });
+          const groupResults = await this.processJobGroup(group, { dryRun });
           
-          for (const result of taskResults) {
+          for (const result of groupResults) {
             results.push(result);
             
             if (result.success) {
@@ -106,7 +141,7 @@ export class EnhancedSyncService {
             }
           }
         } catch (error) {
-          console.error(`❌ Error processing job ${job.documentNumber}:`, error);
+          console.error(`❌ Error processing group ${group.key}:`, error);
           tasksFailed++;
         }
       }
@@ -128,6 +163,7 @@ export class EnhancedSyncService {
 
       console.log(`🏁 Sync completed in ${duration}ms:`, {
         jobs: summary.totalJobs,
+        groups: groups.length,
         created: tasksCreated,
         updated: tasksUpdated,
         skipped: tasksSkipped,
@@ -751,6 +787,664 @@ export class EnhancedSyncService {
         eq(jobTypes.isActive, true)
       ));
     return jobType;
+  }
+
+  /**
+   * Get category data by ID
+   */
+  private async getCategoryData(categoryId: string) {
+    const [category] = await db
+      .select()
+      .from(jobTypeCategories)
+      .where(and(
+        eq(jobTypeCategories.id, categoryId),
+        eq(jobTypeCategories.isActive, true)
+      ));
+    return category;
+  }
+
+  /**
+   * Normalize address for grouping - trim, uppercase, collapse whitespace
+   */
+  private normalizeAddress(address: string | null | undefined): string {
+    if (!address) return '__NO_ADDRESS__';
+    return address.trim().toUpperCase().replace(/\s+/g, ' ');
+  }
+
+  /**
+   * Build group key from components
+   */
+  private buildGroupKey(subdivisionId: string, normalizedAddress: string, installDateStr: string, categoryId: string | null): string {
+    return `${subdivisionId}|${normalizedAddress}|${installDateStr}|${categoryId || 'uncategorized'}`;
+  }
+
+  /**
+   * Format install date string (YYYYMMDD)
+   */
+  private formatInstallDateStr(date: Date): string {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}${month}${day}`;
+  }
+
+  /**
+   * Build human-readable job types string for {jobTypes} token
+   * e.g., "LVP", "LVP & Tile", "LVP, Tile & Wood"
+   */
+  private buildJobTypesToken(jobTypeNames: string[]): string {
+    const unique = [...new Set(jobTypeNames)];
+    if (unique.length === 1) return unique[0];
+    if (unique.length === 2) return `${unique[0]} & ${unique[1]}`;
+    const last = unique.pop();
+    return `${unique.join(', ')} & ${last}`;
+  }
+
+  /**
+   * Group RFMS jobs by address + install date + category
+   */
+  private async groupJobs(rfmsJobs: any[]): Promise<{ groups: JobGroup[]; errors: SyncTaskResult[] }> {
+    const groupMap = new Map<string, JobGroup>();
+    const errors: SyncTaskResult[] = [];
+
+    for (const job of rfmsJobs) {
+      const documentNumber = job.documentNumber || job.orderNumber;
+      const rfmsJobId = job.jobId || job.id;
+
+      // Parse scheduled date
+      const scheduledDateStr = job.scheduledStart || job.scheduledDate;
+      if (!scheduledDateStr) {
+        errors.push({
+          success: false,
+          rfmsJobId,
+          documentNumber,
+          taskType: 'prewalk',
+          action: 'failed',
+          error: 'No scheduled date found'
+        });
+        continue;
+      }
+
+      // Parse RFMS date format (YYYYMMDD)
+      let installDate: Date;
+      if (typeof scheduledDateStr === 'string' && scheduledDateStr.length === 8) {
+        const year = parseInt(scheduledDateStr.substring(0, 4));
+        const month = parseInt(scheduledDateStr.substring(4, 6)) - 1;
+        const day = parseInt(scheduledDateStr.substring(6, 8));
+        installDate = new Date(year, month, day);
+      } else if (scheduledDateStr instanceof Date) {
+        installDate = scheduledDateStr;
+      } else {
+        installDate = new Date(scheduledDateStr);
+      }
+
+      // Parse order number
+      const parseResult = await rfmsParser.parseOrderNumber(documentNumber);
+      if (parseResult.confidence < 0.5 || !parseResult.subdivision?.code || !parseResult.jobType?.code) {
+        errors.push({
+          success: false,
+          rfmsJobId,
+          documentNumber,
+          taskType: 'prewalk',
+          action: 'failed',
+          error: `Could not parse order number: ${parseResult.errors?.[0] || 'Unknown format'}`
+        });
+        continue;
+      }
+
+      const subdivisionData = parseResult.subdivision;
+      const jobTypeCode = parseResult.jobType.code;
+      
+      // Get job type data
+      const jobTypeData = await this.getJobTypeData(jobTypeCode);
+      if (!jobTypeData) {
+        errors.push({
+          success: false,
+          rfmsJobId,
+          documentNumber,
+          taskType: 'prewalk',
+          action: 'failed',
+          error: `Job type '${jobTypeCode}' not configured in database`
+        });
+        continue;
+      }
+
+      // Get category data if job type has a category
+      const categoryId = jobTypeData.categoryId;
+      let categoryData = null;
+      if (categoryId) {
+        categoryData = await this.getCategoryData(categoryId);
+      }
+
+      // Build group key
+      const address = job.address || '';
+      const normalizedAddress = this.normalizeAddress(address);
+      const installDateStr = this.formatInstallDateStr(installDate);
+      const groupKey = this.buildGroupKey(subdivisionData.id, normalizedAddress, installDateStr, categoryId);
+
+      // Create or update group
+      if (!groupMap.has(groupKey)) {
+        groupMap.set(groupKey, {
+          key: groupKey,
+          subdivisionData,
+          normalizedAddress,
+          installDate,
+          installDateStr,
+          categoryId,
+          categoryData,
+          members: [],
+          jobTypeNames: []
+        });
+      }
+
+      const group = groupMap.get(groupKey)!;
+      group.members.push({
+        rfmsJobId,
+        documentNumber,
+        jobTypeCode,
+        jobTypeName: jobTypeData.name,
+        categoryId,
+        rawJob: job,
+        parseResult
+      });
+
+      // Add job type name if not already present
+      if (!group.jobTypeNames.includes(jobTypeData.name)) {
+        group.jobTypeNames.push(jobTypeData.name);
+      }
+    }
+
+    return { groups: Array.from(groupMap.values()), errors };
+  }
+
+  /**
+   * Generate grouped task title from template with {jobTypes} token
+   */
+  private generateGroupedTaskTitle(
+    template: string,
+    jobTypesToken: string,
+    subdivision: string,
+    subdivisionCode: string,
+    lotNumber: string,
+    orderNumbers: string,
+    address: string,
+    installDate: Date,
+    town: string
+  ): string {
+    return template
+      .replace(/{jobTypes}/g, jobTypesToken)
+      .replace(/{jobType}/g, jobTypesToken) // fallback for legacy templates
+      .replace(/{subdivision}/g, subdivision)
+      .replace(/{subdivisionCode}/g, subdivisionCode || '')
+      .replace(/{lotNumber}/g, lotNumber || 'N/A')
+      .replace(/{orderNumber}/g, orderNumbers)
+      .replace(/{address}/g, address || '')
+      .replace(/{town}/g, town || '')
+      .replace(/{installDate}/g, installDate ? formatDateForDisplay(installDate) : '');
+  }
+
+  /**
+   * Generate grouped task description from template
+   */
+  private generateGroupedTaskDescription(
+    template: string | null | undefined,
+    defaultDescription: string,
+    jobTypesToken: string,
+    subdivision: string,
+    subdivisionCode: string,
+    lotNumber: string,
+    orderNumbers: string,
+    address: string,
+    installDate: Date,
+    town: string
+  ): string {
+    if (!template) return defaultDescription;
+    
+    return template
+      .replace(/{jobTypes}/g, jobTypesToken)
+      .replace(/{jobType}/g, jobTypesToken)
+      .replace(/{subdivision}/g, subdivision)
+      .replace(/{subdivisionCode}/g, subdivisionCode || '')
+      .replace(/{lotNumber}/g, lotNumber || 'N/A')
+      .replace(/{orderNumber}/g, orderNumbers)
+      .replace(/{address}/g, address || '')
+      .replace(/{town}/g, town || '')
+      .replace(/{installDate}/g, installDate ? formatDateForDisplay(installDate) : '');
+  }
+
+  /**
+   * Check if any member of a group has an existing sync link for a given task type
+   * Returns the first found link (which means a task already exists)
+   */
+  private async findExistingGroupTask(memberJobIds: number[], taskType: TaskType) {
+    for (const rfmsJobId of memberJobIds) {
+      const [existingLink] = await db
+        .select()
+        .from(syncTaskLinks)
+        .where(and(
+          eq(syncTaskLinks.rfmsJobId, rfmsJobId),
+          eq(syncTaskLinks.taskType, taskType)
+        ));
+      if (existingLink) {
+        return existingLink;
+      }
+    }
+    return null;
+  }
+
+  /**
+   * Create sync links for all members of a group
+   */
+  private async createGroupSyncLinks(
+    members: JobGroupMember[],
+    asanaTaskId: string,
+    asanaProjectId: string,
+    taskType: TaskType,
+    subdivisionId: string,
+    lotNumber: string | null,
+    rfmsScheduledDate: string,
+    dueDate: string
+  ): Promise<void> {
+    for (const member of members) {
+      await db.insert(syncTaskLinks).values({
+        rfmsJobId: member.rfmsJobId,
+        rfmsDocumentNumber: member.documentNumber,
+        asanaTaskId,
+        asanaProjectId,
+        taskType,
+        jobTypeCode: member.jobTypeCode,
+        subdivisionId,
+        lotNumber,
+        rfmsScheduledDate,
+        asanaCurrentDueDate: dueDate
+      }).onConflictDoNothing();
+    }
+  }
+
+  /**
+   * Process a single grouped task (prewalk, subfloor_prewalk, or postwalk)
+   * Handles checking for existing tasks across all group members and creating sync links for all members
+   */
+  private async processGroupedTask(
+    group: JobGroup,
+    taskType: TaskType,
+    taskTitle: string,
+    taskDescription: string,
+    dueDate: string,
+    settings: any,
+    lotNumber: string,
+    orderNumbers: string,
+    options: { dryRun?: boolean }
+  ): Promise<SyncTaskResult> {
+    const { dryRun = false } = options;
+    const memberJobIds = group.members.map(m => m.rfmsJobId);
+    const firstMember = group.members[0];
+
+    // Check if any member already has a sync link for this task type
+    const existingLink = await this.findExistingGroupTask(memberJobIds, taskType);
+    
+    if (existingLink) {
+      // Task already exists - check if date needs updating
+      const newDueDate = dueDate;
+      const oldDueDate = existingLink.asanaCurrentDueDate;
+      
+      if (oldDueDate === newDueDate) {
+        console.log(`⏭️ Skipping ${taskType} task for group: no changes needed`);
+        return {
+          success: true,
+          rfmsJobId: firstMember.rfmsJobId,
+          documentNumber: orderNumbers,
+          taskType,
+          action: 'skipped',
+          asanaTaskId: existingLink.asanaTaskId,
+          taskTitle,
+          taskDescription
+        };
+      }
+
+      // Date changed - update the existing task
+      if (dryRun) {
+        console.log(`🔍 DRY RUN - Would update ${taskType} task: ${oldDueDate} → ${newDueDate}`);
+        return {
+          success: true,
+          rfmsJobId: firstMember.rfmsJobId,
+          documentNumber: orderNumbers,
+          taskType,
+          action: 'updated',
+          asanaTaskId: existingLink.asanaTaskId,
+          oldDueDate: oldDueDate || undefined,
+          newDueDate,
+          taskTitle,
+          taskDescription
+        };
+      }
+
+      if (!this.asanaApi) {
+        return {
+          success: false,
+          rfmsJobId: firstMember.rfmsJobId,
+          documentNumber: orderNumbers,
+          taskType,
+          action: 'failed',
+          error: 'Asana API not configured',
+          taskTitle,
+          taskDescription
+        };
+      }
+
+      try {
+        await this.asanaApi.updateTask(existingLink.asanaTaskId, {
+          due_on: newDueDate
+        });
+
+        // Add comment about the update
+        await this.asanaApi.addComment(
+          existingLink.asanaTaskId,
+          `Install date changed in RFMS. Due date updated from ${oldDueDate} to ${newDueDate}.`
+        );
+
+        // Update all sync links for this task
+        await db
+          .update(syncTaskLinks)
+          .set({
+            rfmsScheduledDate: group.installDateStr,
+            asanaCurrentDueDate: newDueDate,
+            lastSyncedAt: new Date(),
+            updatedAt: new Date()
+          })
+          .where(eq(syncTaskLinks.asanaTaskId, existingLink.asanaTaskId));
+
+        console.log(`✅ Updated ${taskType} task ${existingLink.asanaTaskId}: ${oldDueDate} → ${newDueDate}`);
+        return {
+          success: true,
+          rfmsJobId: firstMember.rfmsJobId,
+          documentNumber: orderNumbers,
+          taskType,
+          action: 'updated',
+          asanaTaskId: existingLink.asanaTaskId,
+          oldDueDate: oldDueDate || undefined,
+          newDueDate,
+          taskTitle,
+          taskDescription
+        };
+      } catch (error) {
+        console.error(`Failed to update ${taskType} task ${existingLink.asanaTaskId}:`, error);
+        return {
+          success: false,
+          rfmsJobId: firstMember.rfmsJobId,
+          documentNumber: orderNumbers,
+          taskType,
+          action: 'failed',
+          error: error instanceof Error ? error.message : 'Failed to update task',
+          taskTitle,
+          taskDescription
+        };
+      }
+    }
+
+    // No existing task - create a new one
+    if (dryRun) {
+      console.log(`🔍 DRY RUN - Would create ${taskType} task: "${taskTitle}" due ${dueDate}`);
+      return {
+        success: true,
+        rfmsJobId: firstMember.rfmsJobId,
+        documentNumber: orderNumbers,
+        taskType,
+        action: 'created',
+        asanaTaskId: 'DRY_RUN_TASK',
+        newDueDate: dueDate,
+        taskTitle,
+        taskDescription
+      };
+    }
+
+    if (!this.asanaApi) {
+      return {
+        success: false,
+        rfmsJobId: firstMember.rfmsJobId,
+        documentNumber: orderNumbers,
+        taskType,
+        action: 'failed',
+        error: 'Asana API not configured',
+        taskTitle,
+        taskDescription
+      };
+    }
+
+    if (!group.subdivisionData.asanaProjectId) {
+      return {
+        success: false,
+        rfmsJobId: firstMember.rfmsJobId,
+        documentNumber: orderNumbers,
+        taskType,
+        action: 'failed',
+        error: `No Asana project ID configured for subdivision ${group.subdivisionData.name}`,
+        taskTitle,
+        taskDescription
+      };
+    }
+
+    try {
+      // Create the Asana task
+      const task = await this.asanaApi.createTask(group.subdivisionData.asanaProjectId, {
+        name: taskTitle,
+        notes: taskDescription,
+        due_on: dueDate
+      });
+
+      // Create sync links for ALL members of the group
+      await this.createGroupSyncLinks(
+        group.members,
+        task.gid,
+        group.subdivisionData.asanaProjectId,
+        taskType,
+        group.subdivisionData.id,
+        lotNumber || null,
+        group.installDateStr,
+        dueDate
+      );
+
+      console.log(`✅ Created ${taskType} task: ${task.gid} - "${taskTitle}" (${group.members.length} jobs linked)`);
+      return {
+        success: true,
+        rfmsJobId: firstMember.rfmsJobId,
+        documentNumber: orderNumbers,
+        taskType,
+        action: 'created',
+        asanaTaskId: task.gid,
+        newDueDate: dueDate,
+        taskTitle,
+        taskDescription
+      };
+    } catch (error) {
+      console.error(`Failed to create ${taskType} task for group:`, error);
+      return {
+        success: false,
+        rfmsJobId: firstMember.rfmsJobId,
+        documentNumber: orderNumbers,
+        taskType,
+        action: 'failed',
+        error: error instanceof Error ? error.message : 'Failed to create task',
+        taskTitle,
+        taskDescription
+      };
+    }
+  }
+
+  /**
+   * Process a job group - creates combined tasks for all job types in the group
+   */
+  private async processJobGroup(group: JobGroup, options: { dryRun?: boolean } = {}): Promise<SyncTaskResult[]> {
+    const { dryRun = false } = options;
+    const results: SyncTaskResult[] = [];
+
+    // Get settings from category or fall back to first job type
+    const settings = group.categoryData || await this.getJobTypeData(group.members[0].jobTypeCode);
+    if (!settings) {
+      for (const member of group.members) {
+        results.push({
+          success: false,
+          rfmsJobId: member.rfmsJobId,
+          documentNumber: member.documentNumber,
+          taskType: 'prewalk',
+          action: 'failed',
+          error: 'No category or job type settings found'
+        });
+      }
+      return results;
+    }
+
+    // Build common variables
+    const jobTypesToken = this.buildJobTypesToken(group.jobTypeNames);
+    const firstMember = group.members[0];
+    const firstParseResult = firstMember.parseResult;
+    const lotNumber = firstParseResult.lotNumber || '';
+    const orderNumbers = group.members.map(m => m.documentNumber).join(', ');
+    const address = group.normalizedAddress === '__NO_ADDRESS__' ? '' : group.normalizedAddress;
+    const town = group.subdivisionData.town || firstMember.rawJob.city || '';
+    const isCombined = group.members.length > 1;
+
+    // Process pre-walk task
+    if (settings.requiresPrewalk) {
+      const dueDate = getPreviousBusinessDay(group.installDate);
+      const template = isCombined 
+        ? (settings.prewalkCombinedTaskTemplate || settings.prewalkTaskTemplate || 'Pre-walk {jobTypes} at {subdivision} - Lot {lotNumber}')
+        : (settings.prewalkTaskTemplate || 'Pre-walk {jobTypes} at {subdivision} - Lot {lotNumber}');
+      
+      const taskTitle = this.generateGroupedTaskTitle(
+        template,
+        jobTypesToken,
+        group.subdivisionData.name,
+        group.subdivisionData.code,
+        lotNumber,
+        orderNumbers,
+        address,
+        group.installDate,
+        town
+      );
+      
+      const taskDescription = this.generateGroupedTaskDescription(
+        settings.prewalkDescription,
+        `Pre-walk inspection for ${jobTypesToken} at ${address || group.subdivisionData.name}`,
+        jobTypesToken,
+        group.subdivisionData.name,
+        group.subdivisionData.code,
+        lotNumber,
+        orderNumbers,
+        address,
+        group.installDate,
+        town
+      );
+
+      const result = await this.processGroupedTask(
+        group,
+        'prewalk',
+        taskTitle,
+        taskDescription,
+        formatDateForAsana(dueDate),
+        settings,
+        lotNumber,
+        orderNumbers,
+        { dryRun }
+      );
+      results.push(result);
+    }
+
+    // Process subfloor pre-walk task
+    if (settings.requiresSubfloorPrewalk) {
+      const subfloorDays = settings.subfloorPrewalkDaysInAdvance || 10;
+      const dueDate = addBusinessDays(group.installDate, -subfloorDays);
+      const template = isCombined 
+        ? (settings.subfloorPrewalkCombinedTaskTemplate || settings.subfloorPrewalkTaskTemplate || 'Subfloor Pre-walk {jobTypes} at {subdivision} - Lot {lotNumber}')
+        : (settings.subfloorPrewalkTaskTemplate || 'Subfloor Pre-walk {jobTypes} at {subdivision} - Lot {lotNumber}');
+      
+      const taskTitle = this.generateGroupedTaskTitle(
+        template,
+        jobTypesToken,
+        group.subdivisionData.name,
+        group.subdivisionData.code,
+        lotNumber,
+        orderNumbers,
+        address,
+        group.installDate,
+        town
+      );
+      
+      const taskDescription = this.generateGroupedTaskDescription(
+        settings.subfloorPrewalkDescription,
+        `Subfloor inspection for ${jobTypesToken} at ${address || group.subdivisionData.name}. Install date: ${formatDateForDisplay(group.installDate)}`,
+        jobTypesToken,
+        group.subdivisionData.name,
+        group.subdivisionData.code,
+        lotNumber,
+        orderNumbers,
+        address,
+        group.installDate,
+        town
+      );
+
+      const result = await this.processGroupedTask(
+        group,
+        'subfloor_prewalk',
+        taskTitle,
+        taskDescription,
+        formatDateForAsana(dueDate),
+        settings,
+        lotNumber,
+        orderNumbers,
+        { dryRun }
+      );
+      results.push(result);
+    }
+
+    // Process post-walk task
+    if (settings.requiresPostwalk) {
+      const postwalkDays = settings.postwalkDaysAfter || 10;
+      const dueDate = addBusinessDays(group.installDate, postwalkDays);
+      const template = isCombined 
+        ? (settings.postwalkCombinedTaskTemplate || settings.postwalkTaskTemplate || 'Final Inspection {jobTypes} at {subdivision} - Lot {lotNumber}')
+        : (settings.postwalkTaskTemplate || 'Final Inspection {jobTypes} at {subdivision} - Lot {lotNumber}');
+      
+      const taskTitle = this.generateGroupedTaskTitle(
+        template,
+        jobTypesToken,
+        group.subdivisionData.name,
+        group.subdivisionData.code,
+        lotNumber,
+        orderNumbers,
+        address,
+        group.installDate,
+        town
+      );
+      
+      const taskDescription = this.generateGroupedTaskDescription(
+        settings.postwalkDescription,
+        `Final inspection after ${jobTypesToken} installation at ${address || group.subdivisionData.name}`,
+        jobTypesToken,
+        group.subdivisionData.name,
+        group.subdivisionData.code,
+        lotNumber,
+        orderNumbers,
+        address,
+        group.installDate,
+        town
+      );
+
+      const result = await this.processGroupedTask(
+        group,
+        'postwalk',
+        taskTitle,
+        taskDescription,
+        formatDateForAsana(dueDate),
+        settings,
+        lotNumber,
+        orderNumbers,
+        { dryRun }
+      );
+      results.push(result);
+    }
+
+    return results;
   }
 
   /**

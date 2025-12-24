@@ -17,6 +17,8 @@ import {
   type InsertContact,
   type ContactSubdivisionAssignment,
   type InsertContactSubdivisionAssignment,
+  type JobTypeCategory,
+  type InsertJobTypeCategory,
   type JobType,
   type InsertJobType,
   type ProductType,
@@ -34,7 +36,7 @@ import {
   subdivisions,
   contacts,
   contactSubdivisionAssignments,
-
+  jobTypeCategories,
   jobTypes,
   productTypes,
   subdivisionProductRanges,
@@ -106,6 +108,13 @@ export interface IStorage {
   createContactSubdivisionAssignment(assignment: InsertContactSubdivisionAssignment): Promise<ContactSubdivisionAssignment>;
   updateContactSubdivisionAssignment(id: string, assignment: Partial<InsertContactSubdivisionAssignment>): Promise<ContactSubdivisionAssignment | undefined>;
   deleteContactSubdivisionAssignment(id: string): Promise<boolean>;
+
+  // Job Type Categories
+  getJobTypeCategories(): Promise<JobTypeCategory[]>;
+  getJobTypeCategory(id: string): Promise<JobTypeCategory | undefined>;
+  createJobTypeCategory(category: InsertJobTypeCategory): Promise<JobTypeCategory>;
+  updateJobTypeCategory(id: string, category: Partial<InsertJobTypeCategory>): Promise<JobTypeCategory | undefined>;
+  deleteJobTypeCategory(id: string): Promise<boolean>;
 
   // Job Types
   getJobTypes(): Promise<JobType[]>;
@@ -609,6 +618,47 @@ export class DatabaseStorage implements IStorage {
       .where(eq(contactSubdivisionAssignments.id, id));
     if (result.rowCount && result.rowCount > 0) {
       await this.trackChange('contact_subdivision_assignments', id, 'deleted');
+      return true;
+    }
+    return false;
+  }
+
+  // Job Type Categories
+  async getJobTypeCategories(): Promise<JobTypeCategory[]> {
+    return await db.select().from(jobTypeCategories);
+  }
+
+  async getJobTypeCategory(id: string): Promise<JobTypeCategory | undefined> {
+    const [category] = await db.select().from(jobTypeCategories).where(eq(jobTypeCategories.id, id));
+    return category || undefined;
+  }
+
+  async createJobTypeCategory(insertCategory: InsertJobTypeCategory): Promise<JobTypeCategory> {
+    const [category] = await db.insert(jobTypeCategories).values({
+      ...insertCategory,
+      updatedAt: new Date(),
+    }).returning();
+    await this.trackChange('job_type_categories', category.id, 'created');
+    return category;
+  }
+
+  async updateJobTypeCategory(id: string, updateData: Partial<InsertJobTypeCategory>): Promise<JobTypeCategory | undefined> {
+    const existing = await this.getJobTypeCategory(id);
+    if (!existing) return undefined;
+
+    const [updated] = await db.update(jobTypeCategories)
+      .set({ ...updateData, updatedAt: new Date() })
+      .where(eq(jobTypeCategories.id, id))
+      .returning();
+    
+    await this.trackChange('job_type_categories', id, 'updated', updateData);
+    return updated;
+  }
+
+  async deleteJobTypeCategory(id: string): Promise<boolean> {
+    const result = await db.delete(jobTypeCategories).where(eq(jobTypeCategories.id, id));
+    if (result.rowCount && result.rowCount > 0) {
+      await this.trackChange('job_type_categories', id, 'deleted');
       return true;
     }
     return false;

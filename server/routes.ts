@@ -13,6 +13,7 @@ import {
   insertSubdivisionSchema,
   insertContactSchema,
   insertContactSubdivisionAssignmentSchema,
+  insertJobTypeCategorySchema,
   insertJobTypeSchema,
   insertProductTypeSchema,
   insertSubdivisionProductRangeSchema,
@@ -1498,6 +1499,65 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(204).send();
     } catch (error) {
       res.status(500).json({ error: 'Failed to delete contact assignment' });
+    }
+  });
+
+  // Job Type Categories API
+  app.get("/api/job-type-categories", async (req, res) => {
+    try {
+      const categories = await storage.getJobTypeCategories();
+      res.json(categories);
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to fetch job type categories' });
+    }
+  });
+
+  app.post("/api/job-type-categories", async (req, res) => {
+    try {
+      const data = insertJobTypeCategorySchema.parse(req.body);
+      const category = await storage.createJobTypeCategory(data);
+      res.status(201).json(category);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ error: 'Invalid input', details: error.errors });
+      } else {
+        res.status(500).json({ error: 'Failed to create job type category' });
+      }
+    }
+  });
+
+  app.put("/api/job-type-categories/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const data = insertJobTypeCategorySchema.partial().parse(req.body);
+      const category = await storage.updateJobTypeCategory(id, data);
+      
+      if (!category) {
+        return res.status(404).json({ error: 'Job type category not found' });
+      }
+      
+      res.json(category);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ error: 'Invalid input', details: error.errors });
+      } else {
+        res.status(500).json({ error: 'Failed to update job type category' });
+      }
+    }
+  });
+
+  app.delete("/api/job-type-categories/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const deleted = await storage.deleteJobTypeCategory(id);
+      
+      if (!deleted) {
+        return res.status(404).json({ error: 'Job type category not found' });
+      }
+      
+      res.status(204).send();
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to delete job type category' });
     }
   });
 
