@@ -1,6 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
+import { db } from "./db";
 import { SyncService } from "./services/syncService";
 import { rfmsParser } from "./services/parsingService";
 import { NSOrderService } from "./services/nsOrderService";
@@ -14,7 +15,8 @@ import {
   insertContactSubdivisionAssignmentSchema,
   insertJobTypeSchema,
   insertProductTypeSchema,
-  insertSubdivisionProductRangeSchema
+  insertSubdivisionProductRangeSchema,
+  syncTaskLinks
 } from "@shared/schema";
 import { z } from "zod";
 
@@ -979,6 +981,136 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({ 
         error: 'Connection test failed', 
         message: error instanceof Error ? error.message : 'Unknown error' 
+      });
+    }
+  });
+
+  // Enhanced Sync API - with task tracking and updates
+  app.post("/api/sync/enhanced/run", async (req, res) => {
+    try {
+      const { startDate, endDate, dryRun = false, maxJobs = null } = req.body;
+      
+      const rfmsCredentials = await getRfmsCredentials();
+      let asanaAccessToken: string | undefined;
+      
+      try {
+        const asanaCredentials = await getAsanaCredentials();
+        asanaAccessToken = asanaCredentials.accessToken;
+      } catch (e) {
+        console.log("Asana credentials not available, running in dry-run mode");
+      }
+
+      const { EnhancedSyncService } = await import("./services/enhancedSyncService");
+      const syncService = new EnhancedSyncService(
+        rfmsCredentials.apiKey,
+        rfmsCredentials.storeQueue,
+        rfmsCredentials.baseUrl,
+        asanaAccessToken
+      );
+
+      const dateRange = startDate && endDate ? {
+        startDate: new Date(startDate),
+        endDate: new Date(endDate)
+      } : {
+        startDate: new Date(),
+        endDate: new Date(Date.now() + 28 * 24 * 60 * 60 * 1000) // 4 weeks ahead
+      };
+
+      const result = await syncService.runSync(dateRange, {
+        dryRun: Boolean(dryRun),
+        maxJobs: maxJobs ? parseInt(maxJobs) : null
+      });
+
+      res.json(result);
+    } catch (error) {
+      console.error("Enhanced sync error:", error);
+      res.status(500).json({
+        error: error instanceof Error ? error.message : 'Enhanced sync failed'
+      });
+    }
+  });
+
+  // Enhanced sync health check
+  app.get("/api/sync/enhanced/health", async (req, res) => {
+    try {
+      const rfmsCredentials = await getRfmsCredentials();
+      let asanaAccessToken: string | undefined;
+      
+      try {
+        const asanaCredentials = await getAsanaCredentials();
+        asanaAccessToken = asanaCredentials.accessToken;
+      } catch (e) {
+        // Asana not configured
+      }
+
+      const { EnhancedSyncService } = await import("./services/enhancedSyncService");
+      const syncService = new EnhancedSyncService(
+        rfmsCredentials.apiKey,
+        rfmsCredentials.storeQueue,
+        rfmsCredentials.baseUrl,
+        asanaAccessToken
+      );
+
+      const health = await syncService.healthCheck();
+      res.json(health);
+    } catch (error) {
+      res.status(500).json({
+        error: 'Health check failed',
+        message: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
+  // Scheduler control endpoints
+  app.post("/api/sync/scheduler/start", async (req, res) => {
+    try {
+      const { intervalMinutes = 60 } = req.body;
+      const { startScheduler } = await import("./services/syncScheduler");
+      startScheduler(intervalMinutes);
+      res.json({ success: true, message: `Scheduler started with ${intervalMinutes} minute interval` });
+    } catch (error) {
+      res.status(500).json({
+        error: 'Failed to start scheduler',
+        message: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
+  app.post("/api/sync/scheduler/stop", async (req, res) => {
+    try {
+      const { stopScheduler } = await import("./services/syncScheduler");
+      stopScheduler();
+      res.json({ success: true, message: 'Scheduler stopped' });
+    } catch (error) {
+      res.status(500).json({
+        error: 'Failed to stop scheduler',
+        message: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
+  app.get("/api/sync/scheduler/status", async (req, res) => {
+    try {
+      const { getSchedulerStatus } = await import("./services/syncScheduler");
+      const status = getSchedulerStatus();
+      res.json(status);
+    } catch (error) {
+      res.status(500).json({
+        error: 'Failed to get scheduler status',
+        message: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
+  // Get sync task links (tracked relationships)
+  app.get("/api/sync/task-links", async (req, res) => {
+    try {
+      const links = await db.select().from(syncTaskLinks).limit(100);
+      res.json(links);
+    } catch (error) {
+      res.status(500).json({
+        error: 'Failed to fetch task links',
+        message: error instanceof Error ? error.message : 'Unknown error'
       });
     }
   });
