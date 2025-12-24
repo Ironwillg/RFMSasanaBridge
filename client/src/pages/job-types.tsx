@@ -43,7 +43,6 @@ const formSchema = insertJobTypeSchema.extend({
   subfloorPrewalkEstimatedDuration: z.number().min(10).max(240),
   postwalkDaysAfter: z.number().min(0).max(30),
   postwalkEstimatedDuration: z.number().min(10).max(240),
-  defaultDueDateOffset: z.number().min(0).max(14),
 });
 
 type FormData = z.infer<typeof formSchema>;
@@ -69,7 +68,6 @@ export default function JobTypes() {
       code: "",
       name: "",
       description: "",
-      defaultDueDateOffset: 2,
       requiresPrewalk: true,
       prewalkDaysInAdvance: 7,
       prewalkTaskTemplate: "Pre-walk for {jobType} at {subdivision} - Lot {lotNumber}",
@@ -175,7 +173,6 @@ export default function JobTypes() {
       code: jobType.code || "",
       name: jobType.name || "",
       description: jobType.description || "",
-      defaultDueDateOffset: jobType.defaultDueDateOffset ?? 2,
       requiresPrewalk: jobType.requiresPrewalk ?? true,
       prewalkDaysInAdvance: jobType.prewalkDaysInAdvance ?? 7,
       prewalkTaskTemplate: jobType.prewalkTaskTemplate ?? "Pre-walk for {jobType} at {subdivision} - Lot {lotNumber}",
@@ -282,43 +279,23 @@ export default function JobTypes() {
                   )}
                 />
 
-                <div className="grid grid-cols-2 gap-4">
-                  <FormField
-                    control={form.control}
-                    name="defaultDueDateOffset"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Due Date Offset (days)</FormLabel>
-                        <FormControl>
-                          <Input 
-                            type="number" 
-                            {...field} 
-                            onChange={(e) => field.onChange(parseInt(e.target.value) || 0)}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
-                  <FormField
-                    control={form.control}
-                    name="isActive"
-                    render={({ field }) => (
-                      <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3">
-                        <div className="space-y-0.5">
-                          <FormLabel>Active</FormLabel>
-                        </div>
-                        <FormControl>
-                          <Switch
-                            checked={field.value ?? true}
-                            onCheckedChange={field.onChange}
-                          />
-                        </FormControl>
-                      </FormItem>
-                    )}
-                  />
-                </div>
+                <FormField
+                  control={form.control}
+                  name="isActive"
+                  render={({ field }) => (
+                    <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3">
+                      <div className="space-y-0.5">
+                        <FormLabel>Active</FormLabel>
+                      </div>
+                      <FormControl>
+                        <Switch
+                          checked={field.value ?? true}
+                          onCheckedChange={field.onChange}
+                        />
+                      </FormControl>
+                    </FormItem>
+                  )}
+                />
 
                 <div className="space-y-4 border-t pt-4">
                   <h3 className="text-lg font-medium flex items-center">
@@ -654,10 +631,9 @@ export default function JobTypes() {
               <TableHead>Code</TableHead>
               <TableHead>Name</TableHead>
               <TableHead>Description</TableHead>
-              <TableHead>Due Offset</TableHead>
               <TableHead>Pre-walk</TableHead>
               <TableHead>Days Advance</TableHead>
-              <TableHead>Duration</TableHead>
+              <TableHead>Subfloor</TableHead>
               <TableHead>Post-walk</TableHead>
               <TableHead>Status</TableHead>
               <TableHead>Actions</TableHead>
@@ -666,7 +642,7 @@ export default function JobTypes() {
           <TableBody>
             {jobTypes?.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={10} className="text-center py-8 text-gray-500">
+                <TableCell colSpan={9} className="text-center py-8 text-gray-500">
                   No job types found. Create your first job type to get started.
                 </TableCell>
               </TableRow>
@@ -676,7 +652,6 @@ export default function JobTypes() {
                   <TableCell className="font-mono font-semibold">{jobType.code}</TableCell>
                   <TableCell className="font-medium">{jobType.name}</TableCell>
                   <TableCell className="max-w-xs truncate">{jobType.description}</TableCell>
-                  <TableCell>{jobType.defaultDueDateOffset} days</TableCell>
                   <TableCell>
                     {jobType.requiresPrewalk ? (
                       <span className="text-green-600">✓ Yes</span>
@@ -685,7 +660,13 @@ export default function JobTypes() {
                     )}
                   </TableCell>
                   <TableCell>{jobType.prewalkDaysInAdvance} days</TableCell>
-                  <TableCell>{jobType.prewalkEstimatedDuration} min</TableCell>
+                  <TableCell>
+                    {jobType.requiresSubfloorPrewalk ? (
+                      <span className="text-purple-600">✓ Yes</span>
+                    ) : (
+                      <span className="text-gray-400">✗ No</span>
+                    )}
+                  </TableCell>
                   <TableCell>
                     {jobType.requiresPostwalk ? (
                       <span className="text-blue-600">✓ Yes</span>
