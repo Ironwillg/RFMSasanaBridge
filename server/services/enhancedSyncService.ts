@@ -190,23 +190,39 @@ export class EnhancedSyncService {
       return results;
     }
 
-    // Get subdivision data
-    const subdivisionCode = parseResult.subdivision || '';
-    const subdivisionData = await this.getSubdivisionData(subdivisionCode);
-    if (!subdivisionData) {
+    // The parser returns subdivision and jobType as objects with { id, name, code, ... }
+    // If parsing succeeded, these will be populated objects
+    if (!parseResult.subdivision || typeof parseResult.subdivision !== 'object' || !parseResult.subdivision.code) {
       results.push({
         success: false,
         rfmsJobId,
         documentNumber,
         taskType: 'prewalk',
         action: 'failed',
-        error: `Subdivision '${parseResult.subdivision}' not found`
+        error: `Subdivision not found for order number ${documentNumber}`
       });
       return results;
     }
 
-    // Get job type configuration
-    const jobTypeCode = parseResult.jobType || '';
+    // Use the subdivision data directly from the parse result
+    const subdivisionData = parseResult.subdivision;
+    const subdivisionCode = subdivisionData.code;
+
+    // Check job type from parse result
+    if (!parseResult.jobType || typeof parseResult.jobType !== 'object' || !parseResult.jobType.code) {
+      results.push({
+        success: false,
+        rfmsJobId,
+        documentNumber,
+        taskType: 'prewalk',
+        action: 'failed',
+        error: `Job type not found for order number ${documentNumber}`
+      });
+      return results;
+    }
+
+    // Get job type configuration with offset settings from our database
+    const jobTypeCode = parseResult.jobType.code;
     const jobTypeData = await this.getJobTypeData(jobTypeCode);
     if (!jobTypeData) {
       results.push({
@@ -215,7 +231,7 @@ export class EnhancedSyncService {
         documentNumber,
         taskType: 'prewalk',
         action: 'failed',
-        error: `Job type '${parseResult.jobType}' not found`
+        error: `Job type '${jobTypeCode}' not configured in database`
       });
       return results;
     }
@@ -618,16 +634,17 @@ export class EnhancedSyncService {
     try {
       console.log("🔌 Fetching jobs from RFMS API...");
       
-      // Format dates for RFMS API (YYYYMMDD format)
-      let startDate: string | undefined;
-      let endDate: string | undefined;
+      // Format dates as ISO strings for RFMS API (which expects parseable date strings)
+      let startDateStr: string | undefined;
+      let endDateStr: string | undefined;
       
       if (dateRange) {
-        startDate = dateRange.startDate.toISOString().split('T')[0].replace(/-/g, '');
-        endDate = dateRange.endDate.toISOString().split('T')[0].replace(/-/g, '');
+        // Use ISO format YYYY-MM-DD which Date.parse() can handle
+        startDateStr = dateRange.startDate.toISOString().split('T')[0];
+        endDateStr = dateRange.endDate.toISOString().split('T')[0];
       }
       
-      const jobs = await this.rfmsApi.getScheduledJobs(startDate, endDate);
+      const jobs = await this.rfmsApi.getScheduledJobs(startDateStr, endDateStr);
       console.log(`📡 Retrieved ${jobs.length} jobs from RFMS API`);
       return jobs;
     } catch (error) {
