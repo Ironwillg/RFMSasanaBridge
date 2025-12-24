@@ -349,7 +349,7 @@ export class EnhancedSyncService {
         // Subfloor pre-walk: 14 days (2 weeks) before LVP install
         dueDate = addBusinessDays(installDate, -10); // ~2 weeks accounting for weekends
         taskTitle = this.generateTaskTitle(
-          'Subfloor Pre-walk for {jobType} at {subdivision} - Lot {lotNumber}',
+          jobTypeData.subfloorPrewalkTaskTemplate || 'Subfloor Pre-walk for {jobType} at {subdivision} - Lot {lotNumber}',
           jobTypeData.name,
           subdivisionData.name,
           subdivisionCode,
@@ -359,7 +359,18 @@ export class EnhancedSyncService {
           installDate,
           town
         );
-        taskDescription = `Subfloor inspection 2 weeks before LVP installation at {address}. Install date: ${formatDateForDisplay(installDate)}`.replace(/{address}/g, address);
+        taskDescription = this.generateTaskDescription(
+          jobTypeData.subfloorPrewalkDescription,
+          `Subfloor inspection 2 weeks before LVP installation at ${address || 'address'}. Install date: ${formatDateForDisplay(installDate)}`,
+          jobTypeData.name,
+          subdivisionData.name,
+          subdivisionCode,
+          lotNumber,
+          documentNumber,
+          address,
+          installDate,
+          town
+        );
         break;
 
       case 'postwalk':

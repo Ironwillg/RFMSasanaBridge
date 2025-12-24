@@ -73,6 +73,8 @@ export default function JobTypes() {
       prewalkTaskTemplate: "Pre-walk for {jobType} at {subdivision} - Lot {lotNumber}",
       prewalkDescription: "",
       prewalkEstimatedDuration: 30,
+      subfloorPrewalkTaskTemplate: "Subfloor Pre-walk for {jobType} at {subdivision} - Lot {lotNumber}",
+      subfloorPrewalkDescription: "",
       requiresPostwalk: false,
       postwalkDaysAfter: 1,
       postwalkTaskTemplate: "Post-walk inspection for {jobType} at {subdivision} - Lot {lotNumber}",
@@ -174,6 +176,8 @@ export default function JobTypes() {
       prewalkTaskTemplate: jobType.prewalkTaskTemplate ?? "Pre-walk for {jobType} at {subdivision} - Lot {lotNumber}",
       prewalkDescription: jobType.prewalkDescription ?? "",
       prewalkEstimatedDuration: jobType.prewalkEstimatedDuration ?? 30,
+      subfloorPrewalkTaskTemplate: jobType.subfloorPrewalkTaskTemplate ?? "Subfloor Pre-walk for {jobType} at {subdivision} - Lot {lotNumber}",
+      subfloorPrewalkDescription: jobType.subfloorPrewalkDescription ?? "",
       requiresPostwalk: jobType.requiresPostwalk ?? false,
       postwalkDaysAfter: jobType.postwalkDaysAfter ?? 1,
       postwalkTaskTemplate: jobType.postwalkTaskTemplate ?? "Post-walk inspection for {jobType} at {subdivision} - Lot {lotNumber}",
@@ -403,6 +407,47 @@ export default function JobTypes() {
                       </FormItem>
                     )}
                   />
+
+                  <div className="border-t pt-4 mt-4">
+                    <h4 className="text-md font-medium mb-3 text-gray-700">Subfloor Pre-walk (LVP/Laminate)</h4>
+                    <p className="text-sm text-muted-foreground mb-4">
+                      These templates are used for subfloor inspections scheduled 10 business days before LVP/Laminate installs.
+                    </p>
+                    
+                    <FormField
+                      control={form.control}
+                      name="subfloorPrewalkTaskTemplate"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Subfloor Pre-walk Task Title Template</FormLabel>
+                          <FormControl>
+                            <Input {...field} value={field.value || ""} placeholder="Subfloor Pre-walk for {jobType} at {subdivision} - Lot {lotNumber}" />
+                          </FormControl>
+                          <p className="text-xs text-muted-foreground mt-1">
+                            Variables: {"{jobType}"}, {"{subdivision}"}, {"{subdivisionCode}"}, {"{lotNumber}"}, {"{orderNumber}"}, {"{address}"}, {"{town}"}, {"{installDate}"}
+                          </p>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="subfloorPrewalkDescription"
+                      render={({ field }) => (
+                        <FormItem className="mt-4">
+                          <FormLabel>Subfloor Pre-walk Description</FormLabel>
+                          <FormControl>
+                            <Textarea {...field} value={field.value || ""} placeholder="Subfloor inspection 2 weeks before LVP installation at {address}. Install date: {installDate}" />
+                          </FormControl>
+                          <p className="text-xs text-muted-foreground mt-1">
+                            Variables: {"{jobType}"}, {"{subdivision}"}, {"{subdivisionCode}"}, {"{lotNumber}"}, {"{orderNumber}"}, {"{address}"}, {"{town}"}, {"{installDate}"}
+                          </p>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
                 </div>
 
                 <div className="space-y-4 border-t pt-4">
