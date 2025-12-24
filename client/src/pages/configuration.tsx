@@ -22,28 +22,28 @@ import {
   AlertTriangle
 } from "lucide-react";
 
-interface SyncJobResult {
+interface SyncTaskResult {
   success: boolean;
-  jobId: string;
-  orderNumber: string;
-  subdivision?: string;
-  jobType?: string;
-  lotNumber?: string;
+  rfmsJobId: number;
+  documentNumber: string;
+  taskType: 'prewalk' | 'subfloor_prewalk' | 'postwalk';
+  action: 'created' | 'updated' | 'skipped' | 'failed';
   asanaTaskId?: string;
-  assignedTo?: string;
+  newDueDate?: string;
+  oldDueDate?: string;
   error?: string;
 }
 
 interface SyncSummary {
   totalJobs: number;
-  successfulSyncs: number;
-  failedSyncs: number;
-  skippedJobs: number;
-  results: SyncJobResult[];
+  tasksCreated: number;
+  tasksUpdated: number;
+  tasksSkipped: number;
+  tasksFailed: number;
+  results: SyncTaskResult[];
   startTime: string;
   endTime: string;
   duration: number;
-  testMode?: boolean;
   dryRun?: boolean;
 }
 
@@ -99,12 +99,11 @@ export default function Configuration() {
       dryRun?: boolean;
       maxJobs?: number;
     }): Promise<SyncSummary> => {
-      const response = await fetch('/api/sync/run', {
+      const response = await fetch('/api/sync/enhanced/run', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          ...params.dateRange,
-          testMode: params.testMode || false,
+          dateRange: params.dateRange,
           dryRun: params.dryRun || false,
           maxJobs: params.maxJobs || null
         })
@@ -117,10 +116,10 @@ export default function Configuration() {
       return response.json();
     },
     onSuccess: (data) => {
-      const mode = data.dryRun ? " (Dry Run)" : (data.testMode ? " (Test Mode)" : "");
+      const mode = data.dryRun ? " (Dry Run)" : "";
       toast({
         title: `Sync completed${mode}`,
-        description: `Processed ${data.totalJobs} jobs: ${data.successfulSyncs} successful, ${data.failedSyncs} failed`,
+        description: `Processed ${data.totalJobs} jobs: ${data.tasksCreated} created, ${data.tasksUpdated} updated, ${data.tasksFailed} failed`,
       });
       queryClient.invalidateQueries({ queryKey: ['/api/sync/stats'] });
       queryClient.invalidateQueries({ queryKey: ['/api/activities'] });
@@ -480,17 +479,21 @@ export default function Configuration() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
               <div className="text-center p-4 bg-green-50 dark:bg-green-900/20 rounded-lg">
-                <div className="text-2xl font-bold text-green-600">{runSyncMutation.data.successfulSyncs}</div>
-                <div className="text-sm text-green-700 dark:text-green-400">Successful</div>
+                <div className="text-2xl font-bold text-green-600">{runSyncMutation.data.tasksCreated}</div>
+                <div className="text-sm text-green-700 dark:text-green-400">Created</div>
+              </div>
+              <div className="text-center p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
+                <div className="text-2xl font-bold text-blue-600">{runSyncMutation.data.tasksUpdated}</div>
+                <div className="text-sm text-blue-700 dark:text-blue-400">Updated</div>
               </div>
               <div className="text-center p-4 bg-red-50 dark:bg-red-900/20 rounded-lg">
-                <div className="text-2xl font-bold text-red-600">{runSyncMutation.data.failedSyncs}</div>
+                <div className="text-2xl font-bold text-red-600">{runSyncMutation.data.tasksFailed}</div>
                 <div className="text-sm text-red-700 dark:text-red-400">Failed</div>
               </div>
               <div className="text-center p-4 bg-yellow-50 dark:bg-yellow-900/20 rounded-lg">
-                <div className="text-2xl font-bold text-yellow-600">{runSyncMutation.data.skippedJobs}</div>
+                <div className="text-2xl font-bold text-yellow-600">{runSyncMutation.data.tasksSkipped}</div>
                 <div className="text-sm text-yellow-700 dark:text-yellow-400">Skipped</div>
               </div>
             </div>
@@ -501,7 +504,9 @@ export default function Configuration() {
               {runSyncMutation.data.results.map((result, index) => (
                 <div 
                   key={index}
-                  className="flex items-center justify-between p-3 border rounded-lg"
+                  className={`flex items-center justify-between p-3 border rounded-lg ${
+                    result.action === 'failed' ? 'border-red-200 bg-red-50' : ''
+                  }`}
                 >
                   <div className="flex items-center space-x-3">
                     {result.success ? (
@@ -510,26 +515,24 @@ export default function Configuration() {
                       <AlertCircle className="h-4 w-4 text-red-600" />
                     )}
                     <div>
-                      <div className="font-medium">{result.orderNumber}</div>
+                      <div className="font-medium">{result.documentNumber}</div>
                       <div className="text-sm text-muted-foreground">
-                        {result.subdivision && result.jobType && result.lotNumber 
-                          ? `${result.subdivision} • ${result.jobType} • Lot ${result.lotNumber}`
-                          : "Parsing failed"
-                        }
+                        {result.taskType.replace('_', ' ')} • {result.action}
+                        {result.newDueDate && ` • Due: ${result.newDueDate}`}
                       </div>
                     </div>
                   </div>
                   <div className="text-right">
-                    {result.success && result.asanaTaskId && (
-                      <div className="text-sm">
+                    {result.success && result.asanaTaskId && result.action === 'created' && (
+                      <div className="text-sm text-green-600">
                         <Target className="inline mr-1 h-3 w-3" />
                         Task created
                       </div>
                     )}
-                    {result.assignedTo && (
-                      <div className="text-xs text-muted-foreground">
-                        <User className="inline mr-1 h-3 w-3" />
-                        {result.assignedTo}
+                    {result.success && result.action === 'updated' && (
+                      <div className="text-sm text-blue-600">
+                        <RefreshCw className="inline mr-1 h-3 w-3" />
+                        {result.oldDueDate} → {result.newDueDate}
                       </div>
                     )}
                     {result.error && (
