@@ -249,7 +249,7 @@ export default function SubdivisionsPage() {
       }
     }
 
-    // Convert empty strings to null for contact fields
+    // Convert empty strings to null for all contact and optional fields
     const cleanedData = {
       ...data,
       currentCm1Id: data.currentCm1Id || null,
@@ -257,6 +257,12 @@ export default function SubdivisionsPage() {
       currentCm3Id: data.currentCm3Id || null,
       prewalkTechnicianId: data.prewalkTechnicianId || null,
       companyId: data.companyId || null,
+      concreteContactId: data.concreteContactId || null,
+      framingContactId: data.framingContactId || null,
+      drywallContactId: data.drywallContactId || null,
+      plumbingContactId: data.plumbingContactId || null,
+      hvacContactId: data.hvacContactId || null,
+      trimCarpenterContactId: data.trimCarpenterContactId || null,
       // Remove productTypeName and isAddingProductType from subdivision data as they're handled separately
       productTypeName: undefined,
       isAddingProductType: undefined,

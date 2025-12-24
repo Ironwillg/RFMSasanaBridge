@@ -1210,14 +1210,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/subdivisions", async (req, res) => {
     try {
+      console.log("Creating subdivision with data:", req.body);
       const data = insertSubdivisionSchema.parse(req.body);
+      console.log("Parsed subdivision data:", data);
       const subdivision = await storage.createSubdivision(data);
       res.status(201).json(subdivision);
     } catch (error) {
+      console.error("Subdivision creation error:", error);
       if (error instanceof z.ZodError) {
+        console.error("Validation errors:", error.errors);
         res.status(400).json({ error: 'Invalid input', details: error.errors });
       } else {
-        res.status(500).json({ error: 'Failed to create subdivision' });
+        res.status(500).json({ error: 'Failed to create subdivision', details: error instanceof Error ? error.message : String(error) });
       }
     }
   });
