@@ -172,6 +172,25 @@ export const changeLog = pgTable("change_log", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Sync task links - tracks relationship between RFMS jobs and Asana tasks
+export const syncTaskLinks = pgTable("sync_task_links", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  rfmsJobId: integer("rfms_job_id").notNull(), // RFMS job ID
+  rfmsDocumentNumber: text("rfms_document_number").notNull(), // Order number like L0352KRL
+  asanaTaskId: text("asana_task_id").notNull(), // Asana task GID
+  asanaProjectId: text("asana_project_id"), // Asana project GID
+  taskType: text("task_type").notNull(), // 'prewalk', 'subfloor_prewalk', 'postwalk'
+  jobTypeCode: text("job_type_code"), // L, C, T, etc.
+  subdivisionId: varchar("subdivision_id").references(() => subdivisions.id),
+  lotNumber: text("lot_number"),
+  // Date tracking for change detection
+  rfmsScheduledDate: text("rfms_scheduled_date"), // YYYYMMDD format
+  asanaCurrentDueDate: text("asana_current_due_date"), // YYYY-MM-DD format
+  lastSyncedAt: timestamp("last_synced_at").defaultNow(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // RFMS Jobs persistence table
 export const rfmsJobs = pgTable("rfms_jobs", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -361,6 +380,13 @@ export const insertRfmsJobSchema = createInsertSchema(rfmsJobs).omit({
   lastSyncedAt: true,
 });
 
+export const insertSyncTaskLinkSchema = createInsertSchema(syncTaskLinks).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+  lastSyncedAt: true,
+});
+
 // Types
 export type User = typeof users.$inferSelect;
 export type InsertUser = z.infer<typeof insertUserSchema>;
@@ -403,3 +429,6 @@ export type InsertChangeLog = z.infer<typeof insertChangeLogSchema>;
 
 export type RfmsJob = typeof rfmsJobs.$inferSelect;
 export type InsertRfmsJob = z.infer<typeof insertRfmsJobSchema>;
+
+export type SyncTaskLink = typeof syncTaskLinks.$inferSelect;
+export type InsertSyncTaskLink = z.infer<typeof insertSyncTaskLinkSchema>;
