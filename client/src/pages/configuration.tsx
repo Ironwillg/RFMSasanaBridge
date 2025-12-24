@@ -103,7 +103,8 @@ export default function Configuration() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          dateRange: params.dateRange,
+          startDate: params.dateRange?.startDate || null,
+          endDate: params.dateRange?.endDate || null,
           dryRun: params.dryRun || false,
           maxJobs: params.maxJobs || null
         })
