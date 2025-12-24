@@ -377,8 +377,11 @@ export default function JobTypes() {
                       <FormItem>
                         <FormLabel>Task Title Template</FormLabel>
                         <FormControl>
-                          <Input {...field} value={field.value || ""} placeholder="Use {jobType}, {subdivision}, {lotNumber}" />
+                          <Input {...field} value={field.value || ""} placeholder="Pre-walk for {jobType} at {subdivision} - Lot {lotNumber}" />
                         </FormControl>
+                        <p className="text-xs text-muted-foreground mt-1">
+                          Variables: {"{jobType}"}, {"{subdivision}"}, {"{lotNumber}"}, {"{orderNumber}"}, {"{address}"}, {"{town}"}, {"{installDate}"}
+                        </p>
                         <FormMessage />
                       </FormItem>
                     )}
@@ -391,8 +394,11 @@ export default function JobTypes() {
                       <FormItem>
                         <FormLabel>Pre-walk Description</FormLabel>
                         <FormControl>
-                          <Textarea {...field} value={field.value || ""} placeholder="Instructions for the pre-walk task" />
+                          <Textarea {...field} value={field.value || ""} placeholder="Pre-walk inspection at {address} for {jobType}. Install date: {installDate}" />
                         </FormControl>
+                        <p className="text-xs text-muted-foreground mt-1">
+                          Variables: {"{jobType}"}, {"{subdivision}"}, {"{lotNumber}"}, {"{orderNumber}"}, {"{address}"}, {"{town}"}, {"{installDate}"}
+                        </p>
                         <FormMessage />
                       </FormItem>
                     )}
@@ -473,8 +479,11 @@ export default function JobTypes() {
                           <FormItem>
                             <FormLabel>Task Title Template</FormLabel>
                             <FormControl>
-                              <Input {...field} value={field.value || ""} placeholder="Use {jobType}, {subdivision}, {lotNumber}" />
+                              <Input {...field} value={field.value || ""} placeholder="Final Inspection at {subdivision} - Lot {lotNumber}" />
                             </FormControl>
+                            <p className="text-xs text-muted-foreground mt-1">
+                              Variables: {"{jobType}"}, {"{subdivision}"}, {"{lotNumber}"}, {"{orderNumber}"}, {"{address}"}, {"{town}"}, {"{installDate}"}
+                            </p>
                             <FormMessage />
                           </FormItem>
                         )}
@@ -487,8 +496,11 @@ export default function JobTypes() {
                           <FormItem>
                             <FormLabel>Post-walk Description</FormLabel>
                             <FormControl>
-                              <Textarea {...field} value={field.value || ""} placeholder="Instructions for the post-walk inspection task" />
+                              <Textarea {...field} value={field.value || ""} placeholder="Final inspection at {address} after {jobType} completed." />
                             </FormControl>
+                            <p className="text-xs text-muted-foreground mt-1">
+                              Variables: {"{jobType}"}, {"{subdivision}"}, {"{lotNumber}"}, {"{orderNumber}"}, {"{address}"}, {"{town}"}, {"{installDate}"}
+                            </p>
                             <FormMessage />
                           </FormItem>
                         )}

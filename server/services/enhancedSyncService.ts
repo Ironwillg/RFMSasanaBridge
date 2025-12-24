@@ -309,6 +309,10 @@ export class EnhancedSyncService {
     let taskTitle: string;
     let taskDescription: string;
 
+    const address = job.address || '';
+    const town = subdivisionData.town || job.city || '';
+    const lotNumber = parseResult.lotNumber || '';
+
     switch (taskType) {
       case 'prewalk':
         // Pre-walk: 1 business day before install
@@ -317,17 +321,39 @@ export class EnhancedSyncService {
           jobTypeData.prewalkTaskTemplate || 'Pre-walk for {jobType} at {subdivision} - Lot {lotNumber}',
           jobTypeData.name,
           subdivisionData.name,
-          parseResult.lotNumber || '',
-          documentNumber
+          lotNumber,
+          documentNumber,
+          address,
+          installDate,
+          town
         );
-        taskDescription = jobTypeData.prewalkDescription || `Pre-walk inspection for ${job.jobName || documentNumber}`;
+        taskDescription = this.generateTaskDescription(
+          jobTypeData.prewalkDescription,
+          `Pre-walk inspection for ${job.jobName || documentNumber}`,
+          jobTypeData.name,
+          subdivisionData.name,
+          lotNumber,
+          documentNumber,
+          address,
+          installDate,
+          town
+        );
         break;
 
       case 'subfloor_prewalk':
         // Subfloor pre-walk: 14 days (2 weeks) before LVP install
         dueDate = addBusinessDays(installDate, -10); // ~2 weeks accounting for weekends
-        taskTitle = `Subfloor Pre-walk for LVP at ${subdivisionData.name} - Lot ${parseResult.lotNumber || 'N/A'}`;
-        taskDescription = `Subfloor inspection 2 weeks before LVP installation. Install date: ${formatDateForDisplay(installDate)}`;
+        taskTitle = this.generateTaskTitle(
+          'Subfloor Pre-walk for {jobType} at {subdivision} - Lot {lotNumber}',
+          jobTypeData.name,
+          subdivisionData.name,
+          lotNumber,
+          documentNumber,
+          address,
+          installDate,
+          town
+        );
+        taskDescription = `Subfloor inspection 2 weeks before LVP installation at {address}. Install date: ${formatDateForDisplay(installDate)}`.replace(/{address}/g, address);
         break;
 
       case 'postwalk':
@@ -338,10 +364,23 @@ export class EnhancedSyncService {
           jobTypeData.postwalkTaskTemplate || 'Final Inspection at {subdivision} - Lot {lotNumber}',
           jobTypeData.name,
           subdivisionData.name,
-          parseResult.lotNumber || '',
-          documentNumber
+          lotNumber,
+          documentNumber,
+          address,
+          installDate,
+          town
         );
-        taskDescription = jobTypeData.postwalkDescription || `Final inspection after all flooring work completed at ${job.address || 'address'}`;
+        taskDescription = this.generateTaskDescription(
+          jobTypeData.postwalkDescription,
+          `Final inspection after all flooring work completed at ${address || 'address'}`,
+          jobTypeData.name,
+          subdivisionData.name,
+          lotNumber,
+          documentNumber,
+          address,
+          installDate,
+          town
+        );
         break;
     }
 
@@ -592,14 +631,52 @@ export class EnhancedSyncService {
   }
 
   /**
-   * Generate task title from template
+   * Generate task title from template with all available variables
    */
-  private generateTaskTitle(template: string, jobType: string, subdivision: string, lotNumber: string, orderNumber: string): string {
+  private generateTaskTitle(
+    template: string, 
+    jobType: string, 
+    subdivision: string, 
+    lotNumber: string, 
+    orderNumber: string,
+    address?: string,
+    installDate?: Date,
+    town?: string
+  ): string {
     return template
       .replace(/{jobType}/g, jobType)
       .replace(/{subdivision}/g, subdivision)
       .replace(/{lotNumber}/g, lotNumber || 'N/A')
-      .replace(/{orderNumber}/g, orderNumber);
+      .replace(/{orderNumber}/g, orderNumber)
+      .replace(/{address}/g, address || '')
+      .replace(/{town}/g, town || '')
+      .replace(/{installDate}/g, installDate ? formatDateForDisplay(installDate) : '');
+  }
+
+  /**
+   * Generate task description from template with all available variables
+   */
+  private generateTaskDescription(
+    template: string | null | undefined,
+    defaultDescription: string,
+    jobType: string,
+    subdivision: string,
+    lotNumber: string,
+    orderNumber: string,
+    address?: string,
+    installDate?: Date,
+    town?: string
+  ): string {
+    if (!template) return defaultDescription;
+    
+    return template
+      .replace(/{jobType}/g, jobType)
+      .replace(/{subdivision}/g, subdivision)
+      .replace(/{lotNumber}/g, lotNumber || 'N/A')
+      .replace(/{orderNumber}/g, orderNumber)
+      .replace(/{address}/g, address || '')
+      .replace(/{town}/g, town || '')
+      .replace(/{installDate}/g, installDate ? formatDateForDisplay(installDate) : '');
   }
 
   /**
