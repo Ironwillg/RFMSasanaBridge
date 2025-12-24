@@ -312,6 +312,7 @@ export class EnhancedSyncService {
     const address = job.address || '';
     const town = subdivisionData.town || job.city || '';
     const lotNumber = parseResult.lotNumber || '';
+    const subdivisionCode = subdivisionData.code || '';
 
     switch (taskType) {
       case 'prewalk':
@@ -321,6 +322,7 @@ export class EnhancedSyncService {
           jobTypeData.prewalkTaskTemplate || 'Pre-walk for {jobType} at {subdivision} - Lot {lotNumber}',
           jobTypeData.name,
           subdivisionData.name,
+          subdivisionCode,
           lotNumber,
           documentNumber,
           address,
@@ -332,6 +334,7 @@ export class EnhancedSyncService {
           `Pre-walk inspection for ${job.jobName || documentNumber}`,
           jobTypeData.name,
           subdivisionData.name,
+          subdivisionCode,
           lotNumber,
           documentNumber,
           address,
@@ -347,6 +350,7 @@ export class EnhancedSyncService {
           'Subfloor Pre-walk for {jobType} at {subdivision} - Lot {lotNumber}',
           jobTypeData.name,
           subdivisionData.name,
+          subdivisionCode,
           lotNumber,
           documentNumber,
           address,
@@ -364,6 +368,7 @@ export class EnhancedSyncService {
           jobTypeData.postwalkTaskTemplate || 'Final Inspection at {subdivision} - Lot {lotNumber}',
           jobTypeData.name,
           subdivisionData.name,
+          subdivisionCode,
           lotNumber,
           documentNumber,
           address,
@@ -375,6 +380,7 @@ export class EnhancedSyncService {
           `Final inspection after all flooring work completed at ${address || 'address'}`,
           jobTypeData.name,
           subdivisionData.name,
+          subdivisionCode,
           lotNumber,
           documentNumber,
           address,
@@ -636,7 +642,8 @@ export class EnhancedSyncService {
   private generateTaskTitle(
     template: string, 
     jobType: string, 
-    subdivision: string, 
+    subdivision: string,
+    subdivisionCode: string,
     lotNumber: string, 
     orderNumber: string,
     address?: string,
@@ -646,6 +653,7 @@ export class EnhancedSyncService {
     return template
       .replace(/{jobType}/g, jobType)
       .replace(/{subdivision}/g, subdivision)
+      .replace(/{subdivisionCode}/g, subdivisionCode || '')
       .replace(/{lotNumber}/g, lotNumber || 'N/A')
       .replace(/{orderNumber}/g, orderNumber)
       .replace(/{address}/g, address || '')
@@ -661,6 +669,7 @@ export class EnhancedSyncService {
     defaultDescription: string,
     jobType: string,
     subdivision: string,
+    subdivisionCode: string,
     lotNumber: string,
     orderNumber: string,
     address?: string,
@@ -672,6 +681,7 @@ export class EnhancedSyncService {
     return template
       .replace(/{jobType}/g, jobType)
       .replace(/{subdivision}/g, subdivision)
+      .replace(/{subdivisionCode}/g, subdivisionCode || '')
       .replace(/{lotNumber}/g, lotNumber || 'N/A')
       .replace(/{orderNumber}/g, orderNumber)
       .replace(/{address}/g, address || '')

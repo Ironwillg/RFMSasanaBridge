@@ -39,7 +39,7 @@ import { z } from "zod";
 const formSchema = insertJobTypeSchema.extend({
   prewalkDaysInAdvance: z.number().min(1).max(30),
   prewalkEstimatedDuration: z.number().min(15).max(480),
-  postwalkDaysAfter: z.number().min(1).max(14),
+  postwalkDaysAfter: z.number().min(0).max(30),
   postwalkEstimatedDuration: z.number().min(10).max(240),
   defaultDueDateOffset: z.number().min(0).max(14),
 });
@@ -380,7 +380,7 @@ export default function JobTypes() {
                           <Input {...field} value={field.value || ""} placeholder="Pre-walk for {jobType} at {subdivision} - Lot {lotNumber}" />
                         </FormControl>
                         <p className="text-xs text-muted-foreground mt-1">
-                          Variables: {"{jobType}"}, {"{subdivision}"}, {"{lotNumber}"}, {"{orderNumber}"}, {"{address}"}, {"{town}"}, {"{installDate}"}
+                          Variables: {"{jobType}"}, {"{subdivision}"}, {"{subdivisionCode}"}, {"{lotNumber}"}, {"{orderNumber}"}, {"{address}"}, {"{town}"}, {"{installDate}"}
                         </p>
                         <FormMessage />
                       </FormItem>
@@ -397,7 +397,7 @@ export default function JobTypes() {
                           <Textarea {...field} value={field.value || ""} placeholder="Pre-walk inspection at {address} for {jobType}. Install date: {installDate}" />
                         </FormControl>
                         <p className="text-xs text-muted-foreground mt-1">
-                          Variables: {"{jobType}"}, {"{subdivision}"}, {"{lotNumber}"}, {"{orderNumber}"}, {"{address}"}, {"{town}"}, {"{installDate}"}
+                          Variables: {"{jobType}"}, {"{subdivision}"}, {"{subdivisionCode}"}, {"{lotNumber}"}, {"{orderNumber}"}, {"{address}"}, {"{town}"}, {"{installDate}"}
                         </p>
                         <FormMessage />
                       </FormItem>
@@ -482,7 +482,7 @@ export default function JobTypes() {
                               <Input {...field} value={field.value || ""} placeholder="Final Inspection at {subdivision} - Lot {lotNumber}" />
                             </FormControl>
                             <p className="text-xs text-muted-foreground mt-1">
-                              Variables: {"{jobType}"}, {"{subdivision}"}, {"{lotNumber}"}, {"{orderNumber}"}, {"{address}"}, {"{town}"}, {"{installDate}"}
+                              Variables: {"{jobType}"}, {"{subdivision}"}, {"{subdivisionCode}"}, {"{lotNumber}"}, {"{orderNumber}"}, {"{address}"}, {"{town}"}, {"{installDate}"}
                             </p>
                             <FormMessage />
                           </FormItem>
@@ -499,7 +499,7 @@ export default function JobTypes() {
                               <Textarea {...field} value={field.value || ""} placeholder="Final inspection at {address} after {jobType} completed." />
                             </FormControl>
                             <p className="text-xs text-muted-foreground mt-1">
-                              Variables: {"{jobType}"}, {"{subdivision}"}, {"{lotNumber}"}, {"{orderNumber}"}, {"{address}"}, {"{town}"}, {"{installDate}"}
+                              Variables: {"{jobType}"}, {"{subdivision}"}, {"{subdivisionCode}"}, {"{lotNumber}"}, {"{orderNumber}"}, {"{address}"}, {"{town}"}, {"{installDate}"}
                             </p>
                             <FormMessage />
                           </FormItem>
