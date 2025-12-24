@@ -293,14 +293,17 @@ export default function SubdivisionRowExpanded({ subdivision, contacts }: Subdiv
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>Construction Manager</FormLabel>
-                        <Select onValueChange={field.onChange} value={field.value || ""}>
+                        <Select 
+                          onValueChange={(value) => field.onChange(value === "__none__" ? null : value)} 
+                          value={field.value || "__none__"}
+                        >
                           <FormControl>
                             <SelectTrigger>
                               <SelectValue placeholder="Select construction manager" />
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent>
-                            <SelectItem value="">None</SelectItem>
+                            <SelectItem value="__none__">None</SelectItem>
                             {contacts.filter(c => c.title.includes('CM')).map((contact) => (
                               <SelectItem key={contact.id} value={contact.id}>
                                 {contact.name} ({contact.title})

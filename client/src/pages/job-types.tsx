@@ -964,14 +964,17 @@ export default function JobTypes() {
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel>Category</FormLabel>
-                          <Select onValueChange={field.onChange} value={field.value || ""}>
+                          <Select 
+                            onValueChange={(value) => field.onChange(value === "__none__" ? null : value)} 
+                            value={field.value || "__none__"}
+                          >
                             <FormControl>
                               <SelectTrigger data-testid="select-jobtype-category">
                                 <SelectValue placeholder="Select a category" />
                               </SelectTrigger>
                             </FormControl>
                             <SelectContent>
-                              <SelectItem value="">Uncategorized</SelectItem>
+                              <SelectItem value="__none__">Uncategorized</SelectItem>
                               {categories?.map((category) => (
                                 <SelectItem key={category.id} value={category.id}>
                                   {category.name}
