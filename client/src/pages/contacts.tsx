@@ -8,11 +8,13 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { insertContactSchema, type Contact, type Company } from "@shared/schema";
+import { insertContactSchema, insertCompanySchema, type Contact, type Company } from "@shared/schema";
 import { z } from "zod";
-import { Pencil, Trash2, Plus, Users, Phone, Mail } from "lucide-react";
+import { Pencil, Trash2, Plus, Users, Phone, Mail, Building2, UserCheck } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 
@@ -22,9 +24,17 @@ const contactFormSchema = insertContactSchema.extend({
 
 type ContactFormData = z.infer<typeof contactFormSchema>;
 
+const companyFormSchema = insertCompanySchema.extend({
+  id: z.string().optional(),
+});
+
+type CompanyFormData = z.infer<typeof companyFormSchema>;
+
 export default function ContactsPage() {
   const [editingContact, setEditingContact] = useState<Contact | null>(null);
+  const [editingCompany, setEditingCompany] = useState<Company | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [isCompanyDialogOpen, setIsCompanyDialogOpen] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -36,7 +46,16 @@ export default function ContactsPage() {
       phone: "",
       email: "",
       companyId: "",
+      isInternal: false,
       isActive: true,
+    },
+  });
+
+  const companyForm = useForm<CompanyFormData>({
+    resolver: zodResolver(companyFormSchema),
+    defaultValues: {
+      name: "",
+      code: "",
     },
   });
 
@@ -97,11 +116,61 @@ export default function ContactsPage() {
     },
   });
 
+  // Create company mutation
+  const createCompanyMutation = useMutation({
+    mutationFn: (data: CompanyFormData) => apiRequest("/api/companies", "POST", data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/companies"] });
+      setIsCompanyDialogOpen(false);
+      companyForm.reset();
+      toast({ title: "Company created successfully" });
+    },
+    onError: () => {
+      toast({ title: "Failed to create company", variant: "destructive" });
+    },
+  });
+
+  // Update company mutation
+  const updateCompanyMutation = useMutation({
+    mutationFn: ({ id, ...data }: CompanyFormData & { id: string }) =>
+      apiRequest(`/api/companies/${id}`, "PUT", data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/companies"] });
+      setIsCompanyDialogOpen(false);
+      setEditingCompany(null);
+      companyForm.reset();
+      toast({ title: "Company updated successfully" });
+    },
+    onError: (error) => {
+      toast({ title: "Failed to update company", variant: "destructive", description: String(error) });
+    },
+  });
+
+  // Delete company mutation
+  const deleteCompanyMutation = useMutation({
+    mutationFn: (id: string) => apiRequest(`/api/companies/${id}`, "DELETE"),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/companies"] });
+      toast({ title: "Company deleted successfully" });
+    },
+    onError: (error) => {
+      toast({ title: "Failed to delete company", variant: "destructive", description: String(error) });
+    },
+  });
+
   const onSubmit = (data: ContactFormData) => {
     if (editingContact) {
       updateContactMutation.mutate({ ...data, id: editingContact.id });
     } else {
       createContactMutation.mutate(data);
+    }
+  };
+
+  const onCompanySubmit = (data: CompanyFormData) => {
+    if (editingCompany) {
+      updateCompanyMutation.mutate({ ...data, id: editingCompany.id });
+    } else {
+      createCompanyMutation.mutate(data);
     }
   };
 
@@ -113,6 +182,7 @@ export default function ContactsPage() {
       phone: contact.phone || "",
       email: contact.email || "",
       companyId: contact.companyId || "",
+      isInternal: contact.isInternal ?? false,
       isActive: contact.isActive ?? true,
     });
     setIsDialogOpen(true);
@@ -122,6 +192,21 @@ export default function ContactsPage() {
     setEditingContact(null);
     form.reset();
     setIsDialogOpen(true);
+  };
+
+  const openEditCompanyDialog = (company: Company) => {
+    setEditingCompany(company);
+    companyForm.reset({
+      name: company.name,
+      code: company.code,
+    });
+    setIsCompanyDialogOpen(true);
+  };
+
+  const openCreateCompanyDialog = () => {
+    setEditingCompany(null);
+    companyForm.reset();
+    setIsCompanyDialogOpen(true);
   };
 
   const getCompanyName = (companyId: string | null) => {
@@ -142,230 +227,407 @@ export default function ContactsPage() {
 
   return (
     <div className="container mx-auto py-2 px-2">
-      {/* Compact Header */}
-      <div className="flex items-center justify-between mb-2">
-        <div className="flex items-center gap-1">
-          <Users className="h-4 w-4 text-gray-600" />
-          <h1 className="text-lg font-bold text-gray-900">Contact Management</h1>
-        </div>
-        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-          <DialogTrigger asChild>
-            <Button onClick={openCreateDialog} size="sm" className="h-7 px-2">
-              <Plus className="h-3 w-3 mr-1" />
-              <span className="text-xs">Add Contact</span>
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="max-w-md">
-            <DialogHeader>
-              <DialogTitle>
-                {editingContact ? "Edit Contact" : "Create New Contact"}
-              </DialogTitle>
-            </DialogHeader>
-            <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                <FormField
-                  control={form.control}
-                  name="name"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Name</FormLabel>
-                      <FormControl>
-                        <Input placeholder="Enter contact name" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="title"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Title</FormLabel>
-                      <FormControl>
-                        <Select onValueChange={field.onChange} value={field.value}>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Select title" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="CM">Construction Manager</SelectItem>
-                            <SelectItem value="Area CM">Area Construction Manager</SelectItem>
-                            <SelectItem value="Field">Field Tech</SelectItem>
-                            <SelectItem value="CSR">Customer Service Rep</SelectItem>
-                            <SelectItem value="Manager">Manager</SelectItem>
-                            <SelectItem value="Supervisor">Supervisor</SelectItem>
-                          </SelectContent>
-                        </Select>
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="companyId"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Company</FormLabel>
-                      <FormControl>
-                        <Select onValueChange={field.onChange} value={field.value}>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Select company" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {companies.map((company: Company) => (
-                              <SelectItem key={company.id} value={company.id}>
-                                {company.name}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="phone"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Phone</FormLabel>
-                      <FormControl>
-                        <Input placeholder="Enter phone number" {...field} value={field.value || ""} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="email"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Email</FormLabel>
-                      <FormControl>
-                        <Input type="email" placeholder="Enter email address" {...field} value={field.value || ""} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <div className="flex justify-end space-x-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => setIsDialogOpen(false)}
-                  >
-                    Cancel
-                  </Button>
-                  <Button
-                    type="submit"
-                    disabled={
-                      createContactMutation.isPending || updateContactMutation.isPending
-                    }
-                  >
-                    {editingContact ? "Update" : "Create"}
-                  </Button>
-                </div>
-              </form>
-            </Form>
-          </DialogContent>
-        </Dialog>
+      {/* Header */}
+      <div className="flex items-center gap-1 mb-2">
+        <Users className="h-4 w-4 text-gray-600" />
+        <h1 className="text-lg font-bold text-gray-900">Contact Management</h1>
       </div>
 
-      {/* Compact Contact List */}
-      <div className="border rounded-md shadow-sm bg-white">
-        {/* Compact Header */}
-        <div className="px-3 py-2 border-b bg-gray-50">
-          <h2 className="text-sm font-semibold text-gray-900">
-            All Contacts ({contacts.length})
-          </h2>
-        </div>
-        
-        {/* Compact Table */}
-        <div className="overflow-x-auto">
-          <Table>
-            <TableHeader>
-              <TableRow className="h-8">
-                <TableHead className="text-xs p-2 w-32">Name</TableHead>
-                <TableHead className="text-xs p-2 w-20">Title</TableHead>
-                <TableHead className="text-xs p-2 w-24">Company</TableHead>
-                <TableHead className="text-xs p-2 w-40">Contact Info</TableHead>
-                <TableHead className="text-xs p-2 w-16">Status</TableHead>
-                <TableHead className="text-xs p-2 w-20">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {contacts.map((contact: Contact) => (
-                <TableRow key={contact.id} className="h-12 hover:bg-gray-50">
-                  <TableCell className="text-xs p-2 font-medium">
-                    {contact.name}
-                  </TableCell>
-                  <TableCell className="p-2">
-                    <Badge variant="secondary" className="text-xs px-1.5 py-0.5">
-                      {contact.title}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="text-xs p-2">
-                    {getCompanyName(contact.companyId)}
-                  </TableCell>
-                  <TableCell className="p-2">
-                    <div className="space-y-0.5">
-                      {contact.phone && (
-                        <div className="flex items-center gap-1 text-xs text-gray-600">
-                          <Phone className="h-2.5 w-2.5" />
-                          <span className="truncate">{contact.phone}</span>
-                        </div>
+      <Tabs defaultValue="contacts" className="w-full">
+        <TabsList className="mb-2">
+          <TabsTrigger value="contacts" className="text-xs">
+            <Users className="h-3 w-3 mr-1" />
+            Contacts
+          </TabsTrigger>
+          <TabsTrigger value="companies" className="text-xs">
+            <Building2 className="h-3 w-3 mr-1" />
+            Companies
+          </TabsTrigger>
+        </TabsList>
+
+        {/* Contacts Tab */}
+        <TabsContent value="contacts">
+          <div className="flex justify-end mb-2">
+            <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+              <DialogTrigger asChild>
+                <Button onClick={openCreateDialog} size="sm" className="h-7 px-2" data-testid="button-add-contact">
+                  <Plus className="h-3 w-3 mr-1" />
+                  <span className="text-xs">Add Contact</span>
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="max-w-md">
+                <DialogHeader>
+                  <DialogTitle>
+                    {editingContact ? "Edit Contact" : "Create New Contact"}
+                  </DialogTitle>
+                </DialogHeader>
+                <Form {...form}>
+                  <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                    <FormField
+                      control={form.control}
+                      name="name"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Name</FormLabel>
+                          <FormControl>
+                            <Input placeholder="Enter contact name" {...field} data-testid="input-contact-name" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
                       )}
-                      {contact.email && (
-                        <div className="flex items-center gap-1 text-xs text-gray-600">
-                          <Mail className="h-2.5 w-2.5" />
-                          <span className="truncate max-w-36">{contact.email}</span>
-                        </div>
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="title"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Title</FormLabel>
+                          <FormControl>
+                            <Input placeholder="Enter title (e.g., CM, Field Tech)" {...field} data-testid="input-contact-title" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
                       )}
-                    </div>
-                  </TableCell>
-                  <TableCell className="p-2">
-                    <Badge 
-                      variant={contact.isActive ? "default" : "secondary"} 
-                      className="text-xs px-1.5 py-0.5"
-                    >
-                      {contact.isActive ? "Active" : "Inactive"}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="p-2">
-                    <div className="flex gap-1">
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="companyId"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Company</FormLabel>
+                          <FormControl>
+                            <Select 
+                              onValueChange={(value) => field.onChange(value === "__none__" ? null : value)} 
+                              value={field.value || "__none__"}
+                            >
+                              <SelectTrigger data-testid="select-contact-company">
+                                <SelectValue placeholder="Select company" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="__none__">No Company</SelectItem>
+                                {companies.map((company: Company) => (
+                                  <SelectItem key={company.id} value={company.id}>
+                                    {company.name}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="phone"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Phone</FormLabel>
+                          <FormControl>
+                            <Input placeholder="Enter phone number" {...field} value={field.value || ""} data-testid="input-contact-phone" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="email"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Email</FormLabel>
+                          <FormControl>
+                            <Input type="email" placeholder="Enter email address" {...field} value={field.value || ""} data-testid="input-contact-email" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="isInternal"
+                      render={({ field }) => (
+                        <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3">
+                          <div className="space-y-0.5">
+                            <FormLabel>Internal Employee</FormLabel>
+                            <p className="text-xs text-muted-foreground">
+                              Mark as internal employee or subcontractor
+                            </p>
+                          </div>
+                          <FormControl>
+                            <Switch
+                              checked={field.value ?? false}
+                              onCheckedChange={field.onChange}
+                              data-testid="switch-contact-internal"
+                            />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+
+                    <div className="flex justify-end space-x-2">
                       <Button
+                        type="button"
                         variant="outline"
-                        size="sm"
-                        className="h-6 w-6 p-0"
-                        onClick={() => openEditDialog(contact)}
+                        onClick={() => setIsDialogOpen(false)}
                       >
-                        <Pencil className="h-3 w-3" />
+                        Cancel
                       </Button>
                       <Button
-                        variant="outline"
-                        size="sm"
-                        className="h-6 w-6 p-0"
-                        onClick={() => deleteContactMutation.mutate(contact.id)}
-                        disabled={deleteContactMutation.isPending}
+                        type="submit"
+                        disabled={createContactMutation.isPending || updateContactMutation.isPending}
+                        data-testid="button-submit-contact"
                       >
-                        <Trash2 className="h-3 w-3" />
+                        {editingContact ? "Update" : "Create"}
                       </Button>
                     </div>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
-      </div>
+                  </form>
+                </Form>
+              </DialogContent>
+            </Dialog>
+          </div>
+
+          {/* Contact List */}
+          <div className="border rounded-md shadow-sm bg-white">
+            <div className="px-3 py-2 border-b bg-gray-50">
+              <h2 className="text-sm font-semibold text-gray-900">
+                All Contacts ({contacts.length})
+              </h2>
+            </div>
+            
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow className="h-8">
+                    <TableHead className="text-xs p-2 w-32">Name</TableHead>
+                    <TableHead className="text-xs p-2 w-20">Title</TableHead>
+                    <TableHead className="text-xs p-2 w-24">Company</TableHead>
+                    <TableHead className="text-xs p-2 w-16">Type</TableHead>
+                    <TableHead className="text-xs p-2 w-40">Contact Info</TableHead>
+                    <TableHead className="text-xs p-2 w-16">Status</TableHead>
+                    <TableHead className="text-xs p-2 w-20">Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {contacts.map((contact: Contact) => (
+                    <TableRow key={contact.id} className="h-12 hover:bg-gray-50" data-testid={`row-contact-${contact.id}`}>
+                      <TableCell className="text-xs p-2 font-medium">
+                        {contact.name}
+                      </TableCell>
+                      <TableCell className="p-2">
+                        <Badge variant="secondary" className="text-xs px-1.5 py-0.5">
+                          {contact.title}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-xs p-2">
+                        {getCompanyName(contact.companyId)}
+                      </TableCell>
+                      <TableCell className="p-2">
+                        {contact.isInternal ? (
+                          <Badge className="text-xs px-1.5 py-0.5 bg-blue-100 text-blue-800">
+                            <UserCheck className="h-2.5 w-2.5 mr-0.5" />
+                            Internal
+                          </Badge>
+                        ) : (
+                          <Badge variant="outline" className="text-xs px-1.5 py-0.5">
+                            External
+                          </Badge>
+                        )}
+                      </TableCell>
+                      <TableCell className="p-2">
+                        <div className="space-y-0.5">
+                          {contact.phone && (
+                            <div className="flex items-center gap-1 text-xs text-gray-600">
+                              <Phone className="h-2.5 w-2.5" />
+                              <span className="truncate">{contact.phone}</span>
+                            </div>
+                          )}
+                          {contact.email && (
+                            <div className="flex items-center gap-1 text-xs text-gray-600">
+                              <Mail className="h-2.5 w-2.5" />
+                              <span className="truncate max-w-36">{contact.email}</span>
+                            </div>
+                          )}
+                        </div>
+                      </TableCell>
+                      <TableCell className="p-2">
+                        <Badge 
+                          variant={contact.isActive ? "default" : "secondary"} 
+                          className="text-xs px-1.5 py-0.5"
+                        >
+                          {contact.isActive ? "Active" : "Inactive"}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="p-2">
+                        <div className="flex gap-1">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="h-6 w-6 p-0"
+                            onClick={() => openEditDialog(contact)}
+                            data-testid={`button-edit-contact-${contact.id}`}
+                          >
+                            <Pencil className="h-3 w-3" />
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="h-6 w-6 p-0"
+                            onClick={() => deleteContactMutation.mutate(contact.id)}
+                            disabled={deleteContactMutation.isPending}
+                            data-testid={`button-delete-contact-${contact.id}`}
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          </div>
+        </TabsContent>
+
+        {/* Companies Tab */}
+        <TabsContent value="companies">
+          <div className="flex justify-end mb-2">
+            <Dialog open={isCompanyDialogOpen} onOpenChange={setIsCompanyDialogOpen}>
+              <DialogTrigger asChild>
+                <Button onClick={openCreateCompanyDialog} size="sm" className="h-7 px-2" data-testid="button-add-company">
+                  <Plus className="h-3 w-3 mr-1" />
+                  <span className="text-xs">Add Company</span>
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="max-w-md">
+                <DialogHeader>
+                  <DialogTitle>
+                    {editingCompany ? "Edit Company" : "Create New Company"}
+                  </DialogTitle>
+                </DialogHeader>
+                <Form {...companyForm}>
+                  <form onSubmit={companyForm.handleSubmit(onCompanySubmit)} className="space-y-4">
+                    <FormField
+                      control={companyForm.control}
+                      name="name"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Company Name</FormLabel>
+                          <FormControl>
+                            <Input placeholder="Enter company name" {...field} data-testid="input-company-name" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={companyForm.control}
+                      name="code"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Company Code</FormLabel>
+                          <FormControl>
+                            <Input placeholder="Enter code (e.g., L, D, P)" {...field} data-testid="input-company-code" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <div className="flex justify-end space-x-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => setIsCompanyDialogOpen(false)}
+                      >
+                        Cancel
+                      </Button>
+                      <Button
+                        type="submit"
+                        disabled={createCompanyMutation.isPending || updateCompanyMutation.isPending}
+                        data-testid="button-submit-company"
+                      >
+                        {editingCompany ? "Update" : "Create"}
+                      </Button>
+                    </div>
+                  </form>
+                </Form>
+              </DialogContent>
+            </Dialog>
+          </div>
+
+          {/* Company List */}
+          <div className="border rounded-md shadow-sm bg-white">
+            <div className="px-3 py-2 border-b bg-gray-50">
+              <h2 className="text-sm font-semibold text-gray-900">
+                All Companies ({companies.length})
+              </h2>
+            </div>
+            
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow className="h-8">
+                    <TableHead className="text-xs p-2 w-48">Name</TableHead>
+                    <TableHead className="text-xs p-2 w-24">Code</TableHead>
+                    <TableHead className="text-xs p-2 w-24">Contacts</TableHead>
+                    <TableHead className="text-xs p-2 w-20">Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {companies.map((company: Company) => (
+                    <TableRow key={company.id} className="h-12 hover:bg-gray-50" data-testid={`row-company-${company.id}`}>
+                      <TableCell className="text-xs p-2 font-medium">
+                        <div className="flex items-center gap-2">
+                          <Building2 className="h-3 w-3 text-gray-400" />
+                          {company.name}
+                        </div>
+                      </TableCell>
+                      <TableCell className="p-2">
+                        <Badge variant="secondary" className="text-xs px-1.5 py-0.5">
+                          {company.code}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-xs p-2">
+                        {contacts.filter(c => c.companyId === company.id).length} contacts
+                      </TableCell>
+                      <TableCell className="p-2">
+                        <div className="flex gap-1">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="h-6 w-6 p-0"
+                            onClick={() => openEditCompanyDialog(company)}
+                            data-testid={`button-edit-company-${company.id}`}
+                          >
+                            <Pencil className="h-3 w-3" />
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="h-6 w-6 p-0"
+                            onClick={() => deleteCompanyMutation.mutate(company.id)}
+                            disabled={deleteCompanyMutation.isPending}
+                            data-testid={`button-delete-company-${company.id}`}
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          </div>
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }

@@ -100,6 +100,7 @@ export const contacts = pgTable("contacts", {
   title: text("title").notNull(), // CM, Field, CSR, Area CM, etc.
   phone: text("phone"),
   email: text("email"),
+  isInternal: boolean("is_internal").default(false), // true = employee/subcontractor, false = external contact
   isActive: boolean("is_active").default(true),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
