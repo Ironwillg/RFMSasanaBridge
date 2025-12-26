@@ -14,7 +14,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { insertContactSchema, insertCompanySchema, type Contact, type Company } from "@shared/schema";
 import { z } from "zod";
-import { Pencil, Trash2, Plus, Users, Phone, Mail, Building2, UserCheck } from "lucide-react";
+import { Pencil, Trash2, Plus, Users, Phone, Mail, Building2, UserCheck, Search, X } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 
@@ -35,6 +35,13 @@ export default function ContactsPage() {
   const [editingCompany, setEditingCompany] = useState<Company | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isCompanyDialogOpen, setIsCompanyDialogOpen] = useState(false);
+  
+  // Filter state
+  const [filterText, setFilterText] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
+  const [companyFilter, setCompanyFilter] = useState<string>('all');
+  const [typeFilter, setTypeFilter] = useState<'all' | 'internal' | 'external'>('all');
+  
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -215,6 +222,36 @@ export default function ContactsPage() {
     return company?.name || "Unknown Company";
   };
 
+  // Filter contacts
+  const filteredContacts = contacts.filter((contact: Contact) => {
+    const matchesText = filterText === '' || 
+      contact.name.toLowerCase().includes(filterText.toLowerCase()) ||
+      (contact.title || '').toLowerCase().includes(filterText.toLowerCase()) ||
+      (contact.email || '').toLowerCase().includes(filterText.toLowerCase()) ||
+      (contact.phone || '').toLowerCase().includes(filterText.toLowerCase());
+    
+    const matchesStatus = statusFilter === 'all' || 
+      (statusFilter === 'active' && contact.isActive) ||
+      (statusFilter === 'inactive' && !contact.isActive);
+    
+    const matchesCompany = companyFilter === 'all' || contact.companyId === companyFilter;
+    
+    const matchesType = typeFilter === 'all' ||
+      (typeFilter === 'internal' && contact.isInternal) ||
+      (typeFilter === 'external' && !contact.isInternal);
+    
+    return matchesText && matchesStatus && matchesCompany && matchesType;
+  });
+
+  const clearFilters = () => {
+    setFilterText('');
+    setStatusFilter('all');
+    setCompanyFilter('all');
+    setTypeFilter('all');
+  };
+
+  const hasActiveFilters = filterText !== '' || statusFilter !== 'all' || companyFilter !== 'all' || typeFilter !== 'all';
+
   if (contactsLoading) {
     return (
       <div className="container mx-auto py-6">
@@ -247,7 +284,57 @@ export default function ContactsPage() {
 
         {/* Contacts Tab */}
         <TabsContent value="contacts">
-          <div className="flex justify-end mb-2">
+          {/* Filter Bar */}
+          <div className="flex flex-wrap gap-2 mb-3 items-center">
+            <div className="relative flex-1 min-w-[200px]">
+              <Search className="absolute left-2 top-1/2 transform -translate-y-1/2 h-3.5 w-3.5 text-gray-400" />
+              <Input
+                placeholder="Search contacts..."
+                value={filterText}
+                onChange={(e) => setFilterText(e.target.value)}
+                className="pl-8 h-8 text-sm"
+                data-testid="input-contact-search"
+              />
+            </div>
+            <Select value={statusFilter} onValueChange={(value: 'all' | 'active' | 'inactive') => setStatusFilter(value)}>
+              <SelectTrigger className="w-[120px] h-8 text-xs" data-testid="select-status-filter">
+                <SelectValue placeholder="Status" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Status</SelectItem>
+                <SelectItem value="active">Active</SelectItem>
+                <SelectItem value="inactive">Inactive</SelectItem>
+              </SelectContent>
+            </Select>
+            <Select value={companyFilter} onValueChange={setCompanyFilter}>
+              <SelectTrigger className="w-[150px] h-8 text-xs" data-testid="select-company-filter">
+                <SelectValue placeholder="Company" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Companies</SelectItem>
+                {companies.map((company: Company) => (
+                  <SelectItem key={company.id} value={company.id}>
+                    {company.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select value={typeFilter} onValueChange={(value: 'all' | 'internal' | 'external') => setTypeFilter(value)}>
+              <SelectTrigger className="w-[120px] h-8 text-xs" data-testid="select-type-filter">
+                <SelectValue placeholder="Type" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Types</SelectItem>
+                <SelectItem value="internal">Internal</SelectItem>
+                <SelectItem value="external">External</SelectItem>
+              </SelectContent>
+            </Select>
+            {hasActiveFilters && (
+              <Button variant="ghost" size="sm" onClick={clearFilters} className="h-8 px-2">
+                <X className="h-3 w-3 mr-1" />
+                <span className="text-xs">Clear</span>
+              </Button>
+            )}
             <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
               <DialogTrigger asChild>
                 <Button onClick={openCreateDialog} size="sm" className="h-7 px-2" data-testid="button-add-contact">
@@ -396,7 +483,9 @@ export default function ContactsPage() {
           <div className="border rounded-md shadow-sm bg-white">
             <div className="px-3 py-2 border-b bg-gray-50">
               <h2 className="text-sm font-semibold text-gray-900">
-                All Contacts ({contacts.length})
+                {hasActiveFilters 
+                  ? `Showing ${filteredContacts.length} of ${contacts.length} contacts` 
+                  : `All Contacts (${contacts.length})`}
               </h2>
             </div>
             
@@ -414,7 +503,7 @@ export default function ContactsPage() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {contacts.map((contact: Contact) => (
+                  {filteredContacts.map((contact: Contact) => (
                     <TableRow key={contact.id} className="h-12 hover:bg-gray-50" data-testid={`row-contact-${contact.id}`}>
                       <TableCell className="text-xs p-2 font-medium">
                         {contact.name}
