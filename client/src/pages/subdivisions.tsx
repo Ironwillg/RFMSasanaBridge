@@ -123,6 +123,9 @@ export default function SubdivisionsPage() {
     queryKey: ["/api/contacts"],
   });
 
+  // Filter contacts to only show internal employees for pre-walk technician selection
+  const internalContacts = contacts.filter(c => c.isInternal);
+
   // Create subdivision mutation
   const createSubdivisionMutation = useMutation({
     mutationFn: (data: SubdivisionFormData) => apiRequest("/api/subdivisions", "POST", data),
@@ -723,23 +726,30 @@ export default function SubdivisionsPage() {
                     name="prewalkTechnicianId"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Prewalk Technician</FormLabel>
+                        <FormLabel>Prewalk Technician (Internal Only)</FormLabel>
                         <FormControl>
                           <Select onValueChange={(value) => field.onChange(value === "none" ? "" : value)} value={field.value || "none"}>
-                            <SelectTrigger>
+                            <SelectTrigger data-testid="select-prewalk-technician">
                               <SelectValue placeholder="Select technician" />
                             </SelectTrigger>
                             <SelectContent>
                               <SelectItem value="none">None</SelectItem>
-                              {contacts.map((contact: Contact) => (
-                                <SelectItem key={contact.id} value={contact.id}>
-                                  {contact.name} - {contact.title}
+                              {internalContacts.length === 0 ? (
+                                <SelectItem value="__no_internal__" disabled>
+                                  No internal contacts available
                                 </SelectItem>
-                              ))}
+                              ) : (
+                                internalContacts.map((contact: Contact) => (
+                                  <SelectItem key={contact.id} value={contact.id}>
+                                    {contact.name} - {contact.title}
+                                  </SelectItem>
+                                ))
+                              )}
                             </SelectContent>
                           </Select>
                         </FormControl>
                         <FormMessage />
+                        <p className="text-xs text-muted-foreground">Only internal employees shown</p>
                       </FormItem>
                     )}
                   />
