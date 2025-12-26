@@ -737,6 +737,23 @@ export class EnhancedSyncService {
   }
 
   /**
+   * Build RFMS order link URL
+   */
+  private buildRfmsOrderLink(documentNumber: string): string {
+    const docNum = documentNumber.toLowerCase();
+    return `https://app.rfms.online/#/rfmsorder/${docNum}/order?isquote=false`;
+  }
+
+  /**
+   * Build Google Maps link URL from full address
+   */
+  private buildGoogleMapsLink(address: string, city: string, state: string, zip: string): string {
+    const fullAddress = [address, city, state, zip].filter(Boolean).join(', ');
+    const encodedAddress = encodeURIComponent(fullAddress);
+    return `https://www.google.com/maps/search/?api=1&query=${encodedAddress}`;
+  }
+
+  /**
    * Generate task description from template with all available variables
    */
   private generateTaskDescription(
@@ -749,9 +766,16 @@ export class EnhancedSyncService {
     orderNumber: string,
     address?: string,
     installDate?: Date,
-    town?: string
+    town?: string,
+    city?: string,
+    state?: string,
+    zip?: string
   ): string {
     if (!template) return defaultDescription;
+    
+    const rfmsOrderLink = this.buildRfmsOrderLink(orderNumber);
+    const fullAddress = [address, city, state, zip].filter(Boolean).join(', ');
+    const addressLink = fullAddress ? this.buildGoogleMapsLink(address || '', city || '', state || '', zip || '') : '';
     
     return template
       .replace(/{jobType}/g, jobType)
@@ -761,7 +785,10 @@ export class EnhancedSyncService {
       .replace(/{orderNumber}/g, orderNumber)
       .replace(/{address}/g, address || '')
       .replace(/{town}/g, town || '')
-      .replace(/{installDate}/g, installDate ? formatDateForDisplay(installDate) : '');
+      .replace(/{installDate}/g, installDate ? formatDateForDisplay(installDate) : '')
+      .replace(/{rfmsOrderLink}/g, rfmsOrderLink)
+      .replace(/{addressLink}/g, addressLink)
+      .replace(/{fullAddress}/g, fullAddress);
   }
 
   /**
@@ -996,9 +1023,18 @@ export class EnhancedSyncService {
     orderNumbers: string,
     address: string,
     installDate: Date,
-    town: string
+    town: string,
+    documentNumbers: string[],
+    city: string,
+    state: string,
+    zip: string
   ): string {
     if (!template) return defaultDescription;
+    
+    // For grouped tasks, create links to each RFMS order
+    const rfmsOrderLinks = documentNumbers.map(doc => this.buildRfmsOrderLink(doc)).join('\n');
+    const fullAddress = [address, city, state, zip].filter(Boolean).join(', ');
+    const addressLink = fullAddress ? this.buildGoogleMapsLink(address || '', city || '', state || '', zip || '') : '';
     
     return template
       .replace(/{jobTypes}/g, jobTypesToken)
@@ -1009,7 +1045,10 @@ export class EnhancedSyncService {
       .replace(/{orderNumber}/g, orderNumbers)
       .replace(/{address}/g, address || '')
       .replace(/{town}/g, town || '')
-      .replace(/{installDate}/g, installDate ? formatDateForDisplay(installDate) : '');
+      .replace(/{installDate}/g, installDate ? formatDateForDisplay(installDate) : '')
+      .replace(/{rfmsOrderLink}/g, rfmsOrderLinks)
+      .replace(/{addressLink}/g, addressLink)
+      .replace(/{fullAddress}/g, fullAddress);
   }
 
   /**
@@ -1300,8 +1339,12 @@ export class EnhancedSyncService {
     const firstParseResult = firstMember.parseResult;
     const lotNumber = firstParseResult.lotNumber || '';
     const orderNumbers = group.members.map(m => m.documentNumber).join(', ');
+    const documentNumbers = group.members.map(m => m.documentNumber);
     const address = group.normalizedAddress === '__NO_ADDRESS__' ? '' : group.normalizedAddress;
     const town = group.subdivisionData.town || firstMember.rawJob.city || '';
+    const city = firstMember.rawJob.city || '';
+    const state = firstMember.rawJob.state || '';
+    const zip = firstMember.rawJob.ZIP || '';
     const isCombined = group.members.length > 1;
 
     // Process pre-walk task
@@ -1333,7 +1376,11 @@ export class EnhancedSyncService {
         orderNumbers,
         address,
         group.installDate,
-        town
+        town,
+        documentNumbers,
+        city,
+        state,
+        zip
       );
 
       const result = await this.processGroupedTask(
@@ -1380,7 +1427,11 @@ export class EnhancedSyncService {
         orderNumbers,
         address,
         group.installDate,
-        town
+        town,
+        documentNumbers,
+        city,
+        state,
+        zip
       );
 
       const result = await this.processGroupedTask(
@@ -1427,7 +1478,11 @@ export class EnhancedSyncService {
         orderNumbers,
         address,
         group.installDate,
-        town
+        town,
+        documentNumbers,
+        city,
+        state,
+        zip
       );
 
       const result = await this.processGroupedTask(
