@@ -72,6 +72,7 @@ export default function SubdivisionRowExpanded({ subdivision, contacts }: Subdiv
     plumbingContactId?: string;
     hvacContactId?: string;
     trimCarpenterContactId?: string;
+    prewalkTechnicianId?: string;
   }>({
     defaultValues: {
       concreteContactId: subdivision.concreteContactId || undefined,
@@ -80,8 +81,12 @@ export default function SubdivisionRowExpanded({ subdivision, contacts }: Subdiv
       plumbingContactId: subdivision.plumbingContactId || undefined,
       hvacContactId: subdivision.hvacContactId || undefined,
       trimCarpenterContactId: subdivision.trimCarpenterContactId || undefined,
+      prewalkTechnicianId: subdivision.prewalkTechnicianId || undefined,
     },
   });
+
+  // Filter contacts to only show internal employees for pre-walk technician selection
+  const internalContacts = contacts.filter(c => c.isInternal);
 
   // Fetch product types
   const { data: productTypes = [] } = useQuery<ProductType[]>({
@@ -581,6 +586,45 @@ export default function SubdivisionRowExpanded({ subdivision, contacts }: Subdiv
                       )}
                     />
                   </div>
+                  <div className="border-t pt-4">
+                    <FormField
+                      control={tradeForm.control}
+                      name="prewalkTechnicianId"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Pre-Walk Technician (Internal Only)</FormLabel>
+                          <Select 
+                            onValueChange={(value) => field.onChange(value === "none" ? "" : value)} 
+                            value={field.value || "none"}
+                          >
+                            <FormControl>
+                              <SelectTrigger data-testid="select-prewalk-technician">
+                                <SelectValue placeholder="Select pre-walk technician" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              <SelectItem value="none">None</SelectItem>
+                              {internalContacts.length === 0 ? (
+                                <SelectItem value="__no_internal__" disabled>
+                                  No internal contacts available
+                                </SelectItem>
+                              ) : (
+                                internalContacts.map((contact) => (
+                                  <SelectItem key={contact.id} value={contact.id}>
+                                    {contact.name} ({contact.title})
+                                  </SelectItem>
+                                ))
+                              )}
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                          <p className="text-xs text-muted-foreground mt-1">
+                            Only internal employees/subcontractors are shown
+                          </p>
+                        </FormItem>
+                      )}
+                    />
+                  </div>
                   <div className="flex gap-2">
                     <Button
                       type="button"
@@ -621,6 +665,12 @@ export default function SubdivisionRowExpanded({ subdivision, contacts }: Subdiv
             <div>
               <strong>Trim Carpenter:</strong> {getContactName(subdivision.trimCarpenterContactId)}
             </div>
+          </div>
+          <div className="border-t mt-4 pt-4 text-sm">
+            <strong>Pre-Walk Technician:</strong>{" "}
+            <span className={subdivision.prewalkTechnicianId ? "text-blue-600 font-medium" : "text-muted-foreground"}>
+              {getContactName(subdivision.prewalkTechnicianId)}
+            </span>
           </div>
         </CardContent>
       </Card>
